@@ -171,6 +171,96 @@ def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+def _joint_bend_rad(lm, a: int, b: int, c: int) -> float:
+    """Tính góc gập [0..pi] tại khớp b giữa hai đoạn xương (a->b) và (b->c)."""
+    pa = np.array([lm[a].x, lm[a].y, lm[a].z], dtype=np.float32)
+    pb = np.array([lm[b].x, lm[b].y, lm[b].z], dtype=np.float32)
+    pc = np.array([lm[c].x, lm[c].y, lm[c].z], dtype=np.float32)
+    v1 = pb - pa
+    v2 = pc - pb
+    n1 = float(np.linalg.norm(v1))
+    n2 = float(np.linalg.norm(v2))
+    if n1 < 1e-5 or n2 < 1e-5:
+        return 0.0
+    cos_a = float(np.clip(np.dot(v1, v2) / (n1 * n2), -1.0, 1.0))
+    return float(np.arccos(cos_a))
+
+
+def compute_dexhand_16dof_ctrl(
+    curls: dict[str, float],
+    lm=None,
+    wrist_pitch: float = 0.0,
+) -> np.ndarray:
+    """
+    Ánh xạ 21 khớp tay MediaPipe + độ gập 5 ngón [0..1] sang đúng 16 khớp điều khiển của DexHand:
+      [wrist, t_abd, t_mcp, t_ip, i_mcp, i_pip, i_dip, m_mcp..dip, r_mcp..dip, p_mcp..dip]
+    Kết hợp góc gập 3D thực tế giữa các đốt xương và tỷ lệ co ngón để ổn định ở mọi góc camera.
+    """
+    ctrl = np.zeros(16, dtype=np.float32)
+    ctrl[0] = float(np.clip(wrist_pitch, -0.55, 0.55))
+
+    t_c = float(np.clip(curls.get("thumb", 0.0), 0.0, 1.0))
+    if lm is not None:
+        t_mcp_ang = _joint_bend_rad(lm, 1, 2, 3)
+        t_ip_ang = _joint_bend_rad(lm, 2, 3, 4)
+        ctrl[1] = float(np.clip(0.10 + 1.10 * t_c, 0.0, 1.25))
+        ctrl[2] = float(np.clip(0.55 * t_mcp_ang + 0.55 * (1.20 * t_c), 0.0, 1.30))
+        ctrl[3] = float(np.clip(0.55 * t_ip_ang + 0.50 * (1.10 * t_c), 0.0, 1.20))
+    else:
+        ctrl[1] = 0.10 + 1.10 * t_c
+        ctrl[2] = 0.08 + 1.15 * t_c
+        ctrl[3] = 0.08 + 1.00 * t_c
+
+    finger_specs = [
+        ("index", 4, (0, 5, 6, 7, 8)),
+        ("middle", 7, (0, 9, 10, 11, 12)),
+        ("ring", 10, (0, 13, 14, 15, 16)),
+        ("pinky", 13, (0, 17, 18, 19, 20)),
+    ]
+    for name, base_idx, (w_i, mcp_i, pip_i, dip_i, tip_i) in finger_specs:
+        c = float(np.clip(curls.get(name, 0.0), 0.0, 1.0))
+        if lm is not None:
+            a_mcp = _joint_bend_rad(lm, w_i, mcp_i, pip_i)
+            a_pip = _joint_bend_rad(lm, mcp_i, pip_i, dip_i)
+            a_dip = _joint_bend_rad(lm, pip_i, dip_i, tip_i)
+            ctrl[base_idx + 0] = float(np.clip(0.50 * a_mcp + 0.55 * (1.42 * c), 0.0, 1.50))
+            ctrl[base_idx + 1] = float(np.clip(0.55 * a_pip + 0.50 * (1.48 * c), 0.0, 1.55))
+            ctrl[base_idx + 2] = float(np.clip(0.50 * a_dip + 0.50 * (1.10 * c), 0.0, 1.20))
+        else:
+            ctrl[base_idx + 0] = 0.08 + 1.35 * c
+            ctrl[base_idx + 1] = 0.08 + 1.40 * c
+            ctrl[base_idx + 2] = 0.06 + 1.05 * c
+
+    return ctrl
+
+
+class DexHandLiveSimulator:
+    """Bộ mô phỏng Bàn tay Robot 5 Ngón 16-DoF thời gian thực (chạy 30+ FPS trong MuJoCo)."""
+
+    def __init__(self, width: int = 360, height: int = 360) -> None:
+        self.model = mujoco.MjModel.from_xml_string(DEXHAND_MJCF)
+        self.data = mujoco.MjData(self.model)
+        self.renderer = mujoco.Renderer(self.model, height=height, width=width)
+        self.action_dim = 16
+        # Khởi tạo trạng thái mở tay tự nhiên
+        self.data.ctrl[:] = np.array([0.0] + [0.08] * 15, dtype=np.float32)
+        for _ in range(15):
+            mujoco.mj_step(self.model, self.data)
+
+    def step(self, ctrl_16: np.ndarray, substeps: int = 8) -> np.ndarray:
+        self.data.ctrl[:] = np.asarray(ctrl_16, dtype=np.float32)[:16]
+        for _ in range(substeps):
+            mujoco.mj_step(self.model, self.data)
+        self.renderer.update_scene(self.data, camera="hand_cam")
+        return self.renderer.render().copy()
+
+    def get_qpos(self) -> np.ndarray:
+        return self.data.qpos.copy().astype(np.float32)
+
+    def close(self) -> None:
+        self.renderer.close()
+
+
 def render_five_finger_demo(out_video: Path) -> Path:
     model = mujoco.MjModel.from_xml_string(DEXHAND_MJCF)
     data = mujoco.MjData(model)

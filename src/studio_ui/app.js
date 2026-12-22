@@ -78,6 +78,17 @@
     }).catch(() => {});
   });
 
+  $("selRobot").addEventListener("change", async () => {
+    const rVal = $("selRobot").value;
+    const lbl = rVal === "DexHand5" ? "DexHand 5-Finger (16-DoF)" : rVal;
+    $("robotVpTitle").textContent = `MuJoCo Twin · ${lbl}`;
+    await fetch("/api/camera/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ robot: rVal }),
+    }).catch(() => {});
+  });
+
   $("inMaxSec").addEventListener("input", () => {
     $("lblMaxSec").textContent = `${$("inMaxSec").value}s`;
   });
@@ -129,7 +140,8 @@
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
       $("robotFeed").src = `/api/stream/robot?t=${ts}`;
-      $("robotVpTitle").textContent = `MuJoCo Twin · ${$("selRobot").value}`;
+      const rVal = $("selRobot").value;
+      $("robotVpTitle").textContent = `MuJoCo Twin · ${rVal === "DexHand5" ? "DexHand 5-Finger (16-DoF)" : rVal}`;
       $("btnConnect").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
       $("btnRecord").disabled = false;
@@ -420,10 +432,10 @@
     const r = await fetch("/api/simulation");
     const data = await r.json();
     if (!data.manifest) return;
-    renderSimulation(data.manifest, data.run_prefix);
+    renderSimulation(data.manifest, data.run_prefix, data.dexhand_preview_video);
   }
 
-  function renderSimulation(m, prefix) {
+  function renderSimulation(m, prefix, dexhandVid) {
     const qa = m.qa_report || {};
     $("skTotal").textContent = qa.total_generated ?? "-";
     $("skPass").textContent = `${qa.passed_physics_gate ?? "-"} (${qa.physical_validity_rate_pct ?? 0}%)`;
@@ -431,8 +443,8 @@
     $("skSaved").textContent = `$${qa.estimated_teleop_cost_saved_usd ?? 0}`;
     $("qaSummary").textContent = qa.executive_summary_vi || "";
 
-    const vids = (m.episodes || []).filter((e) => e.video_file).slice(0, 6);
-    $("simVideoGrid").innerHTML = vids.map((ep) => `
+    const vids = (m.episodes || []).filter((e) => e.video_file).slice(0, 5);
+    const cardsHtml = vids.map((ep) => `
       <div class="vid-card">
         <div class="vid-card-h">
           <span>Ep #${ep.episode_id} · ${ep.robot}</span>
@@ -440,7 +452,19 @@
         </div>
         <video controls muted loop playsinline src="/api/files/${prefix}/${ep.video_file}"></video>
       </div>
-    `).join("");
+    `);
+    if (dexhandVid) {
+      cardsHtml.push(`
+        <div class="vid-card">
+          <div class="vid-card-h">
+            <span>DexHand 5-Finger · 16-DoF</span>
+            <span class="tag-pass">16-DOF</span>
+          </div>
+          <video controls muted loop playsinline src="/api/files/${dexhandVid}"></video>
+        </div>
+      `);
+    }
+    $("simVideoGrid").innerHTML = cardsHtml.join("");
 
     $("simAuditBody").innerHTML = (m.episodes || []).map((ep) => `
       <tr>

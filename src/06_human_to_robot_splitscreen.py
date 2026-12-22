@@ -350,6 +350,7 @@ def extract_and_retarget_from_source(
 
     privacy_mod = _load("01_privacy_and_vnpt_adapter.py", "split_privacy")
     sim_mod = _load("02_hand_to_robosuite.py", "split_sim")
+    dex_mod = _load("07_five_finger_retargeting_preview.py", "split_dex")
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -364,16 +365,23 @@ def extract_and_retarget_from_source(
     frame_stride = max(1, int(round(src_fps / target_fps))) if not is_live_stream else 1
     max_steps = max(15, int(max_seconds * target_fps))
 
-    env = sim_mod.create_robosuite_env(
-        task=task,
-        robot=robot,
-        has_renderer=False,
-        has_offscreen_renderer=True,
-        camera_height=360,
-        camera_width=360,
-        horizon=max(300, max_steps + 40),
-    )
-    obs = env.reset()
+    is_dexhand = robot == "DexHand5"
+    dex_sim = None
+    env = None
+    obs = None
+    if is_dexhand:
+        dex_sim = dex_mod.DexHandLiveSimulator(width=360, height=360)
+    else:
+        env = sim_mod.create_robosuite_env(
+            task=task,
+            robot=robot,
+            has_renderer=False,
+            has_offscreen_renderer=True,
+            camera_height=360,
+            camera_width=360,
+            horizon=max(300, max_steps + 40),
+        )
+        obs = env.reset()
 
     mp_hands = mp.solutions.hands
     mp_draw = mp.solutions.drawing_utils
@@ -422,8 +430,9 @@ def extract_and_retarget_from_source(
                 rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
                 res = hands.process(rgb)
 
-                act = np.zeros(env.action_dim, dtype=np.float32)
-                act[-1] = -1.0
+                act = np.zeros(16 if is_dexhand else env.action_dim, dtype=np.float32)
+                if not is_dexhand:
+                    act[-1] = -1.0
                 gripper_closed = False
                 hand_detected = False
                 wrist_xyz = [0.0, 0.0, 0.0]
@@ -431,6 +440,7 @@ def extract_and_retarget_from_source(
                 curls = {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0}
                 speed = 0.0
                 lm_frame: list[list[float]] | None = None
+                lm_raw = None
 
                 if res.multi_hand_landmarks:
                     hand_detected = True
@@ -438,6 +448,7 @@ def extract_and_retarget_from_source(
                     hlm = res.multi_hand_landmarks[0]
                     mp_draw.draw_landmarks(safe_bgr, hlm, mp_hands.HAND_CONNECTIONS)
                     lm = hlm.landmark
+                    lm_raw = lm
                     lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
 
                     raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
@@ -446,7 +457,6 @@ def extract_and_retarget_from_source(
                     pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
                     curls = _compute_five_finger_curls(lm)
                     gripper_closed = pinch < pinch_threshold
-                    act[-1] = 1.0 if gripper_closed else -1.0
 
                     if gripper_closed and not prev_closed:
                         grasp_transitions += 1
@@ -455,23 +465,38 @@ def extract_and_retarget_from_source(
                     if prev_smooth is not None:
                         delta = curr - prev_smooth
                         speed = float(np.linalg.norm(delta))
-                        # Ánh xạ chuyển động tay sang tọa độ đầu kẹp OSC_POSE
-                        act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
-                        act[1] = float(np.clip(-delta[0] * 16.0, -0.85, 0.85))
-                        act[2] = float(np.clip(-delta[1] * 16.0, -0.85, 0.85))
+                    else:
+                        delta = np.zeros(3, dtype=np.float32)
+
+                    if is_dexhand:
+                        wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
+                        act = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm_raw, wrist_pitch=wrist_pitch)
+                    else:
+                        act[-1] = 1.0 if gripper_closed else -1.0
+                        if prev_smooth is not None:
+                            act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
+                            act[1] = float(np.clip(-delta[0] * 16.0, -0.85, 0.85))
+                            act[2] = float(np.clip(-delta[1] * 16.0, -0.85, 0.85))
                     prev_smooth = curr
                 else:
                     prev_smooth = None
+                    if is_dexhand:
+                        act = np.array([0.0] + [0.08] * 15, dtype=np.float32)
 
                 phase = _infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                 prev_closed = gripper_closed
 
-                eef_pos = sim_mod._get_eef_pos(env)
-                qpos = env.robots[0]._joint_positions.copy() if hasattr(env.robots[0], "_joint_positions") else np.zeros(7)
-                state_vec = np.concatenate([qpos[:7], eef_pos[:3], [1.0 if gripper_closed else -1.0]]).astype(np.float32)
+                if is_dexhand:
+                    sim_rgb = dex_sim.step(act)
+                    state_vec = dex_sim.get_qpos()
+                    done = False
+                else:
+                    eef_pos = sim_mod._get_eef_pos(env)
+                    qpos = env.robots[0]._joint_positions.copy() if hasattr(env.robots[0], "_joint_positions") else np.zeros(7)
+                    state_vec = np.concatenate([qpos[:7], eef_pos[:3], [1.0 if gripper_closed else -1.0]]).astype(np.float32)
+                    obs, _r, done, _info = env.step(act)
+                    sim_rgb = np.flipud(obs["agentview_image"]).copy()
 
-                obs, _r, done, _info = env.step(act)
-                sim_rgb = np.flipud(obs["agentview_image"]).copy()
                 left_rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
 
                 split_frame = _compose_split_frame(
@@ -481,7 +506,7 @@ def extract_and_retarget_from_source(
                     step_idx=step_idx,
                     faces_masked=n_faces,
                     mode_tag=resolved_label[:28],
-                    robot_name=robot,
+                    robot_name="DexHand 5-Finger (16-DoF)" if is_dexhand else robot,
                     phase=phase,
                 )
                 split_frames.append(split_frame)
@@ -508,7 +533,7 @@ def extract_and_retarget_from_source(
                     "robot_dx": round(float(act[0]), 4),
                     "robot_dy": round(float(act[1]), 4),
                     "robot_dz": round(float(act[2]), 4),
-                    "robot_grip": round(float(act[-1]), 2),
+                    "robot_grip": round(float(1.0 if gripper_closed else -1.0), 2),
                     "inferred_phase": phase,
                 })
 
@@ -522,13 +547,16 @@ def extract_and_retarget_from_source(
                     if (cv2.waitKey(1) & 0xFF) == ord("q"):
                         break
 
-                if done:
+                if done and env is not None:
                     obs = env.reset()
     finally:
         cap.release()
         if show_cv_window:
             cv2.destroyAllWindows()
-        env.close()
+        if env is not None:
+            env.close()
+        if dex_sim is not None:
+            dex_sim.close()
 
     if not split_frames:
         raise RuntimeError("Không trích xuất được khung hình nào từ nguồn đầu vào.")
@@ -690,7 +718,7 @@ def main() -> None:
     parser.add_argument("--record-seconds", type=float, default=12.0, help="Thời lượng tối đa trích xuất / ghi hình (giây)")
     parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="Xoay khung hình cho video dọc iPhone")
     parser.add_argument("--task", choices=["Lift", "PickPlaceCan"], default="Lift")
-    parser.add_argument("--robot", choices=["Panda", "UR5e", "IIWA"], default="Panda")
+    parser.add_argument("--robot", choices=["Panda", "UR5e", "IIWA", "DexHand5"], default="Panda")
     parser.add_argument("--self-test", action="store_true", help="Chạy kiểm thử tự động không cần webcam")
     parser.add_argument("--output-dir", type=str, default="outputs/human_proof")
     args = parser.parse_args()

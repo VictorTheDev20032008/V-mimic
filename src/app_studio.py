@@ -116,7 +116,7 @@ with st.sidebar:
     )
     robots_choice = st.multiselect(
         "Hình thái Robot đích (Cross-Embodiment)",
-        options=["Panda", "UR5e", "IIWA"],
+        options=["Panda", "UR5e", "IIWA", "DexHand5"],
         default=["Panda", "UR5e"],
     )
     n_episodes = st.slider("Số quỹ đạo nhân bản mỗi robot", min_value=2, max_value=20, value=4, step=1)

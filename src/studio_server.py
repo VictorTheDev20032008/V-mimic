@@ -55,6 +55,7 @@ sim_mod = _load("02_hand_to_robosuite.py", "studio_sim")
 mult_mod = _load("03_synthetic_multiplier.py", "studio_mult")
 exp_mod = _load("04_export_lerobot.py", "studio_exp")
 cap_mod = _load("06_human_to_robot_splitscreen.py", "studio_cap")
+dex_mod = _load("07_five_finger_retargeting_preview.py", "studio_dex")
 
 
 def _encode_jpeg(bgr_or_rgb: np.ndarray, is_rgb: bool = False, quality: int = 78) -> bytes:
@@ -114,6 +115,7 @@ class RealTimeStudioEngine:
             "pinch_dist": 0.0,
             "curls": {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0},
             "delta_cmd": [0.0, 0.0, 0.0, -1.0],
+            "dex_ctrl_16": [0.0] + [0.08] * 15,
             "recording": False,
             "recorded_frames": 0,
             "recorded_sec": 0.0,
@@ -188,6 +190,7 @@ class RealTimeStudioEngine:
         mirror: bool | None = None,
         pinch_thresh: float | None = None,
         robot_mirror: bool | None = None,
+        robot: str | None = None,
     ) -> None:
         if rotate_deg is not None:
             self.rotate_deg = rotate_deg
@@ -195,12 +198,22 @@ class RealTimeStudioEngine:
             self.mirror = mirror
         if pinch_thresh is not None:
             self.pinch_thresh = pinch_thresh
+        need_restart_robot = False
+        if robot is not None and robot != self.robot_name:
+            self.robot_name = robot
+            with self._lock:
+                self.telemetry["robot_name"] = robot
+            need_restart_robot = True
         if robot_mirror is not None:
             prev = self.robot_mirror_enabled
             self.robot_mirror_enabled = robot_mirror
             with self._lock:
                 self.telemetry["robot_mirror"] = robot_mirror
             if self.active and robot_mirror and not prev:
+                need_restart_robot = True
+        if need_restart_robot and self.active and self.robot_mirror_enabled:
+            # Nếu luồng robot đang chạy, nó tự kiểm tra self.robot_name và hot-swap sang model mới!
+            if self._robot_thread is None or not self._robot_thread.is_alive():
                 self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True)
                 self._robot_thread.start()
 
@@ -298,6 +311,7 @@ class RealTimeStudioEngine:
                 pinch = 0.0
                 curls = {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0}
                 delta_cmd = [0.0, 0.0, 0.0, -1.0]
+                dex_ctrl_16 = [0.0] + [0.08] * 15
                 lm_frame: list[list[float]] | None = None
                 speed = 0.0
 
@@ -312,6 +326,8 @@ class RealTimeStudioEngine:
                     wrist_xyz = [round(float(curr[0]), 4), round(float(curr[1]), 4), round(float(curr[2]), 4)]
                     pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
                     curls = cap_mod._compute_five_finger_curls(lm)
+                    wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
+                    dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm, wrist_pitch=wrist_pitch).tolist()
                     gripper_closed = pinch < self.pinch_thresh
                     if gripper_closed:
                         had_grasp = True
@@ -372,6 +388,7 @@ class RealTimeStudioEngine:
                         "pinch_dist": round(pinch, 4),
                         "curls": curls,
                         "delta_cmd": delta_cmd,
+                        "dex_ctrl_16": dex_ctrl_16,
                     })
 
                     if self._recording and len(self._rec_rows) < 600:
@@ -424,29 +441,56 @@ class RealTimeStudioEngine:
 
     def _robot_loop(self) -> None:
         env = None
+        dex_sim = None
+        active_robot = ""
         try:
-            env = sim_mod.create_robosuite_env(
-                task=self.task_name,
-                robot=self.robot_name,
-                has_renderer=False,
-                has_offscreen_renderer=True,
-                camera_height=288,
-                camera_width=288,
-                horizon=2000,
-            )
-            obs = env.reset()
             t0 = time.monotonic()
             frames = 0
             while not self._stop_event.is_set() and self.robot_mirror_enabled:
-                with self._lock:
-                    cmd = list(self.telemetry["delta_cmd"])
-                act = np.zeros(env.action_dim, dtype=np.float32)
-                act[0], act[1], act[2], act[-1] = cmd[0], cmd[1], cmd[2], cmd[3]
-                obs, _r, done, _info = env.step(act)
-                if done:
-                    obs = env.reset()
-                sim_rgb = np.flipud(obs["agentview_image"]).copy()
-                jpg = _encode_jpeg(sim_rgb, is_rgb=True, quality=76)
+                desired = self.robot_name
+                if desired != active_robot:
+                    # Hot-swap mượt giữa Bàn tay 5 ngón 16-DoF và Cánh tay công nghiệp Panda/UR5e/IIWA
+                    if env is not None:
+                        env.close()
+                        env = None
+                    if dex_sim is not None:
+                        dex_sim.close()
+                        dex_sim = None
+                    active_robot = desired
+                    if active_robot == "DexHand5":
+                        dex_sim = dex_mod.DexHandLiveSimulator(width=360, height=360)
+                    else:
+                        env = sim_mod.create_robosuite_env(
+                            task=self.task_name,
+                            robot=active_robot,
+                            has_renderer=False,
+                            has_offscreen_renderer=True,
+                            camera_height=288,
+                            camera_width=288,
+                            horizon=2000,
+                        )
+                        env.reset()
+
+                if active_robot == "DexHand5" and dex_sim is not None:
+                    with self._lock:
+                        ctrl16 = list(self.telemetry["dex_ctrl_16"])
+                    sim_rgb = dex_sim.step(np.asarray(ctrl16, dtype=np.float32), substeps=6)
+                    sleep_dt = 0.012  # ~25-30 Hz siêu mượt cho bàn tay 5 ngón!
+                elif env is not None:
+                    with self._lock:
+                        cmd = list(self.telemetry["delta_cmd"])
+                    act = np.zeros(env.action_dim, dtype=np.float32)
+                    act[0], act[1], act[2], act[-1] = cmd[0], cmd[1], cmd[2], cmd[3]
+                    obs, _r, done, _info = env.step(act)
+                    if done:
+                        obs = env.reset()
+                    sim_rgb = np.flipud(obs["agentview_image"]).copy()
+                    sleep_dt = 0.018
+                else:
+                    time.sleep(0.03)
+                    continue
+
+                jpg = _encode_jpeg(sim_rgb, is_rgb=True, quality=78)
                 frames += 1
                 now = time.monotonic()
                 rfps = self.telemetry["robot_fps"]
@@ -458,13 +502,15 @@ class RealTimeStudioEngine:
                     self._latest_sim_rgb = sim_rgb
                     self._latest_robot_jpeg = jpg
                     self.telemetry["robot_fps"] = rfps
-                time.sleep(0.015)
+                time.sleep(sleep_dt)
         except Exception as exc:
             with self._lock:
                 self._latest_robot_jpeg = _placeholder_jpeg("MuJoCo Twin Error", str(exc)[:48])
         finally:
             if env is not None:
                 env.close()
+            if dex_sim is not None:
+                dex_sim.close()
 
     def start_recording(self) -> None:
         with self._lock:
@@ -649,6 +695,7 @@ class CameraSettingsReq(BaseModel):
     mirror: bool | None = None
     pinch_thresh: float | None = None
     robot_mirror: bool | None = None
+    robot: str | None = None
 
 
 @app.post("/api/camera/settings")
@@ -658,6 +705,7 @@ def update_camera_settings(req: CameraSettingsReq):
         mirror=req.mirror,
         pinch_thresh=req.pinch_thresh,
         robot_mirror=req.robot_mirror,
+        robot=req.robot,
     )
     return {"status": "updated"}
 
@@ -751,11 +799,12 @@ async def extract_uploaded_video(
 
             lerobot_zip_rel = None
             if auto_factory:
+                factory_robot = "Panda" if robot == "DexHand5" else robot
                 STATE["jobs"][job_id]["progress"] = 0.78
                 STATE["jobs"][job_id]["message"] = "Running MuJoCo Physics Gate & LeRobot export..."
                 manifest = mult_mod.run_synthetic_multiplication(
                     task=task,
-                    robots=[robot],
+                    robots=[factory_robot],
                     n_episodes_per_robot=4,
                     output_dir=STUDIO_OUT,
                 )
@@ -764,7 +813,7 @@ async def extract_uploaded_video(
                 exp_s = exp_mod.export_to_lerobot_v21(
                     STUDIO_OUT,
                     STUDIO_OUT / f"lerobot_{job_id}",
-                    robot_filter=robot,
+                    robot_filter=factory_robot,
                     make_zip=True,
                 )
                 if exp_s.get("zip_path"):
@@ -836,7 +885,8 @@ def get_simulation():
     if not manifest:
         return {"manifest": None}
     run_rel = str(Path(STATE["run_dir"]).relative_to(OUTPUT_ROOT)).replace("\\", "/")
-    return {"manifest": manifest, "run_prefix": run_rel}
+    dex_vid = "human_proof/five_finger_retargeting_preview.mp4" if (OUTPUT_ROOT / "human_proof" / "five_finger_retargeting_preview.mp4").exists() else None
+    return {"manifest": manifest, "run_prefix": run_rel, "dexhand_preview_video": dex_vid}
 
 
 class RunSimReq(BaseModel):

@@ -4,8 +4,16 @@
   let currentSource = "droidcam"; // droidcam | video | webcam
   let dcSubMode = "wifi";         // wifi | usb
   let currentRotate = 0;
+  let currentCamView = "top_down";
+  let currentSimCam = "hero_cam";
   let selectedFile = null;
   let currentSubtasks = [];
+
+  function robotDisplayName(val) {
+    if (val === "DexArm5") return "DexArm-22 (5-Finger)";
+    if (val === "DexHand5") return "DexHand-16 (5-Finger)";
+    return val;
+  }
 
   // ------------------------------------------------------------------
   // 1. TOP NAVIGATION TABS
@@ -78,16 +86,65 @@
     }).catch(() => {});
   });
 
+  document.querySelectorAll(".cam-view-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      currentCamView = btn.dataset.view;
+      document.querySelectorAll(".cam-view-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ camera_view: currentCamView }),
+      }).catch(() => {});
+    });
+  });
+
+  document.querySelectorAll(".sim-cam-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      currentSimCam = btn.dataset.simcam;
+      document.querySelectorAll(".sim-cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sim_camera: currentSimCam }),
+      }).catch(() => {});
+    });
+  });
+
   $("selRobot").addEventListener("change", async () => {
     const rVal = $("selRobot").value;
-    const lbl = rVal === "DexHand5" ? "DexHand 5-Finger (16-DoF)" : rVal;
-    $("robotVpTitle").textContent = `MuJoCo Twin · ${lbl}`;
+    $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName(rVal)}`;
     await fetch("/api/camera/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ robot: rVal }),
     }).catch(() => {});
   });
+
+  $("selTask").addEventListener("change", async () => {
+    await fetch("/api/camera/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task: $("selTask").value }),
+    }).catch(() => {});
+  });
+
+  async function calibrateZ(point) {
+    setError("");
+    try {
+      const r = await fetch("/api/camera/calibrate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ point }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || "Không thể hiệu chuẩn");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+  $("btnCalTable").addEventListener("click", () => calibrateZ("table"));
+  $("btnCalHigh").addEventListener("click", () => calibrateZ("high"));
+  $("btnCalReset").addEventListener("click", () => calibrateZ("reset"));
 
   $("inMaxSec").addEventListener("input", () => {
     $("lblMaxSec").textContent = `${$("inMaxSec").value}s`;
@@ -123,9 +180,11 @@
       droidcam_ip: $("dcIpInput").value.trim(),
       camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
       rotate_deg: currentRotate,
-      mirror: currentSource === "webcam",
+      mirror: currentSource === "webcam" && currentCamView !== "top_down",
       robot: $("selRobot").value,
       task: $("selTask").value,
+      camera_view: currentCamView,
+      sim_camera: currentSimCam,
       robot_mirror: $("chkRobotMirror").checked,
     };
     try {
@@ -140,8 +199,7 @@
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
       $("robotFeed").src = `/api/stream/robot?t=${ts}`;
-      const rVal = $("selRobot").value;
-      $("robotVpTitle").textContent = `MuJoCo Twin · ${rVal === "DexHand5" ? "DexHand 5-Finger (16-DoF)" : rVal}`;
+      $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName($("selRobot").value)}`;
       $("btnConnect").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
       $("btnRecord").disabled = false;
@@ -208,9 +266,12 @@
         $("robotStateBadge").textContent = "IDLE";
         $("robotStateBadge").className = "vp-badge";
       }
-      $("telX").textContent = (t.wrist_xyz?.[0] ?? 0).toFixed(2);
-      $("telY").textContent = (t.wrist_xyz?.[1] ?? 0).toFixed(2);
-      $("telPinch").textContent = (t.pinch_dist ?? 0).toFixed(3);
+      const txyz = t.table_xyz || [0.06, 0.0, 0.16];
+      $("telXY").textContent = `${(txyz[0] ?? 0).toFixed(2)}, ${(txyz[1] ?? 0).toFixed(2)}`;
+      $("telZ").textContent = `${((txyz[2] ?? 0.16) * 100).toFixed(1)} cm`;
+      $("telYaw").textContent = `${Math.round(((t.wrist_yaw ?? 0) * 180) / Math.PI)}°`;
+      $("telScale").textContent = `s = ${(t.palm_scale ?? 0).toFixed(3)}`;
+      $("barHeightZ").style.width = `${Math.round((t.height_ratio ?? 0.5) * 100)}%`;
       $("telGrip").textContent = t.gripper_closed ? "GRASP" : "OPEN";
       $("telGrip").className = t.gripper_closed ? "grip-tag closed" : "grip-tag";
 
@@ -263,6 +324,7 @@
     fd.append("file", selectedFile);
     fd.append("task", $("selTask").value);
     fd.append("robot", $("selRobot").value);
+    fd.append("camera_view", currentCamView);
     fd.append("rotate_deg", String(currentRotate));
     fd.append("max_seconds", $("inMaxSec").value);
     fd.append("voice_note", $("inVoiceNote").value.trim());
@@ -345,10 +407,13 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
+    const hasZ = rows[0] && rows[0].est_z_m !== undefined;
     const series = [
-      { key: "wrist_x", color: "#3b82f6", label: "Wrist X" },
-      { key: "wrist_y", color: "#10b981", label: "Wrist Y" },
-      { key: "pinch_dist", color: "#f59e0b", label: "Pinch x4", scale: 4.0 },
+      { key: "wrist_x", color: "#3b82f6", label: "Wrist X", scale: 1.0 },
+      { key: "wrist_y", color: "#10b981", label: "Wrist Y", scale: 1.0 },
+      hasZ
+        ? { key: "est_z_m", color: "#38bdf8", label: "Height Z", scale: 3.4 }
+        : { key: "pinch_dist", color: "#f59e0b", label: "Pinch x4", scale: 4.0 },
     ];
     series.forEach((s, si) => {
       ctx.strokeStyle = s.color;
@@ -431,8 +496,26 @@
   async function loadSimulation() {
     const r = await fetch("/api/simulation");
     const data = await r.json();
+    renderDexArmGrid(data.dexarm);
     if (!data.manifest) return;
     renderSimulation(data.manifest, data.run_prefix, data.dexhand_preview_video);
+  }
+
+  function renderDexArmGrid(dexarm) {
+    if (!dexarm || !dexarm.demos || !dexarm.demos.length) return;
+    const bm = dexarm.benchmark;
+    if (bm && bm.total_trials && $("dexarmPassBadge")) {
+      $("dexarmPassBadge").textContent = `${bm.total_passed}/${bm.total_trials} PASS (${bm.overall_pass_rate_pct}%)`;
+    }
+    $("dexarmSkillGrid").innerHTML = dexarm.demos.map((d) => `
+      <div class="vid-card">
+        <div class="vid-card-h">
+          <span>${d.skill}</span>
+          <span class="tag-pass">${d.pass_rate_pct}% · IK ${d.mean_ik_error_mm}mm</span>
+        </div>
+        <video controls muted loop playsinline src="/api/files/${d.video}"></video>
+      </div>
+    `).join("");
   }
 
   function renderSimulation(m, prefix, dexhandVid) {
@@ -565,6 +648,17 @@
           <div class="b-track"><div class="b-fill" style="width:${Math.max(val, 2)}%;background:${col};"></div></div>
         </div>
       `).join("");
+    }
+    const dex = b.dexarm_22dof_multiskill;
+    if (dex && dex.skills && $("dexBenchBody")) {
+      const skOrder = ["ColorSort", "KittingPack", "PrecisionStack", "PushAlign"];
+      $("dexBenchBody").innerHTML = skOrder
+        .filter((k) => dex.skills[k])
+        .map((k) => {
+          const s = dex.skills[k];
+          return `<tr><td><strong>${k}</strong></td><td><span class="tag-pass">${s.passed}/${s.trials} (${s.pass_rate_pct}%)</span></td><td>${s.mean_ik_error_mm}</td><td>${s.mean_peak_force_n}</td></tr>`;
+        })
+        .join("");
     }
     const ood = b.ood_robustness_t0_t3;
     if (ood) {

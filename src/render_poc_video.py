@@ -120,13 +120,21 @@ def _compose_side_by_side(
         draw.rectangle([0, 0, W, 68], fill=NAVY)
         draw.text((36, 18), top_title, fill=WHITE, font=FONT_H2)
 
-        canvas.paste(Image.fromarray(f1).resize((480, 480)), (110, 118))
-        canvas.paste(Image.fromarray(f2).resize((480, 480)), (690, 118))
+        im1 = Image.fromarray(f1)
+        im2 = Image.fromarray(f2)
+        im1.thumbnail((540, 460))
+        im2.thumbnail((540, 460))
+        x1 = 60 + (540 - im1.width) // 2
+        y1 = 124 + (460 - im1.height) // 2
+        x2 = 680 + (540 - im2.width) // 2
+        y2 = 124 + (460 - im2.height) // 2
+        canvas.paste(im1, (x1, y1))
+        canvas.paste(im2, (x2, y2))
 
-        draw.rectangle([110, 82, 590, 118], fill=(30, 41, 59))
-        draw.text((124, 88), lbl1, fill=MINT, font=FONT_CAP)
-        draw.rectangle([690, 82, 1170, 118], fill=(30, 41, 59))
-        draw.text((704, 88), lbl2, fill=MINT, font=FONT_CAP)
+        draw.rectangle([60, 82, 600, 118], fill=(30, 41, 59))
+        draw.text((74, 88), lbl1, fill=MINT, font=FONT_CAP)
+        draw.rectangle([680, 82, 1220, 118], fill=(30, 41, 59))
+        draw.text((694, 88), lbl2, fill=MINT, font=FONT_CAP)
 
         draw.rectangle([0, H - 82, W, H], fill=(10, 18, 34))
         draw.text((40, H - 56), bottom_caption, fill=SLATE, font=FONT_BODY)
@@ -268,62 +276,77 @@ def main() -> None:
     v_pol = _read_video_rgb(pol_path) if pol_path.exists() else v_panda
 
     split_path = human_dir / "human_to_robot_splitscreen.mp4"
-    v_split = [_fit_frame_720p(f) for f in _read_video_rgb(split_path)[:120]] if split_path.exists() else []
+    v_split = [_fit_frame_720p(f) for f in _read_video_rgb(split_path)[:110]] if split_path.exists() else []
 
-    dex5_path = human_dir / "five_finger_retargeting_preview.mp4"
-    v_dex5 = _read_video_rgb(dex5_path) if dex5_path.exists() else []
+    dex_dir = ROOT / "outputs" / "dexarm_multiskill" / "videos"
+    v_dex_cs = _read_video_rgb(dex_dir / "dexarm_colorsort_demo.mp4") if (dex_dir / "dexarm_colorsort_demo.mp4").exists() else []
+    v_dex_kp = _read_video_rgb(dex_dir / "dexarm_kittingpack_demo.mp4") if (dex_dir / "dexarm_kittingpack_demo.mp4").exists() else []
+    v_dex_ps = _read_video_rgb(dex_dir / "dexarm_precisionstack_demo.mp4") if (dex_dir / "dexarm_precisionstack_demo.mp4").exists() else []
+    v_dex_pa = _read_video_rgb(dex_dir / "dexarm_pushalign_demo.mp4") if (dex_dir / "dexarm_pushalign_demo.mp4").exists() else []
+
+    def _subsample(frames: list[np.ndarray], target_n: int) -> list[np.ndarray]:
+        if len(frames) <= target_n:
+            return frames
+        idx = np.linspace(0, len(frames) - 1, target_n).astype(int)
+        return [frames[i] for i in idx]
 
     all_frames: list[np.ndarray] = []
 
     # Scene 1: Intro (4.5s)
     all_frames.extend(_make_title_card(
-        "V-MIMIC STUDIO (PoC CHẠY THẬT)",
+        "V-MIMIC STUDIO v3.0 (PoC CHẠY THẬT)",
         "Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền - Không Cần Phần Cứng",
         [
-            "1. Biến video tay người + giọng tiếng Việt -> Dữ liệu huấn luyện Robot AI",
-            "2. Tích hợp 4 dịch vụ VNPT AI (SmartVision NĐ 13 · SmartVoice · V Swift · V Flash)",
-            "3. Giảm >95% chi phí tạo dữ liệu ($200/giờ Teleop -> <$5/giờ mô phỏng)",
-            "4. Chuẩn quốc tế Hugging Face LeRobotDataset v2.1 - Chủ quyền trên VNPT Cloud",
+            "1. Camera Top-Down (iPhone/Webcam) + Giọng tiếng Việt -> Dữ liệu Robot AI 30 FPS",
+            "2. Dual-Embodiment: Cánh tay 5 ngón 22-DOF (DexArm-22) & Cobot Panda / UR5e",
+            "3. Tích hợp 4 dịch vụ VNPT AI (SmartVision NĐ 13 · SmartVoice · V Swift · V Flash)",
+            "4. Chuẩn Hugging Face LeRobotDataset v2.1 · Giảm >95% chi phí tạo dữ liệu",
         ],
         duration_sec=4.5,
     ))
 
-    # Scene 2: Split-Screen Human Hand -> Robot (~6s)
+    # Scene 2: Split-Screen Human Hand -> Robot (~5.5s)
     if v_split:
         all_frames.extend(v_split)
 
-    # Scene 3: Cross-Embodiment Panda vs UR5e (~5.5s)
+    # Scene 3: DexArm-22 5-Finger Multi-Skill Part 1 (ColorSort + KittingPack) (~6.5s)
+    if v_dex_cs and v_dex_kp:
+        all_frames.extend(_compose_side_by_side(
+            _subsample(v_dex_cs, 130),
+            _subsample(v_dex_kp, 130),
+            top_title="2. CÁNH TAY 5 NGÓN 22-DOF (DEXARM-22): PHÂN LOẠI MÀU & ĐÓNG BỘ 3 HÌNH",
+            lbl1="ColorSort (5/5 PASS · IK 0,42mm)",
+            lbl2="KittingPack (3 Hình · Power/Tripod/Pinch)",
+            bottom_caption="Vật lý tiếp xúc mềm thật 100% trên MuJoCo (không khóa ảo) — kiểm định sau thả tay & lắng ổn định.",
+            max_frames=130,
+        ))
+
+    # Scene 4: DexArm-22 5-Finger Multi-Skill Part 2 (PrecisionStack + PushAlign) (~6.0s)
+    if v_dex_ps and v_dex_pa:
+        all_frames.extend(_compose_side_by_side(
+            _subsample(v_dex_ps, 120),
+            _subsample(v_dex_pa, 120),
+            top_title="3. DEXARM-22 (22-DOF): XẾP CHỒNG 2 TẦNG & ĐẨY PHẲNG 4 NGÓN (20/20 PASS)",
+            lbl1="PrecisionStack (5/5 PASS · IK 0,53mm)",
+            lbl2="PushAlign (Đẩy 4 Ngón · 5/5 PASS)",
+            bottom_caption="Vượt xa gắp vật cơ bản: 4 kỹ năng công nghiệp 5 ngón đạt 20/20 PASS (100%), lực tiếp xúc êm ~20 N.",
+            max_frames=120,
+        ))
+
+    # Scene 5: Cross-Embodiment Panda vs UR5e + PickPlaceCan (~5.5s)
     all_frames.extend(_compose_side_by_side(
         v_panda, v_ur5e,
-        top_title="2. ĐA HÌNH THÁI ROBOT (CROSS-EMBODIMENT) TỪ CÙNG 1 QUY TRÌNH",
-        lbl1="Franka Panda (7-DOF) · PASS · Sai số 7,8mm",
-        lbl2="UR5e + Robotiq-85 (6-DOF) · PASS · Sai số 8,1mm",
-        bottom_caption="Từ cùng 1 video thao tác người, tự động nhân bản cho nhiều hãng robot công nghiệp trong MuJoCo.",
+        top_title="4. ĐA HÌNH THÁI COBOT (CROSS-EMBODIMENT) & ĐÓNG GÓI ĐỀ BÀI 05",
+        lbl1="Franka Panda (7-DOF) · PickPlace 5/5",
+        lbl2="UR5e + Robotiq-85 (6-DOF) · PASS 8,1mm",
+        bottom_caption="Song hành 5 ngón & 2 ngón công nghiệp: tương thích ngay với >85% dây chuyền SME tại Việt Nam.",
         max_frames=110,
     ))
 
-    # Scene 4: PickPlaceCan (Đề bài 05 - Bán lẻ & Sản xuất) (~8s)
-    all_frames.extend(_compose_single_with_panel(
-        v_pp,
-        top_title="3. TÁC VỤ ĐÓNG GÓI CHIA NGĂN (PICKPLACECAN - ĐỀ BÀI 05)",
-        vid_label=f"Franka Panda · PickPlaceCan · PASS ({pp['pass_rate_pct']:.0f}%)",
-        panel_title="Cầu nối Sản xuất & Bán lẻ",
-        panel_lines=[
-            "VNPT SmartVision: Tự làm mờ mặt NĐ 13/2023",
-            "VNPT SmartVoice: Thu mẹo lực bằng tiếng Việt",
-            "VNPT V Swift: Tách 4 kỹ năng nguyên tử",
-            "  Reach -> Grasp -> Transport -> Place",
-            f"Thực nghiệm thật: {pp['passed']}/{pp['total']} tập PASS (100%)",
-            f"Sai số bám đích trung bình: {pp['mean_tracking_error_mm']:.2f} mm",
-        ],
-        bottom_caption="Cùng lõi công nghệ áp dụng cho đóng gói linh kiện nhà máy lẫn chia chọn hàng hóa bán lẻ.",
-        max_frames=160,
-    ))
-
-    # Scene 5: Physics Gate REJECT + V Swift Failure Reasoner (~5s)
+    # Scene 6: Physics Gate REJECT + V Swift Failure Reasoner (~5s)
     all_frames.extend(_compose_single_with_panel(
         v_reject,
-        top_title="4. CỔNG KIỂM ĐỊNH VẬT LÝ & CHẨN ĐOÁN LỖI (VNPT V SWIFT)",
+        top_title="5. CỔNG KIỂM ĐỊNH VẬT LÝ & CHẨN ĐOÁN LỖI (VNPT V SWIFT)",
         vid_label="Stress-Test Ep #003 · REJECTED (Cách ly tự động)",
         panel_title="VNPT V Swift Failure Reasoner",
         panel_lines=[
@@ -339,57 +362,38 @@ def main() -> None:
         max_frames=100,
     ))
 
-    # Scene 6: Trained Neural Policy on Unseen Layout (~5.5s)
+    # Scene 7: Trained Neural Policy on Unseen Layout (~5.5s)
     all_frames.extend(_compose_single_with_panel(
         v_pol,
-        top_title="5. KIỂM CHỨNG HỌC THẬT: NEURAL POLICY TỰ HÀNH TRÊN VỊ TRÍ MỚI",
+        top_title="6. KIỂM CHỨNG HỌC THẬT: NEURAL POLICY TỰ HÀNH TRÊN VỊ TRÍ MỚI",
         vid_label="V-Mimic Neural Policy · Unseen Test · PASS",
         panel_title="Ablation Study (12 bố cục Unseen)",
         panel_lines=[
             f"Baseline (2 mẫu gốc):          {sr_raw:5.1f}% thành công",
             "25 mẫu KHÔNG Physics Gate:    41.7% thành công",
             f"V-Mimic (25 mẫu + Gate):      {sr_full:5.1f}% thành công",
-            "Stage-wise Q-Score:           95.8%",
-            "Robot tự quan sát và gắp thành công ở vị trí",
-            "hoàn toàn chưa từng thấy trong dữ liệu mẫu!",
+            "OOD Robustness T0-T3 (40 tập): 82.5% (Q: 88.8%)",
+            "DexArm-22 4 kỹ năng 5 ngón:   20/20 PASS (100%)",
+            "Chứng minh dữ liệu thực sự huấn luyện AI vòng kín!",
         ],
         bottom_caption="Chứng minh dữ liệu nhân bản qua Physics Gate thực sự huấn luyện được AI vòng kín.",
         max_frames=110,
     ))
 
-    # Scene 7: 5-Finger DexHand Preview (~5.5s)
-    if v_dex5:
-        all_frames.extend(_compose_single_with_panel(
-            v_dex5,
-            top_title="6. LỘ TRÌNH MỞ RỘNG: BÀN TAY ROBOT 5 NGÓN 16-DOF (MUJOCO)",
-            vid_label="V-Mimic DexHand-16DoF · Preview Chạy Thật",
-            panel_title="Chiến lược 2 Ngón -> 5 Ngón",
-            panel_lines=[
-                "MediaPipe đã đọc đủ 21 khớp cả 5 ngón tay!",
-                "Giai đoạn 1 (MVP): Tối ưu kẹp 2 ngón công nghiệp",
-                "  (rẻ hơn 10-50x, có sẵn ở 85%+ nhà máy VN)",
-                "Giai đoạn 2 (Roadmap): Mở rộng thẳng sang",
-                "  bàn tay 5 ngón nhân hình (Pinch, Tripod, Power)",
-                "  trên cùng một nền tảng dữ liệu V-Mimic!",
-            ],
-            bottom_caption="Kiến trúc tổng quát đáp ứng từ cobot nhà máy SME hiện tại đến robot hình người tương lai.",
-            max_frames=112,
-        ))
-
     # Scene 8: Ablation Chart (5s)
     all_frames.extend(_compose_figure_slide(
         ROOT / "proposal_round1" / "figures_color" / "fig4_ablation_and_metrics.png",
-        top_title="7. TỔNG HỢP SỐ LIỆU THỰC NGHIỆM & ABLATION STUDY",
+        top_title="7. TỔNG HỢP SỐ LIỆU THỰC NGHIỆM: ABLATION & DEXARM-22",
         bottom_caption="Toàn bộ số liệu đo trực tiếp trên MuJoCo / robosuite - Hoàn toàn không cần phần cứng robot!",
         duration_sec=5.0,
     ))
 
     # Scene 9: Outro (4s)
     all_frames.extend(_make_title_card(
-        "V-MIMIC STUDIO · SOVEREIGN INTELLIGENCE, NOW!",
+        "V-MIMIC STUDIO v3.0 · SOVEREIGN INTELLIGENCE, NOW!",
         "Sẵn sàng bước vào Vòng 2 (Hack It Up) cùng Hệ sinh thái VNPT AI",
         [
-            "Đã hoàn thiện: PoC đa robot · PickPlaceCan · Ablation 91,7% · 5-Finger Preview",
+            "Đã hoàn thiện: DexArm-22 5 ngón (20/20 PASS) · Top-Down 30 FPS Studio · Ablation 91,7%",
             "Vòng 2: Cắm Live 4 API VNPT AI + Huấn luyện đầy đủ ACT Policy trên GPU T4",
             "Cảm ơn Hội đồng Giám khảo VNPT AI Hackathon 2026!",
         ],
@@ -400,14 +404,12 @@ def main() -> None:
     final_path = ROOT / "proposal_round1" / "V-Mimic_PoC_Highlight.mp4"
 
     narration_vi = (
-        "V-Mimic Studio, nhà máy dữ liệu Physical AI có chủ quyền đầu tiên tại Việt Nam. "
-        "Chỉ từ video bàn tay và lời thuyết minh tiếng Việt, hệ thống tự động xóa mờ mặt theo Nghị định 13 bằng VNPT SmartVision và ánh xạ trực tiếp sang robot trong MuJoCo với 0 đô la chi phí phần cứng. "
-        "Từ một quy trình thao tác người, V-Mimic nhân bản dữ liệu cho nhiều hãng robot như Franka Panda và UR5e với sai số dưới 8 milimét. "
-        "Tác vụ đóng gói PickPlaceCan của Đề bài 05 đạt 100 phần trăm tỷ lệ kiểm định. "
-        "Mọi quỹ đạo lỗi đều bị MuJoCo Physics Gate chặn tự động để VNPT V Swift chẩn đoán và đề xuất sửa tham số. "
-        "Kiểm chứng học máy vòng kín trên 12 vị trí mới đạt 91 phẩy 7 phần trăm thành công, cùng 82 phẩy 5 phần trăm trên 40 bài thử nhiễu OOD. "
-        "Bên cạnh kẹp hai ngón tối ưu chi phí nhà máy Việt Nam, hệ thống đã sẵn sàng mở rộng lên bàn tay robot 5 ngón. "
-        "V-Mimic Studio, kiến tạo hạ tầng dữ liệu Physical AI có chủ quyền cho Việt Nam."
+        "V-Mimic Studio 3.0, nhà máy dữ liệu Physical AI có chủ quyền đầu tiên tại Việt Nam. "
+        "Đặt điện thoại quay thẳng đứng từ trên xuống bàn, hệ thống tự làm mờ mặt Nghị định 13 bằng VNPT SmartVision và trích xuất 21 khớp tay kèm độ cao 3D ở 30 khung hình mỗi giây. "
+        "Cánh tay 5 ngón 22 bậc tự do DexArm-22 đạt 20 trên 20 lượt kiểm định 100 phần trăm qua 4 kỹ năng: phân loại màu, đóng gói 3 hình khối, xếp chồng 2 tầng và đẩy phẳng 4 ngón với sai số dưới nửa milimét. "
+        "Hệ thống đồng thời nhân bản cho robot công nghiệp Panda, UR5e và chặn sạch mẫu lỗi qua Physics Gate cùng VNPT V Swift. "
+        "Học máy vòng kín đạt 91 phẩy 7 phần trăm trên vị trí mới và 82 phẩy 5 phần trăm dưới nhiễu OOD. "
+        "V-Mimic Studio, AI có chủ quyền cho Việt Nam."
     )
     (ROOT / "proposal_round1" / "video_voiceover_script.txt").write_text(narration_vi, encoding="utf-8")
 

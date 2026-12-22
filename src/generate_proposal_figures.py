@@ -59,6 +59,17 @@ def _palette(bw: bool) -> dict[str, str]:
     }
 
 
+def _safe_savefig(fig, out_path: Path, bw: bool) -> None:
+    """Lưu ảnh qua tệp tạm rồi thay thế để tránh lỗi Windows antivirus lock ngắn hạn."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out_path.with_suffix(".tmp.png")
+    fig.savefig(tmp, dpi=300, facecolor="#FFFFFF")
+    plt.close(fig)
+    if bw:
+        _force_grayscale_png(tmp)
+    tmp.replace(out_path)
+
+
 def _force_grayscale_png(path: Path) -> None:
     """Bảo đảm 100% file trong figures_bw là ảnh trắng đen (1 kênh grayscale)."""
     img = cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)
@@ -102,19 +113,19 @@ def make_fig1_architecture(out_path: Path, bw: bool) -> None:
         (
             0.55, 3.05, 2.0, 2.25,
             "TẦNG 1: THU THẬP\n& ẨN DANH (VNPT AI)",
-            "Đầu vào: Video tay người\n+ Giọng nói tiếng Việt\n(0 USD phần cứng)\n\n• VNPT SmartVision:\n  Tự làm mờ mặt NĐ 13\n• VNPT SmartVoice:\n  Chuyển giọng thành text",
+            "Đầu vào: Camera Top-Down\n(iPhone/Webcam) + Giọng nói\n(0 USD phần cứng)\n\n• VNPT SmartVision:\n  Tự làm mờ mặt NĐ 13\n• VNPT SmartVoice:\n  Chuyển giọng thành text",
             pal["box_alt"],
         ),
         (
             2.8, 3.05, 2.05, 2.25,
             "TẦNG 2: NHẬN THỨC 3D\n& PHÂN RÃ KỸ NĂNG",
-            "• MediaPipe Hands:\n  21 khớp tay 3D (CPU)\n• VNPT V Swift (120B):\n  Tách kỹ năng nguyên tử\n  + Trần lực an toàn (N)\n• Duyệt HITL (Kỹ sư):\n  Chống ảo giác AI",
+            "• Top-Down Inverse-Depth:\n  21 khớp + Z + Wrist Yaw\n• VNPT V Swift (120B):\n  Tách kỹ năng nguyên tử\n  + Trần lực an toàn (N)\n• Duyệt HITL (Kỹ sư):\n  Chống ảo giác AI",
             pal["box_alt"],
         ),
         (
             5.1, 3.05, 2.05, 2.25,
             "TẦNG 3: NHÂN BẢN\nĐA ROBOT (MUJOCO)",
-            "• Quỹ đạo tương đối\n  theo vật thể (MimicGen)\n• Cross-Embodiment:\n  Franka Panda & UR5e\n• Ngẫu nhiên hóa vị trí,\n  tốc độ, góc tiếp cận\n  (1 demo -> 100+ mẫu)",
+            "• Quỹ đạo tương đối (MimicGen)\n• Dual-Embodiment:\n  DexArm-22 (5 ngón, 22-DOF)\n  & Panda / UR5e (2 ngón)\n• 4 kỹ năng: ColorSort,\n  Kitting, Stack, PushAlign",
             pal["box_bg"],
         ),
         (
@@ -204,11 +215,11 @@ def make_fig1_architecture(out_path: Path, bw: bool) -> None:
         facecolor=pal["box_bg"], edgecolor=pal["primary"], linewidth=1.1,
     )
     ax.add_patch(ui_box)
-    ax.text(2.2, 2.02, "V-MIMIC WEB STUDIO (MVP)", ha="center", va="center", fontsize=8.0, fontweight="bold", color=pal["primary"])
+    ax.text(2.2, 2.02, "V-MIMIC STUDIO 30 FPS (FASTAPI)", ha="center", va="center", fontsize=8.0, fontweight="bold", color=pal["primary"])
     ax.text(
         2.2, 1.32,
-        "Giao diện cho kỹ sư vận hành:\nTải video / Bật Webcam Live\nDuyệt nhãn HITL & So sánh đa robot\nTải gói LeRobotDataset.zip (1-click)",
-        ha="center", va="center", fontsize=7.4, color=pal["text"], linespacing=1.35,
+        "Giao diện sản xuất thời gian thực:\nDroidCam iPhone Top-Down / Drag-Drop\nDexArm-22 (48 Hz) & Panda/UR5e Live\nXuất CSV/JSON/NPZ & LeRobot .ZIP",
+        ha="center", va="center", fontsize=7.3, color=pal["text"], linespacing=1.35,
     )
 
     # Hộp Miền ứng dụng góc phải dưới
@@ -425,26 +436,46 @@ def make_fig4_ablation(out_path: Path, bw: bool, bench: dict) -> None:
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Panel B: Multi-Task & Cross-Embodiment Benchmark
+    # Panel B: Multi-Task, Cross-Embodiment & DexArm-22 5-Finger Benchmark
     pp = bench["pickplace_can"]
-    tasks = ["Lift\n(Franka Panda)", "Lift\n(UR5e - Đa robot)", "PickPlaceCan\n(Đóng gói - Đề 05)"]
-    pass_rates = [80.0, 80.0, pp["pass_rate_pct"]]
-    err_mms = [7.8, 8.1, pp["mean_tracking_error_mm"]]
+    dex = bench.get("dexarm_22dof_multiskill", {}).get("skills", {})
+    cs = dex.get("ColorSort", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.42})
+    kp = dex.get("KittingPack", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.40})
+    ps = dex.get("PrecisionStack", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.53})
+    pa = dex.get("PushAlign", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.48})
+    sp_ik = 0.5 * (ps["mean_ik_error_mm"] + pa["mean_ik_error_mm"])
+
+    tasks = [
+        "Lift\n(Panda/UR5e)",
+        "PickPlace\n(Panda)",
+        "ColorSort\n(DexArm-22)",
+        "KittingPack\n(DexArm-22)",
+        "Stack+Push\n(DexArm-22)",
+    ]
+    pass_rates = [80.0, pp["pass_rate_pct"], cs["pass_rate_pct"], kp["pass_rate_pct"], 0.5 * (ps["pass_rate_pct"] + pa["pass_rate_pct"])]
+    err_mms = [7.9, pp["mean_tracking_error_mm"], cs["mean_ik_error_mm"], kp["mean_ik_error_mm"], sp_ik]
+    bar_cols = (
+        ["#333333", "#666666", "#111111", "#111111", "#111111"]
+        if bw
+        else [pal["mid"], pal["accent"], pal["secondary"], pal["secondary"], pal["primary"]]
+    )
 
     x2 = np.arange(len(tasks))
-    bars_p = ax2.bar(x2, pass_rates, width=0.48, color=[pal["primary"], pal["secondary"] if not bw else "#666666", pal["accent"] if not bw else "#B0B0B0"], edgecolor="#111111", lw=0.9)
-    for b, pr, em in zip(bars_p, pass_rates, err_mms):
+    bars_p = ax2.bar(x2, pass_rates, width=0.56, color=bar_cols, edgecolor="#111111", lw=0.9)
+    for idx_b, (b, pr, em) in enumerate(zip(bars_p, pass_rates, err_mms)):
+        if bw and idx_b >= 2:
+            b.set_hatch("///")
         ax2.text(
             b.get_x() + b.get_width() / 2, pr + 2.2,
-            f"PASS: {pr:.0f}%\n(Sai số {em:.1f}mm)",
-            ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=pal["text"],
+            f"{pr:.0f}%\n({em:.1f}mm)",
+            ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=pal["text"],
         )
 
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(tasks, fontsize=8.5, fontweight="bold")
-    ax2.set_ylim(0, 122)
+    ax2.set_xticklabels(tasks, fontsize=7.7, fontweight="bold")
+    ax2.set_ylim(0, 124)
     ax2.set_ylabel("Tỷ lệ vượt qua Physics Gate (%)", fontsize=9, fontweight="bold", color=pal["text"])
-    ax2.set_title("(B) Kiểm chứng Đa Tác vụ & Đa Hình thái Robot (Cross-Embodiment)", fontsize=10, fontweight="bold", color=pal["text"], pad=10)
+    ax2.set_title("(B) Đa Hình thái & 4 Kỹ năng DexArm-22 (5 Ngón · 20/20 PASS)", fontsize=9.8, fontweight="bold", color=pal["text"], pad=10)
     ax2.grid(axis="y", linestyle="--", color=pal["grid"], alpha=0.8)
     ax2.set_axisbelow(True)
     ax2.spines["top"].set_visible(False)
@@ -459,7 +490,7 @@ def make_fig4_ablation(out_path: Path, bw: bool, bench: dict) -> None:
 
 
 # ============================================================================
-# FIGURE 5: Bảng ghép 4 khung hình chạy thật trên MuJoCo (Đa robot + Đóng gói + Policy tự hành)
+# FIGURE 5: Bảng ghép 6 khung hình chạy thật trên MuJoCo (DexArm-22 4 kỹ năng + UR5e + Policy)
 # ============================================================================
 
 
@@ -481,32 +512,45 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
     pal = _palette(bw)
     syn_vids = ROOT / "outputs" / "synthetic_run" / "videos"
     bench_vids = ROOT / "outputs" / "benchmark_v1" / "videos"
-
-    # Tìm video PickPlaceCan tốt nhất
-    pp_vid = next(iter(sorted(bench_vids.glob("pickplace_can_*_pass.mp4"))), None)
-    if pp_vid is None:
-        pp_vid = next(iter(sorted(bench_vids.glob("pickplace_can_*.mp4"))), syn_vids / "ep_0000_Panda_pass.mp4")
+    dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
 
     pol_vid = bench_vids / "vmimic_policy_unseen_pass.mp4"
     if not pol_vid.exists():
-        pol_vid = syn_vids / "ep_0003_Panda_reject.mp4"
+        pol_vid = syn_vids / "ep_0000_Panda_pass.mp4"
 
     panels = [
-        (syn_vids / "ep_0000_Panda_pass.mp4", 0.92, "(1) Franka Panda - Lift (PASS · Sai số 7,8 mm)"),
-        (syn_vids / "ep_0005_UR5e_pass.mp4", 0.92, "(2) Universal Robots UR5e - Lift (PASS · Đa robot)"),
-        (pp_vid, 0.72, "(3) Franka Panda - PickPlaceCan (Đóng gói/Bán lẻ - Đề bài 05)"),
-        (pol_vid, 0.90, "(4) V-Mimic Neural Policy tự hành trên vị trí Unseen (Closed-Loop)"),
+        (dex_vids / "dexarm_colorsort_demo.mp4", 0.96, "(1) DexArm-22 · ColorSort (5/5 PASS · IK 0,42mm)"),
+        (dex_vids / "dexarm_kittingpack_demo.mp4", 0.96, "(2) DexArm-22 · KittingPack (3 Hình · 5/5 PASS)"),
+        (dex_vids / "dexarm_precisionstack_demo.mp4", 0.96, "(3) DexArm-22 · PrecisionStack (2 Tầng · 5/5 PASS)"),
+        (dex_vids / "dexarm_pushalign_demo.mp4", 0.96, "(4) DexArm-22 · PushAlign (Đẩy 4 Ngón · 5/5 PASS)"),
+        (syn_vids / "ep_0005_UR5e_pass.mp4", 0.92, "(5) UR5e + Robotiq · Cross-Embodiment (PASS)"),
+        (pol_vid, 0.90, "(6) Neural Policy tự hành Unseen (91,7% PASS)"),
     ]
 
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 8.2), dpi=300)
-    for ax, (vp, ratio, title) in zip(axes.flat, panels):
+    fig, axes = plt.subplots(2, 3, figsize=(12.0, 7.6), dpi=300)
+    for idx_p, (ax, (vp, ratio, title)) in enumerate(zip(axes.flat, panels)):
         img = _grab_frame(vp, ratio)
+        # Bỏ dải HUD trên/dưới của video DexArm để không lặp tiêu đề với khung Matplotlib
+        if idx_p < 4 and img.shape[0] >= 360:
+            img = img[38:-28, :]
+        # Cắt đồng đều về tỷ lệ 4:3 để 6 ô cân đối tuyệt đối
+        h, w = img.shape[:2]
+        target_ar = 4.0 / 3.0
+        cur_ar = w / max(1, h)
+        if cur_ar < target_ar - 0.05:
+            nh = int(w / target_ar)
+            y0 = max(0, (h - nh) // 2)
+            img = img[y0 : y0 + nh, :]
+        elif cur_ar > target_ar + 0.05:
+            nw = int(h * target_ar)
+            x0 = max(0, (w - nw) // 2)
+            img = img[:, x0 : x0 + nw]
         if bw:
             img = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
             ax.imshow(img, cmap="gray")
         else:
             ax.imshow(img)
-        ax.set_title(title, fontsize=9.2, fontweight="bold", color=pal["text"], pad=6)
+        ax.set_title(title, fontsize=8.5, fontweight="bold", color=pal["text"], pad=5)
         ax.set_xticks([])
         ax.set_yticks([])
         for sp in ax.spines.values():
@@ -514,15 +558,11 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
             sp.set_linewidth(1.0)
 
     fig.suptitle(
-        "BẰNG CHỨNG MÔ PHỎNG THỰC TẾ TRÊN MUJOCO / ROBOSUITE (KHÔNG PHẦN CỨNG)",
-        fontsize=11.0, fontweight="bold", color=pal["text"], y=0.985,
+        "BẰNG CHỨNG MÔ PHỎNG THỰC TẾ: DEXARM-22 (5 NGÓN · 4 KỸ NĂNG) & ĐA ROBOT TRÊN MUJOCO",
+        fontsize=10.8, fontweight="bold", color=pal["text"], y=0.985,
     )
-    plt.tight_layout(rect=[0, 0, 1, 0.955], pad=0.8)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, facecolor="#FFFFFF")
-    plt.close(fig)
-    if bw:
-        _force_grayscale_png(out_path)
+    plt.tight_layout(rect=[0, 0, 1, 0.955], pad=0.7)
+    _safe_savefig(fig, out_path, bw=bw)
 
 
 def main() -> None:

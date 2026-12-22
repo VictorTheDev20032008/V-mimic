@@ -296,11 +296,11 @@ def build_advisor_invitation(out_path: Path) -> None:
             ),
             (
                 "Giải pháp: ",
-                "V-Mimic Studio chuyển đổi trực tiếp video thao tác bàn tay kèm lời thuyết minh tiếng Việt của công nhân lành nghề (không cần phần cứng thu thập) thành hàng trăm quỹ đạo huấn luyện Robot AI đã kiểm định vật lý trên mô phỏng MuJoCo, tích hợp hệ sinh thái VNPT AI (SmartVision, SmartVoice, V Swift, V Flash) và xuất chuẩn Hugging Face LeRobotDataset v2.1.",
+                "V-Mimic Studio chuyển đổi trực tiếp video thao tác bàn tay quay từ camera đặt thẳng đứng trên mặt bàn (iPhone/Webcam) kèm lời thuyết minh tiếng Việt của công nhân lành nghề (0 USD phần cứng thu thập) thành hàng trăm quỹ đạo huấn luyện Robot AI đã kiểm định vật lý trên mô phỏng MuJoCo cho cả Cánh tay 5 ngón 22-DOF (DexArm-22) lẫn Cobot 2 ngón (Panda, UR5e), tích hợp hệ sinh thái VNPT AI (SmartVision, SmartVoice, V Swift, V Flash) và xuất chuẩn Hugging Face LeRobotDataset v2.1.",
             ),
             (
                 "Tiến độ hiện tại: ",
-                "Nhóm đã hoàn thiện toàn bộ gói nộp Vòng 1 (Proposal Word, 14 Slide thuyết trình, Website Showcase tương tác và Video PoC) và chạy thử nghiệm thành công trên MuJoCo/robosuite không cần phần cứng: đạt 5/5 PASS (100%) cho tác vụ đóng gói PickPlaceCan (Đề bài 05), 8/10 PASS trên lô đa robot (Franka Panda và UR5e, sai số 7,6 đến 8,2 mm), kiểm chứng Ablation học máy vòng kín tăng tỷ lệ thành công Unseen từ 0,0% lên 91,7%, đồng thời có bản trình diễn mở rộng bàn tay robot 5 ngón 16-DoF và xuất gói dữ liệu chuẩn LeRobot.",
+                "Nhóm đã hoàn thiện toàn bộ gói nộp Vòng 1 (Phiên bản v3.0: Proposal Word, 14 Slide thuyết trình, Website Showcase 9 video, Real-Time Web Studio 30 FPS FastAPI và Video PoC có thuyết minh) cùng kết quả kiểm chứng thật trên MuJoCo không cần phần cứng: Cánh tay 5 ngón 22-DOF (DexArm-22) đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp (ColorSort, KittingPack 3 hình, PrecisionStack và PushAlign đẩy 4 ngón; sai số IK 0,40-0,53 mm, lực ~20 N); PickPlaceCan đạt 5/5 PASS (100%); lô đa robot Panda/UR5e đạt 8/10 PASS; Ablation học máy vòng kín tăng tỷ lệ thành công Unseen từ 0,0% lên 91,7%; kiểm thử OOD T0-T3 đạt 82,5% (33/40 tập).",
             ),
         ],
         font_size_pt=10.5,
@@ -440,24 +440,21 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
         indent_cm=0.7,
     )
 
-    _add_heading(doc, "4. Kết quả chạy thử nghiệm thực tế (PoC v2.1) trên máy tính")
+    _add_heading(doc, "4. Kết quả chạy thử nghiệm thực tế (PoC v3.0) trên máy tính")
     _add_para(
         doc,
         "",
         "Hệ thống đã được lập trình và chạy thử nghiệm hoàn chỉnh trên máy tính Windows không có phần cứng robot. "
-        "Kết quả thực nghiệm thực tế mới nhất: tác vụ đóng gói chia ngăn PickPlaceCan (Đề bài 05) đạt 5/5 PASS (100%, sai số 8,78 mm); "
-        "lô đa hình thái trên hai cánh tay công nghiệp Franka Panda và UR5e đạt 8/10 PASS (sai số 7,6 đến 8,2 mm, tự phát hiện và cách ly 2/2 mẫu lỗi); "
-        "đặc biệt trong thực nghiệm Ablation học máy vòng kín trên 12 vị trí mới (Unseen), mạng AI học từ 25 mẫu sạch của V-Mimic đạt 91,7% thành công "
-        "(so với 0,0% khi chỉ dùng 2 demo gốc và 41,7% khi không lọc Physics Gate). Ngoài ra đội đã xây dựng bản trình diễn bàn tay robot 5 ngón (16-DoF) "
-        "và công cụ quay chia đôi màn hình tay người thật điều khiển robot ảo.",
+        "Kết quả thực nghiệm thực tế phiên bản v3.0: Cánh tay công nghiệp 5 ngón 22 bậc tự do (DexArm-22) đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp sau kiểm định thả tay và lắng ổn định gồm phân loại 3 màu (ColorSort 5/5), đóng gói 3 hình khối với 3 tư thế Power/Tripod/Pinch (KittingPack 5/5), xếp chồng 2 tầng (PrecisionStack 5/5) và đẩy phẳng 4 ngón không kẹp (PushAlign 5/5) với sai số IK chỉ 0,40 đến 0,53 mm và lực tiếp xúc êm khoảng 20 N. "
+        "Song song đó, tác vụ đóng gói chia ngăn PickPlaceCan đạt 5/5 PASS (100%, sai số 8,78 mm); lô đa robot Franka Panda và UR5e đạt 8/10 PASS; "
+        "thực nghiệm Ablation học máy vòng kín trên 12 vị trí Unseen đạt 91,7% thành công (so với 0,0% khi chỉ dùng 2 demo gốc và 41,7% khi không lọc Physics Gate); "
+        "kiểm thử OOD T0-T3 đạt 82,5% (33/40 tập); cùng giao diện Real-Time Studio 30 FPS (FastAPI) hỗ trợ DroidCam iPhone Top-Down Overhead và kéo thả video tự trích xuất dữ liệu.",
         indent_cm=0.7,
     )
     _add_para(
         doc,
-        "Giải đáp nhanh - Tại sao MVP dùng kẹp 2 ngón (Panda, UR5e) thay vì bàn tay 5 ngón? ",
-        "MediaPipe của đội đã đọc đủ 21 khớp của cả 5 ngón tay người và tương thích mở rộng lên bàn tay 5 ngón 16-DoF (đã có bản preview). "
-        "Tuy nhiên ở giai đoạn thương mại hóa đầu tiên cho nhà máy SME và kho bán lẻ Việt Nam, đội ưu tiên xuất dữ liệu cho kẹp 2 ngón công nghiệp "
-        "vì chi phí phần cứng rẻ hơn 10 đến 50 lần so với bàn tay 5 ngón (400 triệu đến hơn 3 tỷ đồng), có sẵn ở hơn 85% nhà máy và đạt tỷ lệ học thành công thực tế 91,7%.",
+        "Giải đáp nhanh - Kiến trúc Dual-Embodiment (Cánh tay 5 ngón DexArm-22 song hành cùng Cobot 2 ngón Panda/UR5e): ",
+        "Trên cùng một đầu vào Camera Top-Down đặt thẳng đứng trên mặt bàn (tay gần camera là cao xa bàn, tay xa camera là sát bàn) đọc 21 khớp của cả 5 ngón tay, hệ thống xuất đồng thời dữ liệu cho cả Cánh tay 5 ngón 22-DOF (DexArm-22, chạy 48 Hz trên CPU) phục vụ thao tác khéo léo đa hình dạng lẫn Cobot 2 ngón công nghiệp (Panda, UR5e) tối ưu chi phí cho hơn 85% nhà máy SME Việt Nam.",
         indent_cm=0.7,
     )
 
@@ -474,7 +471,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
             p_cap = doc.add_paragraph()
             p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p_cap.paragraph_format.space_after = Pt(6)
-            rc = p_cap.add_run("Hình 1: Kết quả mô phỏng thực tế trên MuJoCo (v2.1): Franka Panda Lift, UR5e Lift đa robot, PickPlaceCan Đề bài 05 và V-Mimic Neural Policy tự hành thành công trên bố cục Unseen.")
+            rc = p_cap.add_run("Hình 1: Kết quả mô phỏng thực tế trên MuJoCo (v3.0): 4 kỹ năng Cánh tay 5 ngón DexArm-22 (ColorSort, KittingPack, PrecisionStack, PushAlign - 20/20 PASS), UR5e Cross-Embodiment và V-Mimic Neural Policy tự hành Unseen.")
             rc.italic = True
             rc.font.name = "Times New Roman"
             rc.font.size = Pt(10)
@@ -596,16 +593,16 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         [
             ("Bước 1 (Vào thư mục dự án): ", 'Set-Location -LiteralPath "d:\\[Project] VNPT-AI"'),
             ("Bước 2 (Chỉ chạy lần đầu trên máy mới): ", "uv venv --python 3.10 .venv  và  uv pip install --python .\\.venv\\Scripts\\python.exe -r src\\requirements.txt"),
-            ("Bước 3 (Mở giao diện Web Studio trên trình duyệt): ", ".\\.venv\\Scripts\\streamlit.exe run src\\app_studio.py"),
+            ("Bước 3 (Mở Real-Time Studio 30 FPS tại http://127.0.0.1:8000): ", ".\\.venv\\Scripts\\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000"),
         ],
         font_size_pt=10.0,
     )
 
     _add_heading(doc, "4. Danh mục tài liệu làm việc trong thư mục dự án")
-    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Word hoàn chỉnh Proposal Vòng 1 (chỉ cần điền tên đội và thành viên).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Word hoàn chỉnh Proposal Vòng 1 (v3.0, chỉ cần điền tên đội và thành viên).", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "2. proposal_round1/slide_outline_and_script.md: ", "Dàn ý 14 Slide và kịch bản quay Video PoC dài 2,5 phút.", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "3. Các tệp 01 đến 06 (*.md): ", "Kho dữ liệu nghiên cứu gốc gồm thể lệ, thang điểm 100, số liệu thị trường TAM-SAM-SOM, phân tích đối thủ và 12 câu hỏi phản biện.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. Thư mục src/: ", "Mã nguồn chạy thực tế gồm 8 mô-đun Python (01 đến 08 + Web Studio + Export/Finalize) và sổ tay Google Colab (colab_train_act.ipynb).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. Thư mục src/: ", "Mã nguồn chạy thực tế gồm 9 mô-đun Python (01 đến 09 gồm DexArm-22 5 ngón + Real-Time FastAPI Studio 30 FPS + Export/Finalize) và sổ tay Google Colab (colab_train_act.ipynb).", indent_cm=0.7, space_after_pt=3)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
@@ -622,15 +619,15 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 22/12/2026 - Phiên bản v2.1)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v3.0)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã hoàn thành 95% trọn gói gồm Proposal Word trắng đen nhúng 5 biểu đồ 300 DPI, 14 Slide PowerPoint, Video PoC HD có lồng tiếng Việt, Website Showcase tương tác và kết quả thực nghiệm thật trên MuJoCo."),
-            ("Việc còn lại duy nhất cả đội cần chốt ngày 23 - 24/12: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; quay 15 giây tay người thật trước webcam; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR và nộp sớm trước 26/12."),
+            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã hoàn thành 98% trọn gói v3.0 gồm Cánh tay 5 ngón 22-DOF (DexArm-22) đạt 20/20 PASS trên 4 kỹ năng công nghiệp, Camera Top-Down Overhead 30 FPS Studio (DroidCam iPhone + Drag-Drop Video), Proposal Word trắng đen nhúng 5 biểu đồ 300 DPI, 14 Slide PowerPoint, Video PoC HD có lồng tiếng Việt và Website Showcase 9 video."),
+            ("Việc còn lại duy nhất cả đội cần chốt ngày 23 - 24/12: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; quay 15 giây tay thật đặt điện thoại Top-Down trên bàn; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR và nộp sớm trước 26/12."),
         ],
         font_size_pt=10.5,
     )
@@ -641,36 +638,36 @@ def build_update_log(out_path: Path) -> None:
         ["Phiên bản", "Thời điểm", "Các nâng cấp và kết quả kiểm chứng chính"],
         [
             [
-                "v0.1",
-                "22/12/2026\n(Khởi động)",
-                "Nghiên cứu toàn tập VNPT AI Hackathon 2026 (Track 1 The Dreamer, Đề bài 05 Physical AI, thang 100 điểm từng tiểu mục), phân tích các cuộc thi tương đồng, số liệu TAM-SAM-SOM và thiết kế kiến trúc 5 tầng Zero-Hardware (các tệp 01 đến 06).",
-            ],
-            [
-                "v1.0",
+                "v0.1 - v1.0",
                 "22/12/2026\n(Lõi PoC)",
-                "Cài đặt môi trường Python 3.10 sạch qua uv (97 gói). Hoàn thiện 5 mô-đun src/01..04, Web Studio Streamlit và Notebook Google Colab. Chạy thật lô đa robot Panda và UR5e (8/10 PASS, sai số 7,6 - 8,2 mm), xuất LeRobotDataset v2.1 và pytest PASS 2/2. Chuẩn hóa toàn bộ file Word thuần trắng đen.",
+                "Nghiên cứu toàn tập VNPT AI 2026 (01 đến 06). Dựng môi trường Python 3.10 sạch qua uv, hoàn thiện 5 mô-đun src/01..04, chạy lô đa robot Panda và UR5e (8/10 PASS, sai số 7,6 - 8,2 mm), xuất LeRobotDataset v2.1 và chuẩn hóa toàn bộ file Word thuần trắng đen.",
             ],
             [
-                "v2.0",
+                "v2.0 - v2.1",
                 "22/12/2026\n(Nâng cấp R1)",
-                "Bổ sung dữ liệu thị trường lao động VN 2026 (Bắc Ninh 330k lao động, thưởng 3-8 triệu, NĐ 293/2025 lương +7,2%, mật độ robot IFR). Chạy thực nghiệm PickPlaceCan đạt 5/5 PASS (100%, sai số 8,78 mm) và Ablation vòng kín 12 bố cục Unseen tăng từ 0,0% lên 91,7% (Q-Score 95,8%). Sinh 10 hình 300 DPI, 14 Slide .pptx, Website Showcase và Video PoC HD.",
+                "Chạy PickPlaceCan 5/5 PASS (100%, sai số 8,78 mm), Ablation vòng kín 12 bố cục Unseen tăng từ 0,0% lên 91,7% (Q-Score 95,8%), kiểm thử nhiễu OOD T0-T3 đạt 82,5% (33/40 tập), dựng 10 hình 300 DPI, 14 Slide, Video PoC lồng tiếng Việt, Website Showcase và Cẩm nang bàn giao A-Z cho Lead.",
             ],
             [
-                "v2.1\n(Mới nhất)",
-                "22/12/2026\n(Red-Team)",
-                "Bổ sung công cụ quay chia đôi màn hình Tay người thật -> Robot (src/06), bản trình diễn Bàn tay Robot 5 ngón 16-DoF trong MuJoCo (src/07), kiểm thử bền vững nhiễu OOD T0-T3 kiểu SimplerEnv đạt 82,5% trung bình trên 40 tập Unseen (T0: 80%, T1 ma sát -25%: 70%, T2 nhiễu 3mm: 100%, T3 kết hợp: 80%), lồng giọng thuyết minh tiếng Việt cho Video PoC, mở rộng Website lên 7 video (gồm mẫu lỗi REJECT, Split-Screen, 5-Finger DexHand), bổ sung English Executive Summary, công cụ chốt QR 1-lệnh (finalize_submission.py), Dockerfile và Checklist 10 bước nộp bài.",
+                "v2.2 - v2.3",
+                "23/12/2026\n(30 FPS Studio)",
+                "Nâng cấp toàn diện sang V-Mimic Real-Time Studio 30 FPS trên FastAPI (src/studio_server.py + src/studio_ui/) tách 3 luồng chống lag hoàn toàn, hỗ trợ kéo-thả Video MP4/MOV tự trích xuất CSV/JSON/NPZ và kết nối trực tiếp DroidCam iPhone (Wi-Fi IP và USB), làm sạch 100% UI/UX chuẩn production cho BGK.",
+            ],
+            [
+                "v3.0\n(Mới nhất)",
+                "23/12/2026\n(DexArm-22 &\nTop-Down)",
+                "Xây dựng hoàn chỉnh Cánh tay công nghiệp 5 ngón 22-DOF (V-Mimic DexArm-22: 6-DOF DLS IK + 16-DOF bàn tay 5 ngón đối diện, đệm mềm condim=4, chạy live 48 Hz trên CPU) trong src/09_dexterous_arm_skills.py. Đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp sau kiểm định thả tay và lắng ổn định: ColorSort (5/5, IK 0,42mm), KittingPack 3 hình Power/Tripod/Pinch (5/5, IK 0,40mm), PrecisionStack xếp chồng 2 tầng (5/5, IK 0,53mm) và PushAlign đẩy phẳng 4 ngón (5/5, IK 0,48mm). Triển khai hình học Camera Top-Down đặt thẳng đứng trên mặt bàn (tay gần camera = cao xa bàn, tay xa camera = sát bàn) kèm hiệu chuẩn nhanh 2 điểm ngay trên Studio 30 FPS và đồng bộ toàn bộ Proposal, 14 Slide, Video PoC, Website 9 video & Team Docs.",
             ],
         ],
         col_widths_cm=[2.1, 2.5, 11.9],
-        font_size_pt=9.8,
+        font_size_pt=9.6,
     )
 
     _add_heading(doc, "2. Danh mục tệp mới nhất từng thành viên cần mở xem")
-    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen mới nhất đã nhúng đủ 5 biểu đồ trắng đen 300 DPI, English Executive Summary, bảng Ablation và OOD T0-T3.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 14 Slide thuyết trình 16:9 thiết kế hiện đại, cập nhật đủ chỉ số v2.1, sẵn sàng chỉnh tên đội là nộp.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC HD 720p có lồng giọng thuyết minh tiếng Việt và phụ đề rõ nét.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase tương tác có 7 video mô phỏng thật, bảng kiểm thử OOD T0-T3, trình xem JSON 4 API VNPT AI và Máy tính ROI nhà máy.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "5. proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md & survey_validation_questions.md: ", "Danh sách 10 bước chống lỗi phút chót và 8 câu khảo sát thực địa.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen v3.0 đã nhúng đủ 5 biểu đồ trắng đen 300 DPI (gồm 4 kỹ năng DexArm-22), English Executive Summary, bảng Ablation và OOD T0-T3.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 14 Slide thuyết trình 16:9 thiết kế hiện đại, cập nhật đủ chỉ số v3.0 (DexArm-22 20/20 PASS & Top-Down 30 FPS Studio).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC HD 720p có lồng giọng thuyết minh tiếng Việt trình chiếu đầy đủ 4 kỹ năng 5 ngón DexArm-22, đa robot, Physics Gate và Ablation 91,7%.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase tương tác có 9 video mô phỏng thật (gồm 4 video DexArm-22), bảng OOD T0-T3, trình xem JSON 4 API VNPT AI và Máy tính ROI.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "5. src/studio_server.py (Real-Time Studio 30 FPS): ", "Chạy bằng lệnh uvicorn src.studio_server:app --port 8000 để kết nối DroidCam iPhone đặt thẳng đứng trên bàn hoặc kéo-thả video tự trích xuất dữ liệu 22-DOF.", indent_cm=0.7, space_after_pt=3)
 
     _add_heading(doc, "3. Hành động ngay ngày 23 - 24/12 cho cả đội")
     _add_para(doc, "Bước 1 (Kiểm tra hợp lệ): ", "Xác nhận tất cả thành viên đủ 18 tuổi và điền tên vào bảng phân công ở tệp 03.", indent_cm=0.7, space_after_pt=3)

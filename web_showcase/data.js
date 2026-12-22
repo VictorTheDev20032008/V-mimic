@@ -387,6 +387,50 @@ window.VMIMIC_DATA = {
         "success_rate_pct": 80.0,
         "q_score_pct": 90.0
       }
+    },
+    "dexarm_22dof_multiskill": {
+      "robot_spec": "V-Mimic DexArm-22 (6-DOF Arm + 16-DOF 5-Finger Hand)",
+      "total_trials": 20,
+      "total_passed": 20,
+      "overall_pass_rate_pct": 100.0,
+      "skills": {
+        "ColorSort": {
+          "description_vi": "Phân loại 3 màu (Đỏ / Xanh dương / Xanh lá)",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_ik_error_mm": 0.42,
+          "mean_peak_force_n": 20.47,
+          "video_file": "dexarm_multiskill/videos/dexarm_colorsort_demo.mp4"
+        },
+        "KittingPack": {
+          "description_vi": "Đóng gói bộ Kit đa hình dáng (Power / Tripod / Pinch)",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_ik_error_mm": 0.4,
+          "mean_peak_force_n": 21.32,
+          "video_file": "dexarm_multiskill/videos/dexarm_kittingpack_demo.mp4"
+        },
+        "PrecisionStack": {
+          "description_vi": "Xếp chồng linh kiện 2 tầng chính xác",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_ik_error_mm": 0.53,
+          "mean_peak_force_n": 20.24,
+          "video_file": "dexarm_multiskill/videos/dexarm_precisionstack_demo.mp4"
+        },
+        "PushAlign": {
+          "description_vi": "Gạt phẳng không cần kẹp vào vùng QA (Non-Prehensile)",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_ik_error_mm": 0.48,
+          "mean_peak_force_n": 19.21,
+          "video_file": "dexarm_multiskill/videos/dexarm_pushalign_demo.mp4"
+        }
+      }
     }
   },
   "lerobot_info": {
@@ -506,46 +550,58 @@ window.VMIMIC_DATA = {
   },
   "videos": [
     {
-      "src": "assets/human_to_robot_splitscreen.mp4",
-      "title": "1. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot Panda",
+      "src": "assets/dexarm_colorsort.mp4",
+      "title": "1. DexArm-22 (5 Ngón · 22-DOF) — ColorSort (Phân loại 3 màu)",
       "status": "PASS",
-      "caption": "Bằng chứng trực quan chuyển động bàn tay người (MediaPipe + Auto-Blur NĐ 13) điều khiển trực tiếp cánh tay Franka Panda trong MuJoCo."
+      "caption": "Cánh tay công nghiệp 6-DOF + Bàn tay 5 ngón 16-DOF tự phân loại 3 khối màu vào 3 khay · PASS 5/5 · IK 0.42 mm · Lực 20.47 N."
     },
     {
-      "src": "assets/panda_lift_pass.mp4",
-      "title": "2. Franka Panda (7-DOF) — Lift",
+      "src": "assets/dexarm_kittingpack.mp4",
+      "title": "2. DexArm-22 (5 Ngón) — KittingPack (3 Hình khối · Power/Tripod/Pinch)",
       "status": "PASS",
-      "caption": "Sai số bám đích 7,8 mm · Lực tiếp xúc đỉnh 10,1 N · Đã xuất sang LeRobotDataset v2.1."
+      "caption": "Tự đổi 3 tư thế cầm nắm (Power Grasp khối hộp, Tripod trụ tròn, Pinch linh kiện) đóng vào khay Kit · PASS 5/5 · IK 0.4 mm."
+    },
+    {
+      "src": "assets/dexarm_precisionstack.mp4",
+      "title": "3. DexArm-22 (5 Ngón) — PrecisionStack (Xếp chồng 2 tầng)",
+      "status": "PASS",
+      "caption": "Gắp khối đỏ đặt chính tâm lên khối đế xanh dương, thả tay và kiểm định lắng ổn định · PASS 5/5 · IK 0.53 mm."
+    },
+    {
+      "src": "assets/dexarm_pushalign.mp4",
+      "title": "4. DexArm-22 (5 Ngón) — PushAlign (Đẩy phẳng không kẹp)",
+      "status": "PASS",
+      "caption": "Thao tác phi kẹp (Non-Prehensile): gập gọn ngón cái, duỗi phẳng 4 ngón đẩy tấm linh kiện vào vùng QA xanh · PASS 5/5 · IK 0.48 mm."
+    },
+    {
+      "src": "assets/human_to_robot_splitscreen.mp4",
+      "title": "5. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot MuJoCo",
+      "status": "PASS",
+      "caption": "Chuyển động bàn tay người qua MediaPipe + Top-Down Inverse-Depth + Auto-Blur NĐ 13 điều khiển trực tiếp robot trong MuJoCo."
     },
     {
       "src": "assets/ur5e_lift_pass.mp4",
-      "title": "3. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
+      "title": "6. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
       "status": "PASS",
-      "caption": "Cùng 1 quy trình chuyển động người, tự động ánh xạ sang robot công nghiệp hãng khác (sai số 8,1 mm)."
+      "caption": "Cùng 1 quy trình thao tác người, tự động ánh xạ sang robot công nghiệp hãng khác (Franka Panda 7,8 mm · UR5e 8,1 mm)."
     },
     {
       "src": "assets/panda_pickplace_can.mp4",
-      "title": "4. Franka Panda — PickPlaceCan (Đóng gói · Đề bài 05)",
+      "title": "7. Franka Panda — PickPlaceCan (Đóng gói chia ngăn)",
       "status": "PASS",
-      "caption": "Tác vụ gắp - nâng qua vách - chia ngăn kho/sản xuất · PASS 5/5 · Sai số 8.78 mm."
+      "caption": "Gắp - nâng qua vách - chia ngăn sản xuất/kho · PASS 5/5 · Sai số 8.78 mm."
     },
     {
       "src": "assets/vmimic_policy_unseen.mp4",
-      "title": "5. V-Mimic Neural Policy tự hành trên vị trí Unseen",
+      "title": "8. V-Mimic Neural Policy tự hành trên bố cục Unseen",
       "status": "PASS",
-      "caption": "Mạng neural học từ dữ liệu V-Mimic tự điều khiển vòng kín trên bố cục mới (Unseen Success: 91.7%)."
+      "caption": "Mạng neural huấn luyện từ dữ liệu V-Mimic tự điều khiển vòng kín trên bố cục mới (Unseen Success: 91.7%)."
     },
     {
       "src": "assets/panda_reject_audit.mp4",
-      "title": "6. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
+      "title": "9. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
       "status": "REJECT",
       "caption": "Mẫu cố tình lệch tâm kẹp bị MuJoCo Physics Gate chặn tự động và gửi telemetry cho VNPT V Swift Failure Reasoner chẩn đoán."
-    },
-    {
-      "src": "assets/five_finger_dexhand_preview.mp4",
-      "title": "7. Mở rộng Roadmap: Bàn tay Robot 5 Ngón 16-DoF (MuJoCo)",
-      "status": "PASS",
-      "caption": "Chứng minh 21 khớp tay MediaPipe tương thích mở rộng lên bàn tay 5 ngón (Mở tay -> Pinch -> Tripod -> Power Grasp); MVP ưu tiên kẹp 2 ngón để tối ưu chi phí SME Việt Nam."
     }
   ]
 };

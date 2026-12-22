@@ -117,5 +117,49 @@
       "success_rate_pct": 80.0,
       "q_score_pct": 90.0
     }
+  },
+  "dexarm_22dof_multiskill": {
+    "robot_spec": "V-Mimic DexArm-22 (6-DOF Arm + 16-DOF 5-Finger Hand)",
+    "total_trials": 20,
+    "total_passed": 20,
+    "overall_pass_rate_pct": 100.0,
+    "skills": {
+      "ColorSort": {
+        "description_vi": "Phân loại 3 màu (Đỏ / Xanh dương / Xanh lá)",
+        "trials": 5,
+        "passed": 5,
+        "pass_rate_pct": 100.0,
+        "mean_ik_error_mm": 0.42,
+        "mean_peak_force_n": 20.47,
+        "video_file": "dexarm_multiskill/videos/dexarm_colorsort_demo.mp4"
+      },
+      "KittingPack": {
+        "description_vi": "Đóng gói bộ Kit đa hình dáng (Power / Tripod / Pinch)",
+        "trials": 5,
+        "passed": 5,
+        "pass_rate_pct": 100.0,
+        "mean_ik_error_mm": 0.4,
+        "mean_peak_force_n": 21.32,
+        "video_file": "dexarm_multiskill/videos/dexarm_kittingpack_demo.mp4"
+      },
+      "PrecisionStack": {
+        "description_vi": "Xếp chồng linh kiện 2 tầng chính xác",
+        "trials": 5,
+        "passed": 5,
+        "pass_rate_pct": 100.0,
+        "mean_ik_error_mm": 0.53,
+        "mean_peak_force_n": 20.24,
+        "video_file": "dexarm_multiskill/videos/dexarm_precisionstack_demo.mp4"
+      },
+      "PushAlign": {
+        "description_vi": "Gạt phẳng không cần kẹp vào vùng QA (Non-Prehensile)",
+        "trials": 5,
+        "passed": 5,
+        "pass_rate_pct": 100.0,
+        "mean_ik_error_mm": 0.48,
+        "mean_peak_force_n": 19.21,
+        "video_file": "dexarm_multiskill/videos/dexarm_pushalign_demo.mp4"
+      }
+    }
   }
 }

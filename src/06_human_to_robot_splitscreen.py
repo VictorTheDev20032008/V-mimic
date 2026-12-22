@@ -210,6 +210,66 @@ def _compute_five_finger_curls(lm) -> dict[str, float]:
     }
 
 
+def compute_topdown_hand_pose(
+    lm,
+    s_table: float = 0.115,
+    s_high: float = 0.260,
+    z_min: float = 0.022,
+    z_max: float = 0.260,
+) -> dict[str, Any]:
+    """
+    Hình học Camera đặt thẳng đứng từ trên xuống trên mặt bàn (Top-Down Overhead):
+      - Tâm lòng bàn tay (u, v) ánh xạ tuyến tính sang tọa độ mặt bàn (X, Y).
+      - Kích thước biểu kiến tam giác xương bàn tay s_palm (bất biến khi gập 5 ngón!)
+        suy ra độ cao Z theo quy luật camera lỗ kim:
+          * Tay càng GẦN camera (màn hình) -> s_palm càng LỚN -> Z càng CAO (xa bàn).
+          * Tay càng XA camera (màn hình)  -> s_palm càng NHỎ -> Z càng THẤP (sát bàn).
+      - Góc 2D vector (cổ tay 0 -> khớp ngón giữa 9) suy trực tiếp góc xoay cổ tay Wrist Yaw.
+    """
+    p0 = np.array([lm[0].x, lm[0].y], dtype=np.float32)
+    p5 = np.array([lm[5].x, lm[5].y], dtype=np.float32)
+    p9 = np.array([lm[9].x, lm[9].y], dtype=np.float32)
+    p17 = np.array([lm[17].x, lm[17].y], dtype=np.float32)
+
+    palm_scale = float(
+        0.25 * (
+            np.linalg.norm(p0 - p9)
+            + np.linalg.norm(p0 - p5)
+            + np.linalg.norm(p0 - p17)
+            + np.linalg.norm(p5 - p17)
+        )
+    )
+    s_lo = max(0.03, float(min(s_table, s_high - 0.02)))
+    s_hi = max(s_lo + 0.03, float(s_high))
+    s_clamped = float(np.clip(palm_scale, s_lo, s_hi))
+
+    # Luật camera lỗ kim: d_cam ~ 1 / s_palm -> z_table = H_cam - k / s_palm
+    inv_lo = 1.0 / s_lo
+    inv_hi = 1.0 / s_hi
+    h_ratio = float(np.clip((inv_lo - (1.0 / s_clamped)) / max(inv_lo - inv_hi, 1e-5), 0.0, 1.0))
+    est_z = float(z_min + h_ratio * (z_max - z_min))
+
+    center_u = float(0.25 * (p0[0] + p5[0] + p9[0] + p17[0]))
+    center_v = float(0.25 * (p0[1] + p5[1] + p9[1] + p17[1]))
+
+    # Ánh xạ vùng ảnh [0.12..0.88] sang mặt bàn MuJoCo x ∈ [-0.11..+0.23], y ∈ [-0.24..+0.24]
+    nu = float(np.clip((center_u - 0.12) / 0.76, 0.0, 1.0))
+    nv = float(np.clip((center_v - 0.12) / 0.76, 0.0, 1.0))
+    table_x = float(0.23 - nv * 0.34)
+    table_y = float(-0.24 + nu * 0.48)
+
+    # Góc xoay cổ tay trên mặt phẳng bàn (0 rad = ngón tay hướng lên phía trên ảnh)
+    v_dir = p9 - p0
+    wrist_yaw = float(np.clip(np.arctan2(float(v_dir[0]), float(-v_dir[1])), -2.4, 2.4))
+
+    return {
+        "palm_scale": round(palm_scale, 5),
+        "height_ratio": round(h_ratio, 4),
+        "table_xyz": [round(table_x, 4), round(table_y, 4), round(est_z, 4)],
+        "wrist_yaw": round(wrist_yaw, 4),
+    }
+
+
 def _infer_phase(gripper_closed: bool, speed: float, prev_closed: bool, had_grasp: bool) -> str:
     """Tự động gắn nhãn giai đoạn thao tác từ trạng thái bàn tay người."""
     if not gripper_closed and not had_grasp:
@@ -326,31 +386,31 @@ def _compose_split_frame(
 def extract_and_retarget_from_source(
     source: int | str | Path,
     output_dir: Path,
-    task: str = "Lift",
-    robot: str = "Panda",
+    task: str = "ColorSort",
+    robot: str = "DexArm5",
     max_seconds: float = 12.0,
     rotate_deg: int = 0,
     mirror: bool = False,
     pinch_threshold: float = 0.065,
+    camera_view: str = "top_down",
+    s_table: float = 0.115,
+    s_high: float = 0.260,
     show_cv_window: bool = False,
     progress_callback: Callable[[float, np.ndarray | None, str], None] | None = None,
 ) -> dict[str, Any]:
     """
     Nhận bất kỳ nguồn nào (Video kéo-thả MP4/MOV, DroidCam iPhone Wi-Fi, DroidCam USB, Webcam laptop):
       1. Tự động ẩn danh khuôn mặt theo Nghị định 13/2023.
-      2. Trích xuất toàn bộ 21 khớp tay 3D + độ gập 5 ngón + khoảng cách kẹp (lọc mượt EMA).
-      3. Ánh xạ trực tiếp sang cánh tay robot trong MuJoCo/robosuite.
-      4. Xuất trọn bộ dữ liệu có thể tải về ngay:
-         - `human_to_robot_splitscreen.mp4`
-         - `extracted_hand_data.csv`
-         - `extracted_hand_data.json`
-         - `extracted_episode.npz`
+      2. Trích xuất 21 khớp tay 3D + độ gập 5 ngón + độ cao Z từ camera nhìn từ trên xuống (`camera_view="top_down"`).
+      3. Ánh xạ trực tiếp sang Cánh tay 5 Ngón 22-DOF (`DexArm5`), Bàn tay 5 Ngón 16-DOF (`DexHand5`) hoặc `Panda`/`UR5e`.
+      4. Xuất trọn bộ dữ liệu: `human_to_robot_splitscreen.mp4`, `extracted_hand_data.csv`, `extracted_hand_data.json`, `extracted_episode.npz`.
     """
     import mediapipe as mp
 
     privacy_mod = _load("01_privacy_and_vnpt_adapter.py", "split_privacy")
     sim_mod = _load("02_hand_to_robosuite.py", "split_sim")
     dex_mod = _load("07_five_finger_retargeting_preview.py", "split_dex")
+    dexarm_mod = _load("09_dexterous_arm_skills.py", "split_dexarm")
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -365,15 +425,21 @@ def extract_and_retarget_from_source(
     frame_stride = max(1, int(round(src_fps / target_fps))) if not is_live_stream else 1
     max_steps = max(15, int(max_seconds * target_fps))
 
+    is_dexarm = robot == "DexArm5"
     is_dexhand = robot == "DexHand5"
+    dexarm_ctrl = None
     dex_sim = None
     env = None
     obs = None
-    if is_dexhand:
+    if is_dexarm:
+        dex_skill = task if task in ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign") else "ColorSort"
+        dexarm_ctrl = dexarm_mod.DexArm22Controller(skill=dex_skill, seed=100, width=420, height=360)
+    elif is_dexhand:
         dex_sim = dex_mod.DexHandLiveSimulator(width=360, height=360)
     else:
+        robo_task = task if task in ("Lift", "PickPlaceCan", "NutAssemblyRound") else "Lift"
         env = sim_mod.create_robosuite_env(
-            task=task,
+            task=robo_task,
             robot=robot,
             has_renderer=False,
             has_offscreen_renderer=True,
@@ -430,14 +496,16 @@ def extract_and_retarget_from_source(
                 rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
                 res = hands.process(rgb)
 
-                act = np.zeros(16 if is_dexhand else env.action_dim, dtype=np.float32)
-                if not is_dexhand:
+                act_dim = 22 if is_dexarm else (16 if is_dexhand else env.action_dim)
+                act = np.zeros(act_dim, dtype=np.float32)
+                if not is_dexhand and not is_dexarm:
                     act[-1] = -1.0
                 gripper_closed = False
                 hand_detected = False
                 wrist_xyz = [0.0, 0.0, 0.0]
                 pinch = 0.0
                 curls = {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0}
+                topdown = {"palm_scale": 0.0, "height_ratio": 0.5, "table_xyz": [0.05, 0.0, 0.16], "wrist_yaw": 0.0}
                 speed = 0.0
                 lm_frame: list[list[float]] | None = None
                 lm_raw = None
@@ -451,7 +519,11 @@ def extract_and_retarget_from_source(
                     lm_raw = lm
                     lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
 
-                    raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
+                    topdown = compute_topdown_hand_pose(lm, s_table=s_table, s_high=s_high)
+                    raw_curr = np.array(
+                        topdown["table_xyz"] if camera_view == "top_down" else [lm[0].x, lm[0].y, lm[0].z],
+                        dtype=np.float32,
+                    )
                     curr = raw_curr if prev_smooth is None else (ema_alpha * raw_curr + (1.0 - ema_alpha) * prev_smooth)
                     wrist_xyz = [round(float(curr[0]), 5), round(float(curr[1]), 5), round(float(curr[2]), 5)]
                     pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
@@ -468,25 +540,44 @@ def extract_and_retarget_from_source(
                     else:
                         delta = np.zeros(3, dtype=np.float32)
 
-                    if is_dexhand:
-                        wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
+                    if is_dexarm:
+                        hand16 = dexarm_mod.curls_to_dexarm_hand_16(curls, lm=lm_raw)
+                        target_xyz = curr if camera_view == "top_down" else np.array(topdown["table_xyz"], dtype=np.float32)
+                        sim_rgb = dexarm_ctrl.step_live(target_xyz, target_yaw=topdown["wrist_yaw"], hand_16=hand16)
+                        act = dexarm_ctrl.data.ctrl[:22].astype(np.float32).copy()
+                    elif is_dexhand:
+                        wrist_pitch = float(np.clip((lm[0].y - 0.55) * 1.4, -0.55, 0.55))
                         act = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm_raw, wrist_pitch=wrist_pitch)
                     else:
                         act[-1] = 1.0 if gripper_closed else -1.0
                         if prev_smooth is not None:
-                            act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
-                            act[1] = float(np.clip(-delta[0] * 16.0, -0.85, 0.85))
-                            act[2] = float(np.clip(-delta[1] * 16.0, -0.85, 0.85))
+                            if camera_view == "top_down":
+                                # Trực tiếp theo tọa độ mặt bàn (tay gần cam = Z tăng, tay xa cam = Z giảm)
+                                act[0] = float(np.clip(delta[0] * 14.0, -0.85, 0.85))
+                                act[1] = float(np.clip(delta[1] * 14.0, -0.85, 0.85))
+                                act[2] = float(np.clip(delta[2] * 14.0, -0.85, 0.85))
+                            else:
+                                act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
+                                act[1] = float(np.clip(-delta[0] * 16.0, -0.85, 0.85))
+                                act[2] = float(np.clip(-delta[1] * 16.0, -0.85, 0.85))
                     prev_smooth = curr
                 else:
                     prev_smooth = None
-                    if is_dexhand:
+                    if is_dexarm:
+                        sim_rgb = dexarm_ctrl.step_live(np.array([0.05, 0.0, 0.18]), target_yaw=0.0, hand_16=dexarm_mod.HAND_PRESETS["open"])
+                        act = dexarm_ctrl.data.ctrl[:22].astype(np.float32).copy()
+                    elif is_dexhand:
                         act = np.array([0.0] + [0.08] * 15, dtype=np.float32)
 
                 phase = _infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                 prev_closed = gripper_closed
 
-                if is_dexhand:
+                if is_dexarm:
+                    q_arm = np.array([dexarm_ctrl.data.qpos[a] for a in dexarm_ctrl.arm_qpos_adr], dtype=np.float32)
+                    site_p = dexarm_ctrl.data.site_xpos[dexarm_ctrl.site_id].astype(np.float32)
+                    state_vec = np.concatenate([q_arm, site_p])
+                    done = False
+                elif is_dexhand:
                     sim_rgb = dex_sim.step(act)
                     state_vec = dex_sim.get_qpos()
                     done = False
@@ -498,6 +589,7 @@ def extract_and_retarget_from_source(
                     sim_rgb = np.flipud(obs["agentview_image"]).copy()
 
                 left_rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
+                r_label = "DexArm 5-Finger (22-DOF)" if is_dexarm else ("DexHand 5-Finger (16-DoF)" if is_dexhand else robot)
 
                 split_frame = _compose_split_frame(
                     left_rgb,
@@ -506,7 +598,7 @@ def extract_and_retarget_from_source(
                     step_idx=step_idx,
                     faces_masked=n_faces,
                     mode_tag=resolved_label[:28],
-                    robot_name="DexHand 5-Finger (16-DoF)" if is_dexhand else robot,
+                    robot_name=r_label,
                     phase=phase,
                 )
                 split_frames.append(split_frame)
@@ -520,6 +612,11 @@ def extract_and_retarget_from_source(
                     "timestamp_s": round(step_idx / target_fps, 3),
                     "hand_detected": int(hand_detected),
                     "faces_masked_nd13": n_faces,
+                    "palm_scale": topdown["palm_scale"],
+                    "est_table_x": topdown["table_xyz"][0],
+                    "est_table_y": topdown["table_xyz"][1],
+                    "est_z_m": topdown["table_xyz"][2],
+                    "wrist_yaw_rad": topdown["wrist_yaw"],
                     "wrist_x": wrist_xyz[0],
                     "wrist_y": wrist_xyz[1],
                     "wrist_z": wrist_xyz[2],
@@ -557,6 +654,8 @@ def extract_and_retarget_from_source(
             env.close()
         if dex_sim is not None:
             dex_sim.close()
+        if dexarm_ctrl is not None:
+            dexarm_ctrl.close()
 
     if not split_frames:
         raise RuntimeError("Không trích xuất được khung hình nào từ nguồn đầu vào.")
@@ -590,6 +689,7 @@ def extract_and_retarget_from_source(
         "source": resolved_label,
         "task": task,
         "robot": robot,
+        "camera_view": camera_view,
         "total_frames": len(rows_csv),
         "fps": target_fps,
         "duration_sec": round(len(rows_csv) / target_fps, 2),
@@ -717,8 +817,9 @@ def main() -> None:
     parser.add_argument("--camera-index", type=int, default=-1, help="Chỉ số camera hệ thống (0: laptop, 1/2: DroidCam USB Virtual Cam)")
     parser.add_argument("--record-seconds", type=float, default=12.0, help="Thời lượng tối đa trích xuất / ghi hình (giây)")
     parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="Xoay khung hình cho video dọc iPhone")
-    parser.add_argument("--task", choices=["Lift", "PickPlaceCan"], default="Lift")
-    parser.add_argument("--robot", choices=["Panda", "UR5e", "IIWA", "DexHand5"], default="Panda")
+    parser.add_argument("--task", choices=["ColorSort", "KittingPack", "PrecisionStack", "PushAlign", "Lift", "PickPlaceCan"], default="ColorSort")
+    parser.add_argument("--robot", choices=["DexArm5", "DexHand5", "Panda", "UR5e", "IIWA"], default="DexArm5")
+    parser.add_argument("--camera-view", choices=["top_down", "front"], default="top_down")
     parser.add_argument("--self-test", action="store_true", help="Chạy kiểm thử tự động không cần webcam")
     parser.add_argument("--output-dir", type=str, default="outputs/human_proof")
     args = parser.parse_args()
@@ -728,15 +829,15 @@ def main() -> None:
         run_self_test(out_dir / "human_to_robot_splitscreen.mp4")
     elif args.video:
         extract_and_retarget_from_source(
-            Path(args.video), out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate
+            Path(args.video), out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, camera_view=args.camera_view
         )
     elif args.droidcam_url:
         extract_and_retarget_from_source(
-            args.droidcam_url, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, show_cv_window=True
+            args.droidcam_url, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, camera_view=args.camera_view, show_cv_window=True
         )
     elif args.camera_index >= 0:
         extract_and_retarget_from_source(
-            args.camera_index, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, mirror=(args.camera_index == 0), show_cv_window=True
+            args.camera_index, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, mirror=(args.camera_index == 0), camera_view=args.camera_view, show_cv_window=True
         )
     else:
         run_self_test(out_dir / "human_to_robot_splitscreen.mp4")

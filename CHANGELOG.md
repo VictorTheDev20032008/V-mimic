@@ -5,6 +5,19 @@
 
 ---
 
+## Phiên bản v3.0 (23/12/2026) — Cánh Tay 5 Ngón 22-DOF (`DexArm-22`), 4 Kỹ Năng Công Nghiệp & Camera Top-Down Overhead
+* **Xây dựng hoàn chỉnh Cánh tay công nghiệp 6-DOF + Bàn tay 5 Ngón 16-DOF (`V-Mimic DexArm-22`, tổng 22-DOF) trong `src/09_dexterous_arm_skills.py`:**
+  * Động học ngược Damped Least Squares (`mj_jacSite`, sai số **0,40–0,53 mm**), bù trọng lực `gravcomp="1"`, đệm đầu ngón tay mềm (`condim="4"`, `solref="0.025 1"`), vật lý tiếp xúc thật 100% (không khóa ảo) và chạy thời gian thực **48,1 FPS** trên CPU!
+  * **Kiểm chứng 4 kỹ năng công nghiệp vượt xa gắp cơ bản (đo sau khi mở ngón thả tay, rút cánh tay và chờ vật lắng 0,35 giây) — Đạt 20/20 PASS (100,0%):**
+    * **`ColorSort`** (Phân loại 3 khối màu ngẫu nhiên vào 3 khay đúng màu — Power Grasp): **5/5 PASS (100%)** · IK `0,42 mm` · Lực `20,47 N`
+    * **`KittingPack`** (Đóng bộ 3 hình khối khác nhau: khối hộp *Power*, trụ tròn *Tripod*, linh kiện *Pinch*): **5/5 PASS (100%)** · IK `0,40 mm` · Lực `21,32 N`
+    * **`PrecisionStack`** (Xếp chồng chính xác 2 tầng linh kiện): **5/5 PASS (100%)** · IK `0,53 mm` · Lực `20,24 N`
+    * **`PushAlign`** (Thao tác phi kẹp *Non-Prehensile*: gập gọn ngón cái, duỗi phẳng 4 ngón đẩy linh kiện vào vùng QA xanh): **5/5 PASS (100%)** · IK `0,48 mm` · Lực `19,21 N`
+* **Triển khai hình học Camera đặt thẳng đứng từ trên xuống mặt bàn (`Top-Down Overhead Inverse-Depth`) trong `src/06_human_to_robot_splitscreen.py` & `src/studio_server.py`:**
+  * Tính độ cao Z từ tam giác xương bàn tay bất biến khi gập 5 ngón (`lm[0,5,9,17]`): **tay càng gần màn hình/camera -> độ cao Z càng cao (xa bàn); tay càng xa màn hình/camera -> độ cao Z càng thấp (sát bàn)**, đi kèm tọa độ mặt bàn `(X, Y)` và góc xoay cổ tay `Wrist Yaw`.
+  * Tích hợp hiệu chuẩn độ cao Z nhanh 2 điểm (`Sát bàn` / `Nâng cao` / `Reset`) + chọn góc nhìn 3D (`Hero 3/4` / `Top-Down`) + hot-swap trực tiếp giữa `DexArm-22`, `DexHand-16`, `Panda`, `UR5e`, `IIWA` ngay trên **Real-Time Studio 30 FPS** (`src/studio_ui/`).
+* **Đồng bộ toàn bộ hồ sơ & sản phẩm lên v3.0:** Cập nhật 10 biểu đồ 300 DPI (`fig1`, `fig4`, `fig5` 2×3 6 khung hình), Proposal Word thuần trắng đen (`Proposal_V-Mimic_Studio_VNPT_AI_2026.docx`), 14 Slide PowerPoint, Video PoC HD có thuyết minh tiếng Việt, Website Showcase 9 video, Cẩm nang Non-Tech Lead A-Z và trọn bộ `team_docs/01..05_*.docx`.
+
 ## Phiên bản v2.3 (23/12/2026) — Nâng Cấp Real-Time 30 FPS Studio & Chuẩn Hóa Production UI/UX
 * **Thay thế giao diện kéo-lại chậm bằng Real-Time Web Studio viết trên FastAPI (`src/studio_server.py` + `src/studio_ui/`):**
   * Kiến trúc 3 luồng tách biệt hoàn toàn: Luồng đọc khung hình mới nhất (`BUFFERSIZE=1`, triệt tiêu độ trễ đệm DroidCam iPhone), luồng Vision **MediaPipe Hands Lite (`model_complexity=0`) + cache hộp ẩn danh NĐ 13** phát trực tiếp **MJPEG 25–30 FPS**, và luồng **MuJoCo Robot Twin 20 Hz** độc lập chạy song song!

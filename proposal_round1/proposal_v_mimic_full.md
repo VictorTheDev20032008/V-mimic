@@ -18,12 +18,12 @@ Ngành sản xuất tinh xảo và vận hành hậu cần - bán lẻ tại Vi�
 
 1. **Ẩn danh khuôn mặt và thẻ nhân viên** ngay tầng đầu vào tuân thủ **Nghị định 13/2023/NĐ-CP** (`VNPT SmartVision`).
 2. **Trích xuất tri thức ngầm tiếng Việt** (*Think-Aloud Capture*) và phân rã thành chuỗi kỹ năng nguyên tử kèm giới hạn lực an toàn (`VNPT SmartVoice` + `VNPT V Swift`).
-3. **Biến chuyển động 3D bàn tay người thành 100+ quỹ đạo Robot AI đa hình thái** (*Cross-Embodiment:* Franka Panda, UR5e, SO-101) qua **cổng kiểm định vật lý MuJoCo Physics Verification Gate** lọc sạch 100% mẫu va chạm/trượt.
+3. **Biến chuyển động 3D bàn tay người từ Camera Top-Down thành 100+ quỹ đạo Robot AI đa hình thái** (*Dual-Embodiment:* cả **Cánh tay 5 ngón nhân hình 22-DOF `DexArm-22`** lẫn cánh tay công nghiệp `Franka Panda`, `UR5e`, `SO-101`) qua **cổng kiểm định vật lý MuJoCo Physics Verification Gate** lọc sạch 100% mẫu va chạm/trượt.
 4. **Xuất bộ dữ liệu chuẩn quốc tế `LeRobotDataset v2.1`** sẵn sàng huấn luyện mạng neural điều khiển vòng kín, **giảm >95% chi phí tạo dữ liệu** và giữ **100% chủ quyền dữ liệu tại Việt Nam**.
 
-**Khác biệt chứng minh năng lực thực thi ngay tại Vòng 1:** Nhóm đã lập trình và chạy thực nghiệm thật trên MuJoCo (không phần cứng), đạt **5/5 PASS (100%)** cho tác vụ đóng gói chia ngăn `PickPlaceCan` (Đề bài 05, sai số trung bình 8,78 mm), **8/10 PASS (80%)** trên lô đa robot `Panda` và `UR5e` (sai số bám 7,6-8,2 mm), **82,5% thành công trung bình (33/40 tập)** trên bộ kiểm thử bền vững nhiễu vật lý OOD T0-T3 chuẩn SimplerEnv, cùng bản mô phỏng mở rộng **Bàn tay robot 5 ngón 16-DoF (`DexHand Preview`)** và bằng chứng **Split-Screen Tay Người -> Robot MuJoCo**. Đặc biệt, trong **thực nghiệm Ablation vòng kín trên 12 bố cục Unseen**, dữ liệu nhân bản qua Physics Gate của V-Mimic giúp nâng tỷ lệ thành công của mạng Neural Policy từ **0,0% (2 demo gốc)** và **41,7% (không lọc lỗi)** lên **91,7% (Stage Q-Score 95,8%)**.
+**Khác biệt chứng minh năng lực thực thi ngay tại Vòng 1 (Phiên bản v3.0):** Nhóm đã lập trình và chạy thực nghiệm hoàn chỉnh trên MuJoCo (0 USD phần cứng), đạt **20/20 PASS (100,0%)** trên **Cánh tay công nghiệp 5 ngón 22-DOF (`DexArm-22`)** qua 4 kỹ năng công nghiệp thực tế sau kiểm định thả tay lắng ổn định (*ColorSort* phân loại 3 màu 5/5, *KittingPack* đóng gói 3 hình dáng 5/5, *PrecisionStack* xếp chồng 2 tầng 5/5, *PushAlign* đẩy phẳng 4 ngón 5/5 — sai số IK **0,40-0,53 mm**, lực tiếp xúc êm **19,2-21,3 N**); đạt **5/5 PASS (100%)** cho tác vụ đóng gói chia ngăn `PickPlaceCan` (sai số 8,78 mm); **8/10 PASS (80%)** trên lô đa robot `Panda` và `UR5e`; **82,5% thành công (33/40 tập)** trên bộ kiểm thử bền vững nhiễu OOD T0-T3; cùng **Real-Time Web Studio 30 FPS (FastAPI + DroidCam iPhone Top-Down Overhead)**. Đặc biệt, trong **thực nghiệm Ablation vòng kín trên 12 bố cục Unseen**, dữ liệu nhân bản qua Physics Gate của V-Mimic nâng tỷ lệ thành công của mạng Neural Policy từ **0,0% (2 demo gốc)** và **41,7% (không lọc lỗi)** lên **91,7% (Stage Q-Score 95,8%)**.
 
-**English Executive Summary:** *V-Mimic Studio is Vietnam's first 100% sovereign, zero-hardware Physical AI Data Factory built on VNPT AI (`SmartVision`, `SmartVoice`, `V Swift`, `V Flash` on `VNPT Cloud`), `MediaPipe`, `MuJoCo/robosuite`, and Hugging Face `LeRobot v2.1`. From just 1-3 smartphone or factory-camera videos with Vietnamese Think-Aloud narration, V-Mimic automatically enforces Decree 13/2023 privacy anonymization, extracts safe force ceilings, multiplies trajectories across heterogeneous robots (`Panda`, `UR5e`, plus a 16-DoF 5-finger DexHand roadmap preview), and filters 100% of physics failures via a closed-loop MuJoCo Verification Gate. Verified Round 1 benchmarks demonstrate 100% pass rate on `PickPlaceCan` (5/5), a leap from 0.0% to 91.7% unseen closed-loop policy success (+50.0% gain solely from the Physics Gate), and 82.5% mean OOD robustness across 40 SimplerEnv T0-T3 perturbation trials—cutting robot data generation cost by >95%.*
+**English Executive Summary:** *V-Mimic Studio (v3.0) is Vietnam's first 100% sovereign, zero-hardware Physical AI Data Factory built on VNPT AI (`SmartVision`, `SmartVoice`, `V Swift`, `V Flash` on `VNPT Cloud`), Top-Down Overhead Monocular Inverse-Depth Vision (`MediaPipe`), `MuJoCo/robosuite`, and Hugging Face `LeRobot v2.1`. From a single overhead smartphone or factory camera with Vietnamese Think-Aloud narration, V-Mimic enforces Decree 13/2023 privacy anonymization, extracts safe force ceilings, and retargets demonstrations across both commercial 2-finger cobots (`Franka Panda`, `UR5e`) and our full **22-DOF 5-Finger Anthropomorphic Arm (`DexArm-22`)** in a real-time 30 FPS FastAPI Studio (48 Hz live MuJoCo twin). Verified Round 1 benchmarks achieve **20/20 PASS (100.0%)** across four industrial 5-finger manipulation skills (`ColorSort`, `KittingPack`, `PrecisionStack`, `PushAlign`; IK error 0.40-0.53 mm, compliant force 19.2-21.3 N), **5/5 PASS (100%)** on `PickPlaceCan`, a closed-loop unseen policy leap from **0.0% to 91.7%** (+50.0% gain solely from the Physics Gate), and **82.5% mean OOD robustness** across 40 SimplerEnv T0-T3 trials—cutting robot data generation cost by >95%.*
 
 ---
 
@@ -98,7 +98,7 @@ Ngành sản xuất tinh xảo và vận hành hậu cần - bán lẻ tại Vi�
 
 ### 3.2. Tính khác biệt & 3 Lợi thế Cạnh tranh Cốt lõi (5đ)
 
-1. **Thu thập Chuyển động "Zero-Hardware" Hai Chế Độ (Dual-Mode Capture):** Kết hợp **Live Webcam Hand-Shadowing** (đưa tay trước webcam laptop điều khiển trực tiếp cánh tay robot ảo trong MuJoCo, triệt tiêu hoàn toàn sai số chiều sâu trục Z của camera 2D) cùng chế độ **Upload Video MP4** quay tại hiện trường.
+1. **Thu thập Chuyển động "Zero-Hardware" Camera Top-Down Overhead & 30 FPS Live Studio:** Đặt điện thoại (DroidCam iPhone Wi-Fi/USB) hoặc Camera AI quay thẳng đứng từ trên xuống mặt bàn; hệ thống dùng thuật toán **Inverse-Depth trên tam giác xương bàn tay bất biến khi gập ngón** (`lm[0,5,9,17]`) suy chính xác độ cao Z (tay gần camera = cao xa bàn, tay xa camera = sát mặt bàn) cùng tọa độ `(X, Y)`, góc xoay `Wrist Yaw` và 5 ngón tay ở tốc độ **30 FPS thực** — hỗ trợ đồng thời **Live Hand-Shadowing** và **Kéo-thả Video MP4/MOV tự trích xuất dữ liệu**.
 2. **Đột phá *Think-Aloud Vietnamese Capture*:** Lần đầu tiên kết hợp lời thuyết minh tiếng Việt của thợ lành nghề (`VNPT SmartVoice`) với VLM đa phương thức (`VNPT V Swift`) để trích xuất **ý định thao tác và trần lực an toàn (Compliance Force Ceiling)**, biến kinh nghiệm truyền miệng của công nhân Việt thành siêu dữ liệu chuẩn cho Robot AI.
 3. **Vòng lặp Kiểm định Vật lý & Chẩn đoán Lỗi Khép kín (Agentic Physics Gate):** Mọi quỹ đạo sinh ra phải vượt qua **MuJoCo Physics Verification Gate** (đo lực tiếp xúc thực tế `mj_contactForce` và điều kiện đích); các mẫu bị loại được **`VNPT V Swift` Failure Reasoner** chẩn đoán nguyên nhân gốc và xuất bản vá tham số tự động theo JSON Schema.
 
@@ -126,11 +126,11 @@ Ngành sản xuất tinh xảo và vận hành hậu cần - bán lẻ tại Vi�
 | **Lớp 2: Tri thức ngầm tiếng Việt** | **VNPT SmartVoice (STT)** | Chuyển giọng nói tiếng Việt 3 miền khi công nhân làm mẫu thành văn bản gắn mốc thời gian. | Ưu: Chuẩn ngữ điệu Việt. Giới hạn: Ồn nhà xưởng -> lọc nhiễu và chuẩn hóa ngữ nghĩa qua V Swift. |
 | **Lớp 3: Ngữ nghĩa & Chẩn đoán lỗi** | **VNPT LLM `V Swift` (120B Multimodal)** | Phân rã video + transcript thành JSON kỹ năng nguyên tử song ngữ + trần lực an toàn; chẩn đoán mẫu bị Physics Gate từ chối. | Ưu: Đa phương thức mạnh. Giới hạn: Ảo giác AI -> khóa cứng bằng Pydantic Schema + Duyệt HITL. |
 | **Lớp 4: Đóng gói & QA tốc độ cao** | **VNPT LLM `V Flash` (35B, 128K)** | Tự động sinh siêu dữ liệu chuẩn LeRobot (`info.json`, `tasks.jsonl`) và báo cáo thẩm định QA/ROI cho kỹ sư. | Ưu: Tốc độ cực nhanh, định dạng cấu trúc chính xác. |
-| **Lớp 5: Tách 21 khớp tay 3D** | **Google MediaPipe Hands** (Pre-trained) | Trích xuất 21 khớp tay 3D và khoảng cách chụm ngón cái-trỏ ở 30 FPS trên CPU, lọc mượt EMA. | Ưu: Chạy mượt mọi laptop. Giới hạn: Chiều sâu Z video 2D -> khắc phục bằng chế độ Live Webcam Hand-Shadowing. |
-| **Lớp 6: Mô phỏng & Nhân bản Đa Robot** | **`robosuite` (MuJoCo) + Object-Centric Multiplier** | Ánh xạ quỹ đạo theo hệ quy chiếu vật thể, điều khiển `OSC_POSE` đa robot (`Panda`, `UR5e`) và lọc qua Physics Gate. | Ưu: Vật lý tiếp xúc chuẩn công nghiệp, chạy nhanh trên CPU. Giới hạn: Vải mềm -> xếp vào Roadmap Giai đoạn 2. |
+| **Lớp 5: Tách 21 khớp & Top-Down Z-Depth** | **MediaPipe Hands Lite + Inverse-Depth Pinhole** | Trích xuất 21 khớp tay 3D, độ gập 5 ngón, tọa độ mặt bàn `(X, Y)`, độ cao `Z` (từ tam giác xương bàn tay bất biến) và góc xoay `Wrist Yaw` ở 30 FPS trên CPU. | Ưu: Chạy 30 FPS không cần cảm biến chiều sâu (0 USD). Giới hạn: Khác kích cỡ tay -> hỗ trợ hiệu chuẩn nhanh 2 điểm (`Sát bàn` / `Nâng cao`) ngay trên Web Studio. |
+| **Lớp 6: Mô phỏng & Nhân bản Dual-Embodiment** | **`MuJoCo` (`DexArm-22` 5 ngón + `robosuite` Panda/UR5e)** | Hỗ trợ đồng thời **Cánh tay 5 ngón 22-DOF (`DexArm-22`)** cho 4 kỹ năng đa dạng (`ColorSort`, `KittingPack`, `PrecisionStack`, `PushAlign`) và **Cobot 2 ngón (`Panda`, `UR5e`)** qua Physics Gate. | Ưu: Vật lý tiếp xúc mềm (`condim=4`), DLS IK sai số <0,55 mm, chạy 48 Hz thời gian thực trên CPU. Giới hạn: Vải mềm -> xếp vào Roadmap Giai đoạn 2. |
 | **Lớp 7: Huấn luyện Robot Policy** | **Hugging Face `LeRobot` + `ACT` / MLP Policy** | Đóng gói `LeRobotDataset v2.1` (Parquet + MP4); huấn luyện Policy siêu nhẹ trên GPU T4 Colab (~20 phút) hoặc kiểm chứng Ablation cục bộ. | Ưu: Tái lập 100%, chứng minh dữ liệu thực sự huấn luyện được AI vòng kín. |
 
-**Lý giải chiến lược hình thái Robot (Kẹp 2 ngón công nghiệp MVP vs. Bàn tay 5 ngón nhân hình Roadmap):** Tại Giai đoạn 1 (MVP), V-Mimic chủ đích ưu tiên tay kẹp 2 ngón song song (`Franka Panda`, `UR5e + Robotiq-85`, `SO-101`) thay vì bàn tay 5 ngón nhân hình do 3 lý do thực tiễn công nghiệp: (1) >85% dây chuyền cobot lắp ráp, gắp đặt, đóng gói tại các KCN Việt Nam đang dùng kẹp 2 ngón vì chi phí chỉ từ \$500-\$3.000 (rẻ hơn 10-50 lần so với bàn tay 5 ngón công nghiệp \$15.000-\$150.000 vốn dễ hỏng khi chạy 24/7); (2) Không gian hành động 7-DOF giúp mạng học bắt chước hội tụ đạt 91,7% chỉ với 25-50 mẫu sạch thay vì cần hàng nghìn mẫu cho 24-30 bậc tự do; (3) Đầu vào nhận thức của V-Mimic (`MediaPipe`) **đã trích xuất trọn vẹn 21 khớp của cả 5 ngón tay**, nên kiến trúc mở rộng sang bàn tay 5 ngón hoàn toàn liền mạch — minh chứng bằng mô-đun **5-Finger DexHand 16-DoF Preview (`src/07_five_finger_retargeting_preview.py`)** đã chạy thật trên MuJoCo cho các tư thế *Precision Pinch*, *Tripod Grip* và *Power Grasp* phục vụ Roadmap Giai đoạn 2.
+**Chiến lược Kiến trúc Dual-Embodiment (Cánh tay 5 Ngón 22-DOF `DexArm-22` song hành cùng Cobot 2 Ngón Công nghiệp):** Để đáp ứng cả bài toán thực tế ngay tại nhà máy SME Việt Nam lẫn các công đoạn đòi hỏi sự khéo léo cao của bàn tay con người, V-Mimic Studio v3.0 vận hành song song hai dòng hình thái trên cùng một đầu vào 21 khớp tay: (1) **Cobot kẹp 2 ngón (`Franka Panda`, `UR5e + Robotiq-85`, `SO-101`)** tối ưu chi phí triển khai ngay cho >85% nhà máy SME Việt Nam (giá đầu kẹp \$500-\$3.000, không gian 7-DOF giúp policy hội tụ đạt 91,7% chỉ với 25 mẫu sạch); và (2) **Cánh tay công nghiệp 6-DOF gắn Bàn tay 5 ngón 16-DOF (`V-Mimic DexArm-22`, tổng 22-DOF)** tích hợp động học ngược Damped-Least-Squares (`mj_jacSite`, sai số 0,40-0,53 mm) và đệm ngón tay mềm (`condim=4`), đã chạy thực nghiệm đạt **20/20 PASS (100%)** trên cả 4 kỹ năng công nghiệp ngoài gắp cơ bản: phân loại màu (`ColorSort`), đóng gói đa hình dạng (`KittingPack` với 3 kiểu kẹp *Power Grasp*, *Tripod*, *Pinch*), xếp chồng 2 tầng (`PrecisionStack`) và đẩy căn chỉnh phẳng 4 ngón không kẹp (`PushAlign`).
 
 ### 4.3. Phương pháp Đánh giá Chất lượng & Kết quả Thực nghiệm PoC Ngay Tại Vòng 1 (5đ)
 
@@ -154,11 +154,21 @@ Ngành sản xuất tinh xảo và vận hành hậu cần - bán lẻ tại Vi�
 | **T3 — Combined Stress** | Kết hợp đồng thời giảm 20% ma sát và nhiễu cảm biến 2,5 mm | 8 / 10 | **80,0%** | 90,0% |
 | **Tổng hợp OOD Suite (40 tập)** | Toàn bộ 4 tầng nhiễu Sim-to-Real độc lập | **33 / 40** | **82,5%** | **88,75%** |
 
-Song song với bảng định lượng trên, nhóm đã triển khai mô-đun **Split-Screen Human Hand -> Robot Retargeting (`src/06_human_to_robot_splitscreen.py`)** xuất video song song khung xương 21 khớp tay người bên trái và cánh tay robot MuJoCo thực thi tức thời bên phải, cùng video **5-Finger DexHand 16-DoF (`src/07_five_finger_retargeting_preview.py`)** tích hợp trọn bộ 7 video PoC tương tác trên **V-Mimic Showcase Portal**.
+**Kiểm chứng Cánh tay 5 Ngón 22-DOF (`DexArm-22`) trên 4 Kỹ năng Công nghiệp Đa dạng (`src/09_dexterous_arm_skills.py`):** Mọi lượt thử đều được kiểm định bằng vật lý tiếp xúc thật 100% trên MuJoCo (không dùng khóa ảo) và chỉ ghi nhận PASS **sau khi bàn tay 5 ngón mở hoàn toàn, rút cánh tay lên cao và chờ vật thể lắng ổn định 0,35 giây**:
 
-[FIGURE:fig4_ablation_and_metrics.png|Hình 3: Kết quả thực nghiệm Ablation vòng kín trên 12 vị trí Unseen chứng minh hiệu quả của V-Mimic và Physics Gate (trái), cùng kết quả kiểm chứng đa tác vụ và đa hình thái robot (phải).]
+| Kỹ năng công nghiệp (`DexArm-22` · 22-DOF) | Tư thế bàn tay 5 ngón & Cơ chế kiểm định | Tỷ lệ PASS | Sai số IK (mm) | Lực tiếp xúc đỉnh (N) |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. `ColorSort` (Phân loại 3 màu)** | Power Grasp 5 ngón phân loại 3 khối màu xáo trộn ngẫu nhiên vào 3 khay đúng màu | **5 / 5 (100,0%)** | **0,42 mm** | 20,47 N |
+| **2. `KittingPack` (Đóng bộ 3 hình khối)** | Tự chuyển đổi 3 kiểu kẹp (*Power* khối hộp, *Tripod* trụ tròn, *Pinch* linh kiện) xếp vào khay Kit | **5 / 5 (100,0%)** | **0,40 mm** | 21,32 N |
+| **3. `PrecisionStack` (Xếp chồng 2 tầng)** | Kẹp chính xác đặt khối đỏ lên tâm khối đế xanh dương, thả tự do và kiểm định độ cao lắng | **5 / 5 (100,0%)** | **0,53 mm** | 20,24 N |
+| **4. `PushAlign` (Đẩy căn chỉnh không kẹp)** | Gập gọn ngón cái, duỗi phẳng 4 ngón đẩy tấm linh kiện trượt êm vào vùng QA mục tiêu | **5 / 5 (100,0%)** | **0,48 mm** | 19,21 N |
+| **Tổng hợp Bộ 4 Kỹ năng 5 Ngón (`DexArm-22`)** | **20 lượt thử ngẫu nhiên vị trí, kiểm định vật lý sau thả tay** | **20 / 20 (100,0%)** | **0,46 mm** | **20,31 N** |
 
-[FIGURE:fig5_multitask_mujoco_proof.png|Hình 4: Ảnh trích trực tiếp từ video mô phỏng thật chạy trên MuJoCo: (1) Franka Panda Lift, (2) UR5e Lift đa robot, (3) PickPlaceCan đóng gói chia ngăn Đề bài 05 và (4) V-Mimic Neural Policy tự hành thành công trên bố cục mới Unseen.]
+Song song với các bảng định lượng trên, nhóm đã nâng cấp trọn bộ **V-Mimic Real-Time Studio 30 FPS (`src/studio_server.py`)** hỗ trợ **DroidCam iPhone Top-Down Overhead**, **Kéo-thả Video tự trích xuất dữ liệu (CSV/JSON/NPZ/MP4)** và bộ 9 video PoC tương tác trên **V-Mimic Showcase Portal**.
+
+[FIGURE:fig4_ablation_and_metrics.png|Hình 3: Kết quả thực nghiệm Ablation vòng kín trên 12 vị trí Unseen chứng minh hiệu quả của V-Mimic và Physics Gate (trái), cùng kết quả kiểm chứng Đa hình thái và 4 Kỹ năng Cánh tay 5 Ngón DexArm-22 đạt 20/20 PASS (phải).]
+
+[FIGURE:fig5_multitask_mujoco_proof.png|Hình 4: Ảnh trích trực tiếp từ video mô phỏng thật trên MuJoCo: (1) DexArm-22 ColorSort phân loại 3 màu, (2) DexArm-22 KittingPack 3 hình khối, (3) DexArm-22 PrecisionStack xếp chồng 2 tầng, (4) DexArm-22 PushAlign đẩy phẳng 4 ngón, (5) UR5e Cross-Embodiment và (6) Neural Policy tự hành Unseen.]
 
 ---
 
@@ -166,27 +176,27 @@ Song song với bảng định lượng trên, nhóm đã triển khai mô-đun 
 
 ### 5.1. Thiết kế Chức năng & Luồng Nghiệp vụ (5đ)
 
-Luồng nghiệp vụ khép kín gồm **5 bước trên V-Mimic Web Studio** (đã có sẵn giao diện chạy thực tế tại `src/app_studio.py` và cổng trải nghiệm trực tuyến tại `web_showcase/`):
+Luồng nghiệp vụ khép kín gồm **5 bước trên V-Mimic Real-Time Studio 30 FPS** (kiến trúc đa luồng FastAPI + MJPEG chạy thực tế tại `src/studio_server.py` và cổng trải nghiệm trực tuyến tại `web_showcase/`):
 
-1. **Capture & Shield:** Công nhân quay video hoặc bật webcam thao tác kèm nói tiếng Việt -> `VNPT SmartVision` tự làm mờ khuôn mặt, gắn tem tuân thủ NĐ 13/2023.
+1. **Capture & Shield (Top-Down iPhone / Drag-Drop Video):** Công nhân đặt điện thoại quay thẳng đứng trên mặt bàn (DroidCam Wi-Fi/USB) hoặc kéo-thả video MP4/MOV kèm nói tiếng Việt -> `VNPT SmartVision` tự làm mờ khuôn mặt NĐ 13/2023 -> thuật toán Top-Down Inverse-Depth trích xuất 21 khớp, tọa độ bàn `(X, Y)`, độ cao `Z` và `Wrist Yaw` ở 30 FPS.
 2. **Understand & Approve (HITL):** `VNPT SmartVoice` và `V Swift` phân tách kỹ năng nguyên tử và giới hạn lực -> Kỹ sư kiểm tra, chỉnh sửa trực tiếp trên bảng tương tác và bấm xác nhận HITL.
-3. **Multiply & Verify:** Kỹ sư chọn hình thái robot (`Panda`, `UR5e`) và số lượng nhân bản -> `MuJoCo / robosuite` chạy mô phỏng ngẫu nhiên hóa và lọc qua Physics Verification Gate.
+3. **Multiply & Verify (Dual-Embodiment):** Kỹ sư chọn Cánh tay 5 ngón `DexArm-22` (`ColorSort`, `KittingPack`, `PrecisionStack`, `PushAlign`) hoặc Cobot (`Panda`, `UR5e`) -> `MuJoCo` chạy mô phỏng ngẫu nhiên hóa và lọc qua Physics Verification Gate.
 4. **Diagnose & Refine:** Xem trực tiếp video các mẫu PASS và các mẫu REJECT kèm chẩn đoán nguyên nhân và bản vá tham số từ `VNPT V Swift Failure Reasoner`.
-5. **Export & Train:** `VNPT V Flash` xuất báo cáo kiểm định QA + 1 click tải gói **`LeRobotDataset v2.1 (.zip)`** nạp thẳng vào notebook huấn luyện `ACT` Policy trên Colab / VNPT Cloud.
+5. **Export & Train:** `VNPT V Flash` xuất báo cáo kiểm định QA + 1 click tải dữ liệu trích xuất (`CSV/JSON/NPZ`) hoặc gói **`LeRobotDataset v2.1 (.zip)`** nạp thẳng vào notebook huấn luyện `ACT` Policy trên Colab / VNPT Cloud.
 
 ### 5.2. Kiến trúc Giải pháp Tổng thể (5đ)
 
-[FIGURE:fig1_architecture.png|Hình 5: Sơ đồ kiến trúc tổng thể 5 tầng của V-Mimic Studio trong vùng chủ quyền dữ liệu VNPT Cloud, tích hợp 4 dịch vụ VNPT AI và vòng lặp chẩn đoán lỗi tự động.]
+[FIGURE:fig1_architecture.png|Hình 5: Sơ đồ kiến trúc tổng thể 5 tầng của V-Mimic Studio v3.0 trong vùng chủ quyền dữ liệu VNPT Cloud, tích hợp 4 dịch vụ VNPT AI, Top-Down Overhead Vision, Dual-Embodiment DexArm-22/Panda/UR5e và vòng lặp chẩn đoán lỗi tự động.]
 
 ### 5.3. Xác định Phạm vi MVP Dự kiến Cho Vòng 2 (*Hack It Up*) (5đ)
 
-Áp dụng tư duy **"Bắt đầu từ đích đến và suy ngược trở lại"**, đội đã hoàn thành trước **~70% phần lõi kỹ thuật ngay từ Vòng 1** để đảm bảo bàn giao sản phẩm MVP hoàn chỉnh nhất trong 4 ngày Vòng 2 (29/12 - 02/01/2027):
+Áp dụng tư duy **"Bắt đầu từ đích đến và suy ngược trở lại"**, đội đã hoàn thành trước **~80% phần lõi kỹ thuật ngay từ Vòng 1** để đảm bảo bàn giao sản phẩm MVP hoàn chỉnh nhất trong 4 ngày Vòng 2 (29/12 - 02/01/2027):
 
 * **Trong phạm vi MVP Vòng 2 (In-Scope — Cam kết hoàn thành 100%):**
   * Kết nối **Live 100% API Key chính thức của BTC** cho cả 4 dịch vụ (`VNPT SmartVision`, `SmartVoice`, `V Swift`, `V Flash`) qua lớp `VNPTAIAdapter` đã xây sẵn.
-  * Mở rộng lô dữ liệu nhân bản chuẩn `LeRobotDataset v2.1` lên **100 episodes** cho cả `PickPlaceCan` và `Lift`, hoàn tất huấn luyện đầy đủ mạng **`ACT` (Action Chunking Transformer)** trên ảnh camera bằng GPU T4 (Google Colab / VNPT Cloud) kèm báo cáo kiểm thử `Seen` vs `Unseen`.
-  * Hoàn thiện **V-Mimic Web Studio** 4 tab vận hành xuyên suốt End-to-End không lỗi (có 3 cấu hình mẫu 1-click, upload video MP4 thực tế, Live Webcam Hand-Shadowing, duyệt HITL và đóng gói Docker).
-* **Ngoài phạm vi MVP (Roadmap 6 tháng sau cuộc thi):** Mở rộng tầng retargeting 5 ngón tay (`5-Finger DexHand 16-DoF` đã dựng bản xem trước trên MuJoCo) kết hợp mô phỏng vật liệu mềm biến dạng phi tuyến (`flexcomp` vải/dây cáp) và triển khai thử nghiệm thực tế (Sim-to-Real) trên cánh tay giá rẻ **SO-101** (~5 triệu VNĐ) tại phòng lab và đối tác KCN Bắc Ninh/Bình Dương bằng nguồn hạ tầng VNPT Cloud.
+  * Mở rộng lô dữ liệu nhân bản chuẩn `LeRobotDataset v2.1` lên **100 episodes** cho cả `DexArm-22` (4 kỹ năng 5 ngón) lẫn `PickPlaceCan`/`Lift`, hoàn tất huấn luyện đầy đủ mạng **`ACT` (Action Chunking Transformer)** trên ảnh camera bằng GPU T4 (Google Colab / VNPT Cloud) kèm báo cáo kiểm thử `Seen` vs `Unseen`.
+  * Hoàn thiện kiểm thử xuyên suốt End-to-End không lỗi trên **V-Mimic Real-Time Studio 30 FPS** (DroidCam iPhone Top-Down Live, Drag-Drop Video, duyệt HITL và đóng gói Docker).
+* **Ngoài phạm vi MVP (Roadmap 6 tháng sau cuộc thi):** Mở rộng mô phỏng vật liệu mềm biến dạng phi tuyến (`flexcomp` vải/dây cáp) và triển khai thử nghiệm thực tế (Sim-to-Real) trên cánh tay giá rẻ **SO-101** (~5 triệu VNĐ) và các dòng tay 5 ngón thương mại tại phòng lab và đối tác KCN Bắc Ninh/Bình Dương bằng nguồn hạ tầng VNPT Cloud.
 
 ---
 
@@ -221,4 +231,4 @@ Luồng nghiệp vụ khép kín gồm **5 bước trên V-Mimic Web Studio** (�
 | **3. Kỹ sư Mô phỏng & Robotics** | `[Điền họ tên - MSSV]` | Xây dựng lõi `MediaPipe -> MuJoCo/robosuite`, nhân bản đa robot `Panda/UR5e`, tác vụ `PickPlaceCan`, xuất `LeRobot` và chạy Ablation Policy. |
 | **4. Kỹ sư Giao diện, Web & Truyền thông** | `[Điền họ tên - MSSV]` | Xây dựng `V-Mimic Web Studio` (Streamlit), Website Showcase tương tác công khai, bộ 14 Slide và Video PoC HD có thuyết minh. |
 
-[QR:qr_showcase_bw.png|Quét mã QR để mở trực tiếp V-Mimic Interactive Showcase Portal kèm 7 Video PoC MuJoCo và bảng số liệu tương tác.]
+[QR:qr_showcase_bw.png|Quét mã QR để mở trực tiếp V-Mimic Interactive Showcase Portal kèm 9 Video PoC MuJoCo (gồm 4 kỹ năng Cánh tay 5 ngón DexArm-22) và bảng số liệu tương tác.]

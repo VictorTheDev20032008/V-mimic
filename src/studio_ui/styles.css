@@ -202,9 +202,26 @@ body {
   background: rgba(59,130,246,0.16); color: #60a5fa;
 }
 .grip-tag.closed { background: rgba(16,185,129,0.2); color: #34d399; }
-.tel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.tel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .tel-grid > div { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; }
-.tel-grid strong { display: block; font-size: 13.5px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.tel-grid strong { display: block; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+
+.z-cal-wrap { margin-bottom: 11px; padding: 8px 9px; background: var(--bg); border: 1px solid var(--border); border-radius: 7px; }
+.z-cal-head { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 5px; }
+.z-track { height: 7px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-bottom: 7px; }
+.z-fill { height: 100%; width: 50%; background: linear-gradient(90deg, #10b981, #3b82f6); transition: width 0.08s linear; }
+.cal-btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.cal-btn {
+  padding: 4px 6px; border-radius: 5px; border: 1px solid var(--border);
+  background: var(--panel-2); color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.cal-btn:hover { border-color: var(--blue); color: #fff; }
+
+.dex-skill-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+@media (max-width: 1100px) { .dex-skill-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .dex-skill-grid { grid-template-columns: 1fr; } }
+.section-head-sm { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 10px; }
+.section-head-sm h3 { font-size: 14px; font-weight: 700; }
 
 .finger-bars { display: flex; flex-direction: column; gap: 6px; }
 .f-row { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }

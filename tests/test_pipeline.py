@@ -128,3 +128,75 @@ def test_droidcam_url_parser_and_video_auto_extraction(tmp_path: Path) -> None:
     for key in ("splitscreen_video", "csv_data", "json_data", "npz_episode"):
         p = Path(res["outputs"][key])
         assert p.exists() and p.stat().st_size > 0, f"Missing extracted output {key}: {p}"
+
+
+def test_topdown_overhead_inverse_depth_geometry() -> None:
+    from types import SimpleNamespace
+
+    cap_mod = _load("06_human_to_robot_splitscreen.py", "test_cap_td")
+
+    def _lm(scale: float, cx: float = 0.5, cy: float = 0.5, finger_curl: float = 0.0):
+        pts = [SimpleNamespace(x=cx, y=cy, z=0.0) for _ in range(21)]
+        pts[0] = SimpleNamespace(x=cx, y=cy + scale * 0.70, z=0.0)
+        pts[5] = SimpleNamespace(x=cx - scale * 0.45, y=cy - scale * 0.35, z=0.0)
+        pts[9] = SimpleNamespace(x=cx, y=cy - scale * 0.45, z=0.0)
+        pts[17] = SimpleNamespace(x=cx + scale * 0.45, y=cy - scale * 0.25, z=0.0)
+        # Curl fingertips (4, 8, 12, 16, 20) — must NOT affect palm_scale or Z height!
+        for tip in (4, 8, 12, 16, 20):
+            pts[tip] = SimpleNamespace(x=cx + 0.02 * (1.0 - finger_curl), y=cy - 0.12 * (1.0 - finger_curl), z=0.0)
+        return pts
+
+    far_table = cap_mod.compute_topdown_hand_pose(_lm(0.12))   # Xa camera -> sát mặt bàn
+    near_cam = cap_mod.compute_topdown_hand_pose(_lm(0.25))    # Gần camera -> cao xa bàn
+    assert near_cam["table_xyz"][2] > far_table["table_xyz"][2] + 0.12
+    assert near_cam["height_ratio"] > 0.85 and far_table["height_ratio"] < 0.30
+
+    # Bất biến chiều cao Z khi gập chặt 5 ngón tay
+    open_pose = cap_mod.compute_topdown_hand_pose(_lm(0.18, finger_curl=0.0))
+    fist_pose = cap_mod.compute_topdown_hand_pose(_lm(0.18, finger_curl=1.0))
+    assert abs(open_pose["table_xyz"][2] - fist_pose["table_xyz"][2]) < 1e-6
+
+
+def test_dexarm22_ik_and_multiskill_physics() -> None:
+    dex_mod = _load("09_dexterous_arm_skills.py", "test_dexarm22")
+
+    ctrl = dex_mod.DexArm22Controller(skill="ColorSort", seed=42, width=160, height=120)
+    q, ik_err_mm = ctrl.solve_arm_ik(np.array([0.08, -0.06, 0.14]), target_yaw=0.25)
+    ctrl.close()
+    assert q.shape == (6,)
+    assert ik_err_mm < 1.5, f"Expected sub-1.5mm IK error, got {ik_err_mm} mm"
+
+    for sk in ("PrecisionStack", "PushAlign"):
+        res = dex_mod.run_skill_episode(sk, seed=100, record_video_path=None)
+        assert res["status"] == "PASS" and res["verdict"]["passed"] is True, f"Skill {sk} failed: {res}"
+        assert res["mean_ik_error_mm"] < 2.0
+
+
+def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+    r_idx = client.get("/")
+    assert r_idx.status_code == 200
+    assert "DexArm 5-Finger (22-DOF)" in r_idx.text
+    assert "Top-Down" in r_idx.text
+
+    st = client.get("/api/status").json()
+    assert st["robot_name"] == "DexArm5"
+    assert st["camera_view"] == "top_down"
+
+    sim = client.get("/api/simulation").json()
+    assert len(sim["dexarm"]["demos"]) == 4
+
+    bm = client.get("/api/benchmarks").json()
+    assert bm["dexarm_22dof_multiskill"]["overall_pass_rate_pct"] == 100.0
+
+    # Đảm bảo không còn chuỗi demo nội bộ thiếu chuyên nghiệp trên giao diện sản xuất
+    banned = ("chờ API BTC", "Simulated Ready")
+    for path in list((ROOT / "src" / "studio_ui").glob("*")) + list((ROOT / "web_showcase").glob("*.html")) + list((ROOT / "web_showcase").glob("*.js")):
+        if path.name == "data.js":
+            continue
+        txt = path.read_text(encoding="utf-8")
+        for b in banned:
+            assert b not in txt, f"Found banned text '{b}' in {path}"

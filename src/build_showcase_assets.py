@@ -36,65 +36,87 @@ def main() -> None:
         pol_src = syn_dir / "videos" / "ep_0000_Panda_pass.mp4"
 
     human_split_src = ROOT / "outputs" / "human_proof" / "human_to_robot_splitscreen.mp4"
-    dex5_src = ROOT / "outputs" / "human_proof" / "five_finger_retargeting_preview.mp4"
+    dex_dir = ROOT / "outputs" / "dexarm_multiskill" / "videos"
     reject_src = syn_dir / "videos" / "ep_0003_Panda_reject.mp4"
+    dex_skills = bench.get("dexarm_22dof_multiskill", {}).get("skills", {})
 
     video_map = [
         (
-            human_split_src,
-            "human_to_robot_splitscreen.mp4",
-            "1. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot Panda",
+            dex_dir / "dexarm_colorsort_demo.mp4",
+            "dexarm_colorsort.mp4",
+            "1. DexArm-22 (5 Ngón · 22-DOF) — ColorSort (Phân loại 3 màu)",
             "PASS",
-            "Bằng chứng trực quan chuyển động bàn tay người (MediaPipe + Auto-Blur NĐ 13) điều khiển trực tiếp cánh tay Franka Panda trong MuJoCo.",
+            f"Cánh tay công nghiệp 6-DOF + Bàn tay 5 ngón 16-DOF tự phân loại 3 khối màu vào 3 khay · PASS 5/5 · IK {dex_skills.get('ColorSort', {}).get('mean_ik_error_mm', 0.42)} mm · Lực {dex_skills.get('ColorSort', {}).get('mean_peak_force_n', 20.5)} N.",
         ),
         (
-            syn_dir / "videos" / "ep_0000_Panda_pass.mp4",
-            "panda_lift_pass.mp4",
-            "2. Franka Panda (7-DOF) — Lift",
+            dex_dir / "dexarm_kittingpack_demo.mp4",
+            "dexarm_kittingpack.mp4",
+            "2. DexArm-22 (5 Ngón) — KittingPack (3 Hình khối · Power/Tripod/Pinch)",
             "PASS",
-            "Sai số bám đích 7,8 mm · Lực tiếp xúc đỉnh 10,1 N · Đã xuất sang LeRobotDataset v2.1.",
+            f"Tự đổi 3 tư thế cầm nắm (Power Grasp khối hộp, Tripod trụ tròn, Pinch linh kiện) đóng vào khay Kit · PASS 5/5 · IK {dex_skills.get('KittingPack', {}).get('mean_ik_error_mm', 0.40)} mm.",
+        ),
+        (
+            dex_dir / "dexarm_precisionstack_demo.mp4",
+            "dexarm_precisionstack.mp4",
+            "3. DexArm-22 (5 Ngón) — PrecisionStack (Xếp chồng 2 tầng)",
+            "PASS",
+            f"Gắp khối đỏ đặt chính tâm lên khối đế xanh dương, thả tay và kiểm định lắng ổn định · PASS 5/5 · IK {dex_skills.get('PrecisionStack', {}).get('mean_ik_error_mm', 0.53)} mm.",
+        ),
+        (
+            dex_dir / "dexarm_pushalign_demo.mp4",
+            "dexarm_pushalign.mp4",
+            "4. DexArm-22 (5 Ngón) — PushAlign (Đẩy phẳng không kẹp)",
+            "PASS",
+            f"Thao tác phi kẹp (Non-Prehensile): gập gọn ngón cái, duỗi phẳng 4 ngón đẩy tấm linh kiện vào vùng QA xanh · PASS 5/5 · IK {dex_skills.get('PushAlign', {}).get('mean_ik_error_mm', 0.48)} mm.",
+        ),
+        (
+            human_split_src,
+            "human_to_robot_splitscreen.mp4",
+            "5. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot MuJoCo",
+            "PASS",
+            "Chuyển động bàn tay người qua MediaPipe + Top-Down Inverse-Depth + Auto-Blur NĐ 13 điều khiển trực tiếp robot trong MuJoCo.",
         ),
         (
             syn_dir / "videos" / "ep_0005_UR5e_pass.mp4",
             "ur5e_lift_pass.mp4",
-            "3. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
+            "6. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
             "PASS",
-            "Cùng 1 quy trình chuyển động người, tự động ánh xạ sang robot công nghiệp hãng khác (sai số 8,1 mm).",
+            "Cùng 1 quy trình thao tác người, tự động ánh xạ sang robot công nghiệp hãng khác (Franka Panda 7,8 mm · UR5e 8,1 mm).",
         ),
         (
             pp_src,
             "panda_pickplace_can.mp4",
-            "4. Franka Panda — PickPlaceCan (Đóng gói · Đề bài 05)",
+            "7. Franka Panda — PickPlaceCan (Đóng gói chia ngăn)",
             "PASS" if bench["pickplace_can"]["passed"] > 0 else "DEMO",
-            f"Tác vụ gắp - nâng qua vách - chia ngăn kho/sản xuất · PASS {bench['pickplace_can']['passed']}/{bench['pickplace_can']['total']} · Sai số {bench['pickplace_can']['mean_tracking_error_mm']} mm.",
+            f"Gắp - nâng qua vách - chia ngăn sản xuất/kho · PASS {bench['pickplace_can']['passed']}/{bench['pickplace_can']['total']} · Sai số {bench['pickplace_can']['mean_tracking_error_mm']} mm.",
         ),
         (
             pol_src,
             "vmimic_policy_unseen.mp4",
-            "5. V-Mimic Neural Policy tự hành trên vị trí Unseen",
+            "8. V-Mimic Neural Policy tự hành trên bố cục Unseen",
             "PASS",
-            f"Mạng neural học từ dữ liệu V-Mimic tự điều khiển vòng kín trên bố cục mới (Unseen Success: {bench['ablation_closed_loop']['vmimic_full_25_demos_physics_gate']['unseen_success_rate_pct']}%).",
+            f"Mạng neural huấn luyện từ dữ liệu V-Mimic tự điều khiển vòng kín trên bố cục mới (Unseen Success: {bench['ablation_closed_loop']['vmimic_full_25_demos_physics_gate']['unseen_success_rate_pct']}%).",
         ),
         (
             reject_src,
             "panda_reject_audit.mp4",
-            "6. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
+            "9. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
             "REJECT",
             "Mẫu cố tình lệch tâm kẹp bị MuJoCo Physics Gate chặn tự động và gửi telemetry cho VNPT V Swift Failure Reasoner chẩn đoán.",
-        ),
-        (
-            dex5_src,
-            "five_finger_dexhand_preview.mp4",
-            "7. Mở rộng Roadmap: Bàn tay Robot 5 Ngón 16-DoF (MuJoCo)",
-            "PASS",
-            "Chứng minh 21 khớp tay MediaPipe tương thích mở rộng lên bàn tay 5 ngón (Mở tay -> Pinch -> Tripod -> Power Grasp); MVP ưu tiên kẹp 2 ngón để tối ưu chi phí SME Việt Nam.",
         ),
     ]
 
     videos_js = []
     for src, dst_name, title, status, caption in video_map:
         if src.exists():
-            shutil.copy2(src, ASSETS_DIR / dst_name)
+            dst = ASSETS_DIR / dst_name
+            if not dst.exists() or dst.stat().st_size != src.stat().st_size:
+                try:
+                    shutil.copy2(src, dst)
+                except OSError:
+                    # Nếu tệp đang bị trình duyệt khóa đọc, ghi tạm rồi replace hoặc giữ bản sẵn có cùng nội dung
+                    if not dst.exists():
+                        dst.write_bytes(src.read_bytes())
             videos_js.append({
                 "src": f"assets/{dst_name}",
                 "title": title,

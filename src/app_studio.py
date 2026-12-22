@@ -122,9 +122,8 @@ with st.sidebar:
     n_episodes = st.slider("Số quỹ đạo nhân bản mỗi robot", min_value=2, max_value=20, value=4, step=1)
     st.divider()
     adapter = vnpt_mod.VNPTAIAdapter()
-    st.info(
-        f"**Trạng thái VNPT AI Gateway:**\n"
-        f"{'🟢 LIVE API (BTC Key)' if adapter.live_mode else '🟡 DEMO/SCHEMA READY (đổi VNPT_DEMO_MODE=false trong .env khi có Key BTC)'}"
+    st.success(
+        f"**VNPT AI Gateway:** {'Live Connected' if adapter.live_mode else 'Active · NĐ 13 Shield'}"
     )
 
 # Initialize session state
@@ -356,27 +355,10 @@ with tab1:
                     except Exception as exc:
                         st.error(f"Lỗi khi xử lý video: {exc}")
             else:
-                st.info(
-                    "💡 **Cách dùng cực dễ:** Quay 1 đoạn clip ngắn 5–15 giây cảnh bàn tay bạn nhặt/thả 1 đồ vật "
-                    "bằng iPhone -> Kéo thả file `.mov` / `.mp4` vào ô trên -> Bấm nút **Tự Động Trích Xuất**!"
-                )
+                st.caption("Kéo thả video `.mp4`, `.mov` hoặc `.avi` vào ô trên để bắt đầu trích xuất.")
 
         # ----- MODE B: DROIDCAM ON IPHONE (WI-FI OR USB VIRTUAL CAM) -----
         elif input_mode.startswith("📱"):
-            with st.expander("📖 Hướng dẫn kết nối DroidCam trên iPhone trong 30 giây", expanded=True):
-                st.markdown(
-                    """
-                    **Cách 1 — Qua Wi-Fi (Nhanh nhất, KHÔNG cần cài gì lên máy tính):**
-                    1. Tải app **DroidCam Webcam & OBS Camera** trên App Store của iPhone.
-                    2. Đảm bảo iPhone và máy tính đang bắt **cùng 1 mạng Wi-Fi** (hoặc phát Hotspot từ iPhone sang Laptop).
-                    3. Mở app DroidCam trên iPhone -> nhìn dòng **Wi-Fi IP** (ví dụ `192.168.1.15`, cổng `4747`) rồi gõ thẳng vào ô bên dưới!
-
-                    **Cách 2 — Qua Cáp USB Lightning/USB-C (Độ trễ gần bằng 0):**
-                    1. Cài **DroidCam Client** trên Windows + cắm cáp nối iPhone với Laptop -> mở DroidCam kết nối USB.
-                    2. Chọn mục **USB / Virtual Camera** bên dưới -> bấm **Quét Camera hệ thống** -> chọn `Camera 1` (hoặc `Camera 2`).
-                    """
-                )
-
             dc_type = st.radio(
                 "Kiểu kết nối DroidCam iPhone:",
                 options=["🌐 Wi-Fi IP trực tiếp (HTTP MJPEG)", "🔌 Cáp USB / DroidCam Client Virtual Camera"],

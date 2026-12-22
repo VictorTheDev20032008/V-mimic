@@ -18,10 +18,10 @@
       </div>
       <nav class="nav-links">
         <a href="#videos">Mô phỏng Thực tế</a>
-        <a href="#pipeline">Kiến trúc & VNPT AI</a>
-        <a href="#ablation">Kết quả Ablation</a>
-        <a href="#roi">Tính ROI Nhà máy</a>
-        <a href="#rubric">Đối chiếu 100 điểm</a>
+        <a href="#pipeline">Kiến trúc VNPT AI</a>
+        <a href="#ablation">Benchmarks</a>
+        <a href="#roi">ROI Nhà máy</a>
+        <a href="#rubric">Chuẩn triển khai</a>
       </nav>
     </div>
   </header>
@@ -52,8 +52,8 @@
           <div class="kpi-lbl">Phần cứng thu dữ liệu (chỉ dùng Camera/Webcam sẵn có)</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-val" id="kpiAblation">+66.7%</div>
-          <div class="kpi-lbl">Mức tăng tỷ lệ thành công Unseen nhờ nhân bản V-Mimic</div>
+          <div class="kpi-val" id="kpiAblation">+91.7%</div>
+          <div class="kpi-lbl">Tỷ lệ thành công Unseen nhờ nhân bản &amp; Physics Gate</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-val" id="kpiValidity">80.0%</div>
@@ -71,11 +71,9 @@
   <section id="videos" class="section">
     <div class="container">
       <div class="section-head">
-        <h2>1. Bằng Chứng PoC Chạy Thật Trên MuJoCo / robosuite (Không Phần Cứng)</h2>
+        <h2>1. Bằng Chứng Thực Thi Trên MuJoCo / robosuite</h2>
         <p>
-          Toàn bộ video dưới đây được render trực tiếp từ bộ mô phỏng vật lý chạy trên máy tính laptop Windows —
-          chứng minh đồng thời <strong>Đa hình thái Robot (Cross-Embodiment)</strong>, <strong>Tác vụ đóng gói Đề bài 05</strong>,
-          <strong>Cổng lọc lỗi vật lý</strong> và <strong>Mạng Neural Policy tự hành trên vị trí mới (Unseen)</strong>.
+          Kết quả mô phỏng đa hình thái robot (Cross-Embodiment), đóng gói chia ngăn, lọc lỗi vật lý và điều khiển vòng kín trên bố cục mới.
         </p>
       </div>
 
@@ -203,8 +201,8 @@
   <section id="rubric" class="section">
     <div class="container">
       <div class="section-head">
-        <h2>5. Bản Đồ Đối Chiếu 18 Tiểu Mục Chấm Điểm Vòng 1 (100 Điểm)</h2>
-        <p>Giúp Hội đồng Giám khảo tra cứu nhanh bằng chứng đáp ứng từng tiêu chí trong Proposal.</p>
+        <h2>5. Năng Lực Nền Tảng &amp; Chuẩn Triển Khai Công Nghiệp</h2>
+        <p>Tổng hợp các trụ cột kỹ thuật, kinh tế và tuân thủ pháp lý cốt lõi của V-Mimic Studio.</p>
       </div>
       <div id="rubricTableWrap" class="panel"></div>
     </div>

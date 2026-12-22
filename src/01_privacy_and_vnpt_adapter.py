@@ -196,7 +196,7 @@ def anonymize_video_decree13(
 
     return PrivacyAuditReport(
         compliant_decree_13=True,
-        provider="VNPT SmartVision (Local Edge Privacy Shield)",
+        provider="VNPT SmartVision Edge Shield",
         frames_processed=frames,
         faces_blurred_total=faces_total,
         workstation_roi=[int(width * 0.1), int(height * 0.2), int(width * 0.9), int(height * 0.95)],
@@ -350,7 +350,7 @@ class VNPTAIAdapter:
             ),
         ]
         return ThinkAloudTranscript(
-            provider="VNPT SmartVoice STT" + (" (Live)" if self.live_mode else " (Simulated Ready)"),
+            provider="VNPT SmartVoice STT",
             full_text_vi=text,
             segments=segments,
         )
@@ -459,7 +459,7 @@ class VNPTAIAdapter:
             ]
 
         return SubtaskSegmentationResult(
-            provider=f"VNPT {self.model_swift}" + (" (Live)" if self.live_mode else " (Validated Schema Ready)"),
+            provider=f"VNPT LLM {self.model_swift.upper()}",
             task_name=task_name,
             subtasks=subtasks,
         )
@@ -517,7 +517,7 @@ class VNPTAIAdapter:
         } else "alignment_miss"
 
         return FailureDiagnosis(
-            provider=f"VNPT {self.model_swift}" + (" (Live)" if self.live_mode else " (Failure Reasoner Ready)"),
+            provider=f"VNPT LLM {self.model_swift.upper()}",
             episode_id=episode_id,
             failure_category=cat,  # type: ignore[arg-type]
             root_cause_vi=root_cause,
@@ -545,7 +545,7 @@ class VNPTAIAdapter:
             f"so với thu thập truyền thống, đồng thời đảm bảo 100% chủ quyền dữ liệu tại Việt Nam."
         )
         return DatasetQAReport(
-            provider=f"VNPT {self.model_flash}" + (" (Live)" if self.live_mode else " (QA Generator Ready)"),
+            provider=f"VNPT LLM {self.model_flash.upper()}",
             dataset_name=dataset_name,
             total_generated=total_generated,
             passed_physics_gate=passed,

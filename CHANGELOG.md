@@ -5,6 +5,12 @@
 
 ---
 
+## Phiên bản v2.3 (23/12/2026) — Nâng Cấp Real-Time 30 FPS Studio & Chuẩn Hóa Production UI/UX
+* **Thay thế giao diện kéo-lại chậm bằng Real-Time Web Studio viết trên FastAPI (`src/studio_server.py` + `src/studio_ui/`):**
+  * Kiến trúc 3 luồng tách biệt hoàn toàn: Luồng đọc khung hình mới nhất (`BUFFERSIZE=1`, triệt tiêu độ trễ đệm DroidCam iPhone), luồng Vision **MediaPipe Hands Lite (`model_complexity=0`) + cache hộp ẩn danh NĐ 13** phát trực tiếp **MJPEG 25–30 FPS**, và luồng **MuJoCo Robot Twin 20 Hz** độc lập chạy song song!
+  * Giao diện dark-enterprise tối giản chuẩn production (`Capture` · `Subtasks` · `Simulation` · `Export & QA`): kéo thả video + nút xoay 0°/90°/180°/270° tức thì không tải lại trang, 5 thanh đo độ gập ngón tay thời gian thực và nút tải 1-click CSV/JSON/NPZ/MP4/LeRobot ZIP.
+* **Rà soát loại bỏ hoàn toàn các ghi chú thừa & thông điệp nội bộ trên giao diện (`studio_ui/`, `web_showcase/`, `app_studio.py`, `01_privacy_and_vnpt_adapter.py`):** Bỏ sạch các dòng *"chờ API BTC"*, *"Mẹo Demo"*, *"Simulated Ready"*, nhãn chấm điểm rubric thừa trên Web Showcase; đồng bộ lại `Dockerfile` chạy trực tiếp `uvicorn src.studio_server:app`.
+
 ## Phiên bản v2.2 (23/12/2026) — Quăng Video Tự Trích Xuất Data & Kết Nối DroidCam iPhone
 * **Quăng Video (MP4 / MOV / AVI từ iPhone) vào `V-Mimic Web Studio` tự động trích xuất trọn bộ dữ liệu (`src/app_studio.py` + `src/06_human_to_robot_splitscreen.py`):** Tự động làm mờ mặt NĐ 13, trích xuất 21 khớp tay 3D + độ gập độc lập 5 ngón + trạng thái kẹp (lọc mượt EMA), ánh xạ trực tiếp sang robot trong MuJoCo, vẽ biểu đồ trực quan và xuất 1-click **CSV**, **JSON 21 khớp**, **NPZ**, **Video chia đôi màn hình** và tùy chọn chạy nối tiếp sang **nhân bản đa robot + gói `LeRobotDataset v2.1 (.zip)`**.
 * **Tích hợp kết nối trực tiếp DroidCam trên iPhone (cả Wi-Fi không dây HTTP MJPEG lẫn Cáp USB Virtual Camera):** Hỗ trợ nhập gọn Wi-Fi IP (`192.168.x.x:4747`, tự thử `/video` → `/mjpegfeed`), tự quét Camera Windows, xoay khung hình cho video dọc iPhone, chụp thử 1 khung hình kiểm tra 21 khớp trước khi ghi hình và ghi trực tiếp vào pipeline tự trích xuất.

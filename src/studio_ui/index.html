@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V-Mimic Studio · Sovereign Physical AI</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION BAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-mark">VM</div>
+      <div class="brand-title">V-Mimic Studio</div>
+      <nav class="nav-tabs" id="navTabs">
+        <button class="nav-tab active" data-view="capture">Capture</button>
+        <button class="nav-tab" data-view="subtasks">Subtasks</button>
+        <button class="nav-tab" data-view="simulation">Simulation</button>
+        <button class="nav-tab" data-view="export">Export &amp; QA</button>
+      </nav>
+    </div>
+    <div class="topbar-right">
+      <span class="status-pill pill-fps hidden" id="hdrFps">0.0 FPS</span>
+      <span class="status-pill pill-emerald"><span class="dot"></span>NĐ 13 Shield</span>
+      <span class="status-pill pill-blue"><span class="dot"></span>VNPT AI</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- ================================================================ -->
+    <!-- VIEW 1: LIVE CAPTURE (DROIDCAM IPHONE / WEBCAM) & VIDEO UPLOAD   -->
+    <!-- ================================================================ -->
+    <section class="view active" id="view-capture">
+      <div class="capture-grid">
+        <!-- LEFT: MAIN DUAL VIEWPORT / DROPZONE -->
+        <div class="stage-col">
+          <!-- Dual Live Viewports (DroidCam / Webcam) -->
+          <div class="dual-viewport" id="liveStage">
+            <div class="viewport-card">
+              <div class="vp-head">
+                <span class="vp-title">Human Vision · 21-Joint &amp; NĐ 13</span>
+                <span class="vp-badge" id="camStateBadge">STANDBY</span>
+              </div>
+              <div class="vp-body">
+                <img id="camFeed" src="/api/stream/camera" alt="Live Camera Feed" />
+              </div>
+            </div>
+            <div class="viewport-card">
+              <div class="vp-head">
+                <span class="vp-title" id="robotVpTitle">MuJoCo Twin · Panda</span>
+                <span class="vp-badge" id="robotStateBadge">IDLE</span>
+              </div>
+              <div class="vp-body">
+                <img id="robotFeed" src="/api/stream/robot" alt="Live MuJoCo Twin" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Drag & Drop Upload Stage (Video Mode) -->
+          <div class="dropzone-wrap hidden" id="videoStage">
+            <label class="dropzone" id="dropzone" for="videoFileInput">
+              <input type="file" id="videoFileInput" accept=".mp4,.mov,.avi,.mkv,.webm" hidden />
+              <div class="dz-icon">↑</div>
+              <div class="dz-title" id="dzTitle">Kéo thả video thao tác vào đây</div>
+              <div class="dz-sub" id="dzSub">MP4 · MOV (iPhone) · AVI · MKV</div>
+            </label>
+            <div class="progress-wrap hidden" id="uploadProgressWrap">
+              <div class="progress-meta">
+                <span id="uploadProgressMsg">Đang xử lý...</span>
+                <span id="uploadProgressPct">0%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="uploadProgressFill"></div></div>
+            </div>
+          </div>
+
+          <!-- Extracted Results Panel (Visible after Video Extraction or Live Record) -->
+          <div class="result-panel hidden" id="extractResultPanel">
+            <div class="panel-head">
+              <div>
+                <h3 id="resTitle">Dữ liệu đã trích xuất</h3>
+                <span class="muted" id="resSource"></span>
+              </div>
+              <div class="download-bar" id="resDownloads"></div>
+            </div>
+
+            <div class="kpi-row">
+              <div class="kpi"><div class="kpi-v" id="rkFrames">0</div><div class="kpi-l">Khung hình</div></div>
+              <div class="kpi"><div class="kpi-v" id="rkDetect">0%</div><div class="kpi-l">Nhận diện 21 khớp</div></div>
+              <div class="kpi"><div class="kpi-v" id="rkGrasps">0</div><div class="kpi-l">Sự kiện kẹp</div></div>
+              <div class="kpi"><div class="kpi-v" id="rkFaces">0</div><div class="kpi-l">Ẩn danh NĐ 13</div></div>
+            </div>
+
+            <div class="result-media-grid">
+              <div class="media-box">
+                <video id="resVideo" controls playsinline></video>
+              </div>
+              <div class="chart-box">
+                <div class="chart-head">Quỹ đạo cổ tay (X, Y) &amp; Độ mở kẹp (Pinch)</div>
+                <canvas id="trajCanvas" width="560" height="240"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: COMPACT CONTROL RAIL -->
+        <aside class="control-rail">
+          <div class="card">
+            <div class="seg-control" id="sourceTabs">
+              <button class="seg-btn active" data-src="droidcam">DroidCam</button>
+              <button class="seg-btn" data-src="video">Video</button>
+              <button class="seg-btn" data-src="webcam">Webcam</button>
+            </div>
+
+            <!-- DroidCam Controls -->
+            <div class="src-panel" id="panel-droidcam">
+              <div class="field-row">
+                <label class="field-label">Kết nối iPhone</label>
+                <div class="mini-seg">
+                  <button class="mini-btn active" data-dc="wifi">Wi-Fi IP</button>
+                  <button class="mini-btn" data-dc="usb">USB Cam</button>
+                </div>
+              </div>
+              <div id="dcWifiBox">
+                <input type="text" id="dcIpInput" class="input" value="192.168.1.15:4747" placeholder="192.168.1.15:4747" />
+              </div>
+              <div id="dcUsbBox" class="hidden">
+                <div class="inline-row">
+                  <select id="dcCamSelect" class="input">
+                    <option value="1">Camera 1 (DroidCam)</option>
+                    <option value="2">Camera 2</option>
+                    <option value="0">Camera 0</option>
+                  </select>
+                  <button class="btn btn-ghost" id="btnScanCams">Quét</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Webcam Controls -->
+            <div class="src-panel hidden" id="panel-webcam">
+              <div class="field-row">
+                <label class="field-label">Thiết bị</label>
+                <div class="inline-row">
+                  <select id="wbCamSelect" class="input">
+                    <option value="0">Camera 0 (Mặc định)</option>
+                    <option value="1">Camera 1</option>
+                  </select>
+                  <button class="btn btn-ghost" id="btnScanWb">Quét</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Video Upload Controls -->
+            <div class="src-panel hidden" id="panel-video">
+              <div class="field-row">
+                <label class="field-label">Thời lượng tối đa: <strong id="lblMaxSec">12s</strong></label>
+                <input type="range" id="inMaxSec" min="5" max="30" value="12" />
+              </div>
+              <div class="field-row">
+                <label class="field-label">Lời thuyết minh (VNPT SmartVoice)</label>
+                <input type="text" id="inVoiceNote" class="input" placeholder="Tùy chọn: VD kẹp nhẹ tránh móp..." />
+              </div>
+              <label class="switch-row">
+                <input type="checkbox" id="chkAutoFactory" />
+                <span>Tự chạy nhân bản đa robot &amp; LeRobot .ZIP</span>
+              </label>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Shared Robot & Orientation Settings -->
+            <div class="two-col">
+              <div>
+                <label class="field-label">Tác vụ</label>
+                <select id="selTask" class="input">
+                  <option value="Lift">Lift</option>
+                  <option value="PickPlaceCan">PickPlaceCan</option>
+                  <option value="NutAssemblyRound">NutAssemblyRound</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Robot</label>
+                <select id="selRobot" class="input">
+                  <option value="Panda">Franka Panda</option>
+                  <option value="UR5e">UR5e</option>
+                  <option value="IIWA">IIWA</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label">Xoay khung hình</label>
+              <div class="rot-group" id="rotGroup">
+                <button class="rot-btn active" data-rot="0">0°</button>
+                <button class="rot-btn" data-rot="90">90°</button>
+                <button class="rot-btn" data-rot="180">180°</button>
+                <button class="rot-btn" data-rot="270">270°</button>
+              </div>
+            </div>
+
+            <div class="field-row" id="liveExtras">
+              <label class="switch-row">
+                <input type="checkbox" id="chkRobotMirror" checked />
+                <span>MuJoCo Robot Twin (Real-Time)</span>
+              </label>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-stack" id="liveActions">
+              <button class="btn btn-primary" id="btnConnect">Kết nối Live Stream</button>
+              <button class="btn btn-danger hidden" id="btnDisconnect">Ngắt kết nối</button>
+              <button class="btn btn-emerald" id="btnRecord" disabled>● Ghi &amp; Trích xuất Data</button>
+              <button class="btn btn-amber hidden" id="btnStopRecord">■ Dừng &amp; Xuất dữ liệu</button>
+            </div>
+
+            <div class="action-stack hidden" id="videoActions">
+              <button class="btn btn-primary" id="btnExtractVideo" disabled>Trích xuất dữ liệu</button>
+            </div>
+
+            <div class="alert hidden" id="captureError"></div>
+          </div>
+
+          <!-- Live 21-Joint & 5-Finger Telemetry Card -->
+          <div class="card">
+            <div class="card-head-sm">
+              <span>Live Telemetry</span>
+              <span class="grip-tag" id="telGrip">OPEN</span>
+            </div>
+            <div class="tel-grid">
+              <div><span class="muted">Wrist X</span><strong id="telX">0.00</strong></div>
+              <div><span class="muted">Wrist Y</span><strong id="telY">0.00</strong></div>
+              <div><span class="muted">Pinch</span><strong id="telPinch">0.000</strong></div>
+            </div>
+            <div class="finger-bars">
+              <div class="f-row"><span>Cái</span><div class="f-track"><div class="f-fill" id="barThumb"></div></div></div>
+              <div class="f-row"><span>Trỏ</span><div class="f-track"><div class="f-fill" id="barIndex"></div></div></div>
+              <div class="f-row"><span>Giữa</span><div class="f-track"><div class="f-fill" id="barMiddle"></div></div></div>
+              <div class="f-row"><span>Áp út</span><div class="f-track"><div class="f-fill" id="barRing"></div></div></div>
+              <div class="f-row"><span>Út</span><div class="f-track"><div class="f-fill" id="barPinky"></div></div></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 2: SUBTASKS & HUMAN-IN-THE-LOOP (VNPT SMARTVOICE + V SWIFT) -->
+    <!-- ================================================================ -->
+    <section class="view" id="view-subtasks">
+      <div class="card">
+        <div class="panel-head">
+          <div>
+            <h3>Think-Aloud &amp; Subtask Segmentation</h3>
+            <span class="muted" id="subProvider">VNPT SmartVoice · VNPT LLM V Swift</span>
+          </div>
+          <div class="inline-row">
+            <button class="btn btn-ghost" id="btnAnalyzeVoice">Phân tích bằng V Swift</button>
+            <button class="btn btn-emerald" id="btnApproveHitl">Phê duyệt HITL</button>
+          </div>
+        </div>
+        <textarea id="voiceTranscriptInput" class="input textarea" rows="2" placeholder="Nhập lời thuyết minh thao tác tiếng Việt..."></textarea>
+        <div class="table-wrap">
+          <table class="tbl" id="subtaskTable">
+            <thead>
+              <tr>
+                <th>Bước</th>
+                <th>Kỹ năng</th>
+                <th>Chỉ dẫn tiếng Việt</th>
+                <th>English (VLA)</th>
+                <th>Trần lực (N)</th>
+                <th>Duyệt</th>
+              </tr>
+            </thead>
+            <tbody id="subtaskBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 3: MULTI-ROBOT SIMULATION & PHYSICS VERIFICATION GATE       -->
+    <!-- ================================================================ -->
+    <section class="view" id="view-simulation">
+      <div class="card sim-toolbar">
+        <div class="inline-row wrap">
+          <select id="simTask" class="input w-auto">
+            <option value="Lift">Lift</option>
+            <option value="PickPlaceCan">PickPlaceCan</option>
+            <option value="NutAssemblyRound">NutAssemblyRound</option>
+          </select>
+          <label class="chip-check"><input type="checkbox" class="simRobotChk" value="Panda" checked /> Panda</label>
+          <label class="chip-check"><input type="checkbox" class="simRobotChk" value="UR5e" checked /> UR5e</label>
+          <label class="chip-check"><input type="checkbox" class="simRobotChk" value="IIWA" /> IIWA</label>
+          <select id="simCount" class="input w-auto">
+            <option value="3">3 tập / robot</option>
+            <option value="5" selected>5 tập / robot</option>
+            <option value="8">8 tập / robot</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="btnRunSim">Chạy Nhân bản &amp; Physics Gate</button>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-v" id="skTotal">-</div><div class="kpi-l">Tổng quỹ đạo</div></div>
+        <div class="kpi"><div class="kpi-v emerald" id="skPass">-</div><div class="kpi-l">Đạt Physics Gate</div></div>
+        <div class="kpi"><div class="kpi-v amber" id="skReject">-</div><div class="kpi-l">Cách ly lỗi</div></div>
+        <div class="kpi"><div class="kpi-v blue" id="skSaved">-</div><div class="kpi-l">Tiết kiệm Teleop</div></div>
+      </div>
+
+      <div class="sim-video-grid" id="simVideoGrid"></div>
+
+      <div class="two-col-wide">
+        <div class="card">
+          <h3>Kiểm toán Quỹ đạo</h3>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead>
+                <tr><th>#</th><th>Robot</th><th>Trạng thái</th><th>Sai số (mm)</th><th>Lực (N)</th><th>Lý do</th></tr>
+              </thead>
+              <tbody id="simAuditBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>VNPT V Swift · Failure Reasoner</h3>
+          <div id="failureList" class="failure-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: LEROBOT EXPORT & VERIFIED BENCHMARKS                     -->
+    <!-- ================================================================ -->
+    <section class="view" id="view-export">
+      <div class="two-col-wide">
+        <div class="card">
+          <div class="panel-head">
+            <div>
+              <h3>Hugging Face LeRobotDataset v2.1</h3>
+              <span class="muted">VNPT LLM V Flash · QA &amp; Packaging</span>
+            </div>
+            <span class="status-pill pill-emerald">NĐ 13 VERIFIED</span>
+          </div>
+          <p class="qa-text" id="qaSummary"></p>
+          <div class="inline-row">
+            <select id="expRobotFilter" class="input w-auto">
+              <option value="Panda">Franka Panda</option>
+              <option value="UR5e">UR5e</option>
+              <option value="ALL">Tất cả (Multi-Embodiment)</option>
+            </select>
+            <button class="btn btn-primary" id="btnExportLerobot">Đóng gói LeRobot .ZIP</button>
+            <a class="btn btn-emerald hidden" id="btnDownloadZip" download>Tải về .ZIP</a>
+          </div>
+          <pre class="code-box hidden" id="exportJsonBox"></pre>
+        </div>
+
+        <div class="card">
+          <h3>Benchmarks (MuJoCo Closed-Loop &amp; OOD)</h3>
+          <div id="benchBars" class="bench-bars"></div>
+          <div class="divider"></div>
+          <table class="tbl">
+            <thead><tr><th>Tầng kiểm thử OOD</th><th>Thành công</th><th>Stage Q-Score</th></tr></thead>
+            <tbody id="oodBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

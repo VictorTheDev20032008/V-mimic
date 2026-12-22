@@ -1,0 +1,558 @@
+(function () {
+  const $ = (id) => document.getElementById(id);
+
+  let currentSource = "droidcam"; // droidcam | video | webcam
+  let dcSubMode = "wifi";         // wifi | usb
+  let currentRotate = 0;
+  let selectedFile = null;
+  let currentSubtasks = [];
+
+  // ------------------------------------------------------------------
+  // 1. TOP NAVIGATION TABS
+  // ------------------------------------------------------------------
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+      btn.classList.add("active");
+      $("view-" + btn.dataset.view).classList.add("active");
+      if (btn.dataset.view === "subtasks") loadSubtasks();
+      if (btn.dataset.view === "simulation") loadSimulation();
+      if (btn.dataset.view === "export") { loadSimulation(); loadBenchmarks(); }
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 2. SOURCE SWITCHING (DROIDCAM / VIDEO / WEBCAM)
+  // ------------------------------------------------------------------
+  function setError(msg) {
+    const el = $("captureError");
+    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  document.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentSource = btn.dataset.src;
+      document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      ["droidcam", "video", "webcam"].forEach((k) => {
+        $("panel-" + k).classList.toggle("hidden", k !== currentSource);
+      });
+      const isVideo = currentSource === "video";
+      $("liveStage").classList.toggle("hidden", isVideo);
+      $("videoStage").classList.toggle("hidden", !isVideo);
+      $("liveActions").classList.toggle("hidden", isVideo);
+      $("liveExtras").classList.toggle("hidden", isVideo);
+      $("videoActions").classList.toggle("hidden", !isVideo);
+      setError("");
+    });
+  });
+
+  document.querySelectorAll(".mini-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      dcSubMode = btn.dataset.dc;
+      document.querySelectorAll(".mini-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      $("dcWifiBox").classList.toggle("hidden", dcSubMode !== "wifi");
+      $("dcUsbBox").classList.toggle("hidden", dcSubMode !== "usb");
+    });
+  });
+
+  document.querySelectorAll(".rot-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      currentRotate = Number(btn.dataset.rot);
+      document.querySelectorAll(".rot-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rotate_deg: currentRotate }),
+      }).catch(() => {});
+    });
+  });
+
+  $("chkRobotMirror").addEventListener("change", async () => {
+    await fetch("/api/camera/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ robot_mirror: $("chkRobotMirror").checked }),
+    }).catch(() => {});
+  });
+
+  $("inMaxSec").addEventListener("input", () => {
+    $("lblMaxSec").textContent = `${$("inMaxSec").value}s`;
+  });
+
+  async function scanCameras(selectId) {
+    const sel = $(selectId);
+    sel.innerHTML = `<option>Đang quét...</option>`;
+    try {
+      const r = await fetch("/api/cameras");
+      const data = await r.json();
+      if (!data.cameras.length) {
+        sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
+        return;
+      }
+      sel.innerHTML = data.cameras.map((c) => `<option value="${c.index}">${c.label}</option>`).join("");
+    } catch {
+      sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
+    }
+  }
+  $("btnScanCams").addEventListener("click", () => scanCameras("dcCamSelect"));
+  $("btnScanWb").addEventListener("click", () => scanCameras("wbCamSelect"));
+
+  // ------------------------------------------------------------------
+  // 3. REAL-TIME LIVE STREAM & RECORDING (30 FPS MJPEG)
+  // ------------------------------------------------------------------
+  $("btnConnect").addEventListener("click", async () => {
+    setError("");
+    $("btnConnect").disabled = true;
+    $("btnConnect").textContent = "Đang kết nối...";
+    const payload = {
+      mode: currentSource === "droidcam" && dcSubMode === "wifi" ? "droidcam_wifi" : "camera_index",
+      droidcam_ip: $("dcIpInput").value.trim(),
+      camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
+      rotate_deg: currentRotate,
+      mirror: currentSource === "webcam",
+      robot: $("selRobot").value,
+      task: $("selTask").value,
+      robot_mirror: $("chkRobotMirror").checked,
+    };
+    try {
+      const r = await fetch("/api/camera/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || "Không thể kết nối nguồn camera");
+      // Force reload MJPEG streams cleanly
+      const ts = Date.now();
+      $("camFeed").src = `/api/stream/camera?t=${ts}`;
+      $("robotFeed").src = `/api/stream/robot?t=${ts}`;
+      $("robotVpTitle").textContent = `MuJoCo Twin · ${$("selRobot").value}`;
+      $("btnConnect").classList.add("hidden");
+      $("btnDisconnect").classList.remove("hidden");
+      $("btnRecord").disabled = false;
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      $("btnConnect").disabled = false;
+      $("btnConnect").textContent = "Kết nối Live Stream";
+    }
+  });
+
+  $("btnDisconnect").addEventListener("click", async () => {
+    await fetch("/api/camera/stop", { method: "POST" });
+    $("btnDisconnect").classList.add("hidden");
+    $("btnConnect").classList.remove("hidden");
+    $("btnRecord").disabled = true;
+    $("btnRecord").classList.remove("hidden");
+    $("btnStopRecord").classList.add("hidden");
+  });
+
+  $("btnRecord").addEventListener("click", async () => {
+    setError("");
+    const r = await fetch("/api/record/start", { method: "POST" });
+    if (r.ok) {
+      $("btnRecord").classList.add("hidden");
+      $("btnStopRecord").classList.remove("hidden");
+    }
+  });
+
+  $("btnStopRecord").addEventListener("click", async () => {
+    $("btnStopRecord").disabled = true;
+    $("btnStopRecord").textContent = "Đang xuất dữ liệu...";
+    try {
+      const r = await fetch("/api/record/stop", { method: "POST" });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || "Lỗi xuất dữ liệu");
+      renderExtractionResult(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      $("btnStopRecord").disabled = false;
+      $("btnStopRecord").textContent = "■ Dừng & Xuất dữ liệu";
+      $("btnStopRecord").classList.add("hidden");
+      $("btnRecord").classList.remove("hidden");
+    }
+  });
+
+  // Lightweight 10 Hz live telemetry poller (zero DOM thrashing)
+  async function pollTelemetry() {
+    try {
+      const r = await fetch("/api/status");
+      const t = await r.json();
+      if (t.active) {
+        $("hdrFps").classList.remove("hidden");
+        $("hdrFps").textContent = `${t.fps.toFixed(1)} FPS`;
+        $("camStateBadge").textContent = t.recording ? `REC ${t.recorded_sec}s` : "LIVE";
+        $("camStateBadge").className = t.recording ? "vp-badge rec" : "vp-badge live";
+        $("robotStateBadge").textContent = t.robot_mirror ? `${t.robot_fps.toFixed(0)} Hz` : "OFF";
+        $("robotStateBadge").className = t.robot_mirror ? "vp-badge live" : "vp-badge";
+      } else {
+        $("hdrFps").classList.add("hidden");
+        $("camStateBadge").textContent = "STANDBY";
+        $("camStateBadge").className = "vp-badge";
+        $("robotStateBadge").textContent = "IDLE";
+        $("robotStateBadge").className = "vp-badge";
+      }
+      $("telX").textContent = (t.wrist_xyz?.[0] ?? 0).toFixed(2);
+      $("telY").textContent = (t.wrist_xyz?.[1] ?? 0).toFixed(2);
+      $("telPinch").textContent = (t.pinch_dist ?? 0).toFixed(3);
+      $("telGrip").textContent = t.gripper_closed ? "GRASP" : "OPEN";
+      $("telGrip").className = t.gripper_closed ? "grip-tag closed" : "grip-tag";
+
+      const c = t.curls || {};
+      $("barThumb").style.width = `${Math.round((c.thumb || 0) * 100)}%`;
+      $("barIndex").style.width = `${Math.round((c.index || 0) * 100)}%`;
+      $("barMiddle").style.width = `${Math.round((c.middle || 0) * 100)}%`;
+      $("barRing").style.width = `${Math.round((c.ring || 0) * 100)}%`;
+      $("barPinky").style.width = `${Math.round((c.pinky || 0) * 100)}%`;
+    } catch {
+      // ignore transient poll errors
+    }
+  }
+  setInterval(pollTelemetry, 120);
+
+  // ------------------------------------------------------------------
+  // 4. DRAG & DROP VIDEO AUTO-EXTRACTION
+  // ------------------------------------------------------------------
+  const dz = $("dropzone");
+  const fileIn = $("videoFileInput");
+
+  function setSelectedFile(f) {
+    if (!f) return;
+    selectedFile = f;
+    $("dzTitle").textContent = f.name;
+    $("dzSub").textContent = `${(f.size / (1024 * 1024)).toFixed(2)} MB · Sẵn sàng trích xuất`;
+    $("btnExtractVideo").disabled = false;
+    setError("");
+  }
+
+  fileIn.addEventListener("change", () => setSelectedFile(fileIn.files[0]));
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+  dz.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    if (e.dataTransfer.files.length) setSelectedFile(e.dataTransfer.files[0]);
+  });
+
+  $("btnExtractVideo").addEventListener("click", async () => {
+    if (!selectedFile) return;
+    setError("");
+    $("btnExtractVideo").disabled = true;
+    $("uploadProgressWrap").classList.remove("hidden");
+    $("uploadProgressFill").style.width = "8%";
+    $("uploadProgressPct").textContent = "8%";
+    $("uploadProgressMsg").textContent = "Đang tải video lên bộ xử lý...";
+
+    const fd = new FormData();
+    fd.append("file", selectedFile);
+    fd.append("task", $("selTask").value);
+    fd.append("robot", $("selRobot").value);
+    fd.append("rotate_deg", String(currentRotate));
+    fd.append("max_seconds", $("inMaxSec").value);
+    fd.append("voice_note", $("inVoiceNote").value.trim());
+    fd.append("auto_factory", String($("chkAutoFactory").checked));
+
+    try {
+      const r = await fetch("/api/extract/video", { method: "POST", body: fd });
+      const { job_id } = await r.json();
+      const poll = setInterval(async () => {
+        const jr = await fetch(`/api/jobs/${job_id}`);
+        const job = await jr.json();
+        const pct = Math.round((job.progress || 0) * 100);
+        $("uploadProgressFill").style.width = `${pct}%`;
+        $("uploadProgressPct").textContent = `${pct}%`;
+        $("uploadProgressMsg").textContent = job.message || "Đang trích xuất...";
+        if (job.status === "done") {
+          clearInterval(poll);
+          $("btnExtractVideo").disabled = false;
+          renderExtractionResult(job.result);
+        } else if (job.status === "error") {
+          clearInterval(poll);
+          $("btnExtractVideo").disabled = false;
+          setError(job.error || "Lỗi trích xuất video");
+        }
+      }, 300);
+    } catch (err) {
+      $("btnExtractVideo").disabled = false;
+      setError(err.message);
+    }
+  });
+
+  function renderExtractionResult(res) {
+    if (!res) return;
+    $("extractResultPanel").classList.remove("hidden");
+    $("resSource").textContent = `${res.source} · ${res.robot} (${res.task})`;
+    $("rkFrames").textContent = `${res.total_frames} (${res.duration_sec}s)`;
+    $("rkDetect").textContent = `${res.hand_detection_rate_pct}%`;
+    $("rkGrasps").textContent = res.grasp_events_detected;
+    $("rkFaces").textContent = res.privacy_nd13_faces_blurred_total;
+
+    const out = res.outputs || {};
+    if (out.splitscreen_video) {
+      $("resVideo").src = `/api/files/${out.splitscreen_video}?t=${Date.now()}`;
+    }
+
+    const dl = $("resDownloads");
+    dl.innerHTML = "";
+    const links = [
+      ["CSV", out.csv_data, "btn-ghost"],
+      ["JSON (21 khớp)", out.json_data, "btn-ghost"],
+      ["NPZ", out.npz_episode, "btn-ghost"],
+      ["Video MP4", out.splitscreen_video, "btn-ghost"],
+      ["LeRobot .ZIP", out.lerobot_zip, "btn-emerald"],
+    ];
+    links.forEach(([label, rel, cls]) => {
+      if (!rel) return;
+      const a = document.createElement("a");
+      a.className = `btn ${cls}`;
+      a.href = `/api/files/${rel}`;
+      a.download = rel.split("/").pop();
+      a.textContent = `↓ ${label}`;
+      dl.appendChild(a);
+    });
+
+    drawTrajectoryChart(res.frames_telemetry || []);
+  }
+
+  function drawTrajectoryChart(rows) {
+    const canvas = $("trajCanvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    if (!rows.length) return;
+
+    // Subtle grid
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (H / 4) * i;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    const series = [
+      { key: "wrist_x", color: "#3b82f6", label: "Wrist X" },
+      { key: "wrist_y", color: "#10b981", label: "Wrist Y" },
+      { key: "pinch_dist", color: "#f59e0b", label: "Pinch x4", scale: 4.0 },
+    ];
+    series.forEach((s, si) => {
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      rows.forEach((r, idx) => {
+        const x = (idx / Math.max(1, rows.length - 1)) * (W - 20) + 10;
+        const val = Math.max(0, Math.min(1, (r[s.key] || 0) * (s.scale || 1)));
+        const y = H - 24 - val * (H - 44);
+        if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.fillStyle = s.color;
+      ctx.font = "600 11px Segoe UI";
+      ctx.fillText(s.label, 12 + si * 78, 16);
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // 5. SUBTASKS (HITL)
+  // ------------------------------------------------------------------
+  async function loadSubtasks() {
+    const r = await fetch("/api/subtasks");
+    const data = await r.json();
+    if (data.transcript?.full_text_vi) {
+      $("voiceTranscriptInput").value = data.transcript.full_text_vi;
+    }
+    const seg = data.segmentation;
+    if (!seg) return;
+    $("subProvider").textContent = `${data.transcript?.provider || "VNPT SmartVoice"} · ${seg.provider}`;
+    currentSubtasks = seg.subtasks || [];
+    renderSubtaskTable();
+  }
+
+  function renderSubtaskTable() {
+    $("subtaskBody").innerHTML = currentSubtasks.map((s, i) => `
+      <tr>
+        <td>${s.step_id}</td>
+        <td><code>${s.skill_name}</code></td>
+        <td><input type="text" data-i="${i}" data-k="instruction_vi" value="${s.instruction_vi}" /></td>
+        <td><input type="text" data-i="${i}" data-k="instruction_en" value="${s.instruction_en}" /></td>
+        <td style="width:95px"><input type="number" min="1" max="60" step="1" data-i="${i}" data-k="compliance_force_limit_n" value="${s.compliance_force_limit_n}" /></td>
+        <td>${s.verified_by_human ? '<span class="tag-pass">APPROVED</span>' : '<span class="vp-badge">PENDING</span>'}</td>
+      </tr>
+    `).join("");
+
+    $("subtaskBody").querySelectorAll("input").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const i = Number(inp.dataset.i), k = inp.dataset.k;
+        currentSubtasks[i][k] = inp.type === "number" ? Number(inp.value) : inp.value;
+      });
+    });
+  }
+
+  $("btnAnalyzeVoice").addEventListener("click", async () => {
+    const r = await fetch("/api/subtasks/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ task: $("selTask").value, text_vi: $("voiceTranscriptInput").value }),
+    });
+    const data = await r.json();
+    currentSubtasks = data.segmentation?.subtasks || [];
+    renderSubtaskTable();
+  });
+
+  $("btnApproveHitl").addEventListener("click", async () => {
+    const r = await fetch("/api/subtasks/approve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subtasks: currentSubtasks }),
+    });
+    const data = await r.json();
+    currentSubtasks = data.segmentation?.subtasks || [];
+    renderSubtaskTable();
+  });
+
+  // ------------------------------------------------------------------
+  // 6. SIMULATION & PHYSICS GATE
+  // ------------------------------------------------------------------
+  async function loadSimulation() {
+    const r = await fetch("/api/simulation");
+    const data = await r.json();
+    if (!data.manifest) return;
+    renderSimulation(data.manifest, data.run_prefix);
+  }
+
+  function renderSimulation(m, prefix) {
+    const qa = m.qa_report || {};
+    $("skTotal").textContent = qa.total_generated ?? "-";
+    $("skPass").textContent = `${qa.passed_physics_gate ?? "-"} (${qa.physical_validity_rate_pct ?? 0}%)`;
+    $("skReject").textContent = qa.rejected_physics_gate ?? "-";
+    $("skSaved").textContent = `$${qa.estimated_teleop_cost_saved_usd ?? 0}`;
+    $("qaSummary").textContent = qa.executive_summary_vi || "";
+
+    const vids = (m.episodes || []).filter((e) => e.video_file).slice(0, 6);
+    $("simVideoGrid").innerHTML = vids.map((ep) => `
+      <div class="vid-card">
+        <div class="vid-card-h">
+          <span>Ep #${ep.episode_id} · ${ep.robot}</span>
+          <span class="${ep.status === "PASS" ? "tag-pass" : "tag-reject"}">${ep.status}</span>
+        </div>
+        <video controls muted loop playsinline src="/api/files/${prefix}/${ep.video_file}"></video>
+      </div>
+    `).join("");
+
+    $("simAuditBody").innerHTML = (m.episodes || []).map((ep) => `
+      <tr>
+        <td>#${ep.episode_id}</td>
+        <td>${ep.robot}</td>
+        <td><span class="${ep.status === "PASS" ? "tag-pass" : "tag-reject"}">${ep.status}</span></td>
+        <td>${ep.mean_tracking_error_mm}</td>
+        <td>${ep.peak_contact_force_n}</td>
+        <td class="muted">${ep.reject_reason || "—"}</td>
+      </tr>
+    `).join("");
+
+    const diags = m.failure_diagnoses || [];
+    $("failureList").innerHTML = diags.length ? diags.map((d) => `
+      <div class="fail-item">
+        <strong>Ep #${d.episode_id} · ${d.failure_category}</strong>
+        <p style="margin:4px 0;">${d.root_cause_vi}</p>
+        <p class="muted">${d.recommended_fix_vi}</p>
+        <code>${JSON.stringify(d.suggested_param_patch)}</code>
+      </div>
+    `).join("") : `<div class="muted">Không có mẫu lỗi trong phiên này.</div>`;
+  }
+
+  $("btnRunSim").addEventListener("click", async () => {
+    const robots = Array.from(document.querySelectorAll(".simRobotChk:checked")).map((c) => c.value);
+    if (!robots.length) return;
+    $("btnRunSim").disabled = true;
+    $("btnRunSim").textContent = "Đang chạy MuJoCo...";
+    try {
+      const r = await fetch("/api/simulation/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          task: $("simTask").value,
+          robots,
+          n_episodes_per_robot: Number($("simCount").value),
+        }),
+      });
+      const { job_id } = await r.json();
+      const poll = setInterval(async () => {
+        const jr = await fetch(`/api/jobs/${job_id}`);
+        const job = await jr.json();
+        if (job.status === "done") {
+          clearInterval(poll);
+          $("btnRunSim").disabled = false;
+          $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
+          renderSimulation(job.result.manifest, job.result.run_prefix);
+        } else if (job.status === "error") {
+          clearInterval(poll);
+          $("btnRunSim").disabled = false;
+          $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
+        }
+      }, 600);
+    } catch {
+      $("btnRunSim").disabled = false;
+      $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
+    }
+  });
+
+  // ------------------------------------------------------------------
+  // 7. EXPORT LEROBOT & BENCHMARKS
+  // ------------------------------------------------------------------
+  $("btnExportLerobot").addEventListener("click", async () => {
+    $("btnExportLerobot").disabled = true;
+    $("btnExportLerobot").textContent = "Đang đóng gói...";
+    try {
+      const r = await fetch("/api/export/lerobot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ robot_filter: $("expRobotFilter").value }),
+      });
+      const data = await r.json();
+      $("exportJsonBox").textContent = JSON.stringify(data, null, 2);
+      $("exportJsonBox").classList.remove("hidden");
+      if (data.zip_url) {
+        $("btnDownloadZip").href = data.zip_url;
+        $("btnDownloadZip").classList.remove("hidden");
+      }
+    } finally {
+      $("btnExportLerobot").disabled = false;
+      $("btnExportLerobot").textContent = "Đóng gói LeRobot .ZIP";
+    }
+  });
+
+  async function loadBenchmarks() {
+    const r = await fetch("/api/benchmarks");
+    const b = await r.json();
+    const ab = b.ablation_closed_loop;
+    if (ab) {
+      const rows = [
+        ["Baseline (2 mẫu gốc)", ab.baseline_raw_2_demos.unseen_success_rate_pct, "#64748b"],
+        ["25 mẫu (Không Physics Gate)", ab.no_physics_gate_25_demos.unseen_success_rate_pct, "#f59e0b"],
+        ["V-Mimic Full (25 mẫu + Physics Gate)", ab.vmimic_full_25_demos_physics_gate.unseen_success_rate_pct, "#10b981"],
+      ];
+      $("benchBars").innerHTML = rows.map(([lbl, val, col]) => `
+        <div>
+          <div class="b-row-head"><span>${lbl}</span><strong>${val}%</strong></div>
+          <div class="b-track"><div class="b-fill" style="width:${Math.max(val, 2)}%;background:${col};"></div></div>
+        </div>
+      `).join("");
+    }
+    const ood = b.ood_robustness_t0_t3;
+    if (ood) {
+      const items = [
+        ["T0 · Nominal Unseen", ood.T0_nominal_unseen],
+        ["T1 · Friction -25%", ood.T1_friction_minus25pct],
+        ["T2 · Sensor Noise 3mm", ood.T2_sensor_noise_3mm],
+        ["T3 · Combined Stress", ood.T3_combined_stress],
+      ];
+      $("oodBody").innerHTML = items.map(([k, v]) => `
+        <tr><td>${k}</td><td><strong>${v.success_rate_pct}%</strong> (${v.successes}/${v.trials})</td><td>${v.q_score_pct}%</td></tr>
+      `).join("");
+    }
+  }
+})();

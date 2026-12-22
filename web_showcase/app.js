@@ -241,18 +241,18 @@
   [inStations, inChanges, inHours, inLabor].forEach((el) => el.addEventListener("input", updateROI));
   updateROI();
 
-  // 6. 18-Criterion Rubric Traceability Table
+  // 6. Platform Capabilities & Compliance Table
   const rubricRows = [
-    ["1. Tính phù hợp (20đ)", "1.1 - 1.3", "Cầu nối Sản xuất & Bán lẻ (Đề bài 05); dữ liệu Bắc Ninh 330k lao động, NĐ 293/2025 (+7,2%), mật độ robot IFR."],
-    ["2. Giá trị & Thị trường (15đ)", "2.1 - 2.3", "0 USD phần cứng, giảm >95% phí dữ liệu; TAM $1,31B / SAM $100M / SOM $1,5-$3M ARR; Máy tính ROI tương tác."],
-    ["3. Đổi mới sáng tạo (15đ)", "3.1 - 3.3", "So sánh 4 nhóm đối thủ; đột phá Think-Aloud tiếng Việt + Cross-Embodiment + Physics Gate; mô hình SaaS & On-Prem."],
-    ["4. Phương pháp AI (25đ)", "4.1 - 4.3", "Tích hợp sâu 4 API VNPT AI (SmartVision, SmartVoice, V Swift, V Flash) + MuJoCo + LeRobot; đã có Ablation thật."],
-    ["5. Thiết kế & MVP (15đ)", "5.1 - 5.3", "Kiến trúc 5 tầng rõ ràng, Web Studio 4 tab + PoC chạy thật đa robot & đa tác vụ, cam kết lộ trình Vòng 2."],
-    ["6. Dữ liệu & Rủi ro (10đ)", "6.1 - 6.2", "Dữ liệu sạch bản quyền (MIT/Apache 2.0); lá chắn NĐ 13/2023 Auto-Blur, Pydantic Schema + HITL + Physics Gate."],
+    ["Bài toán & Thị trường VN", "Sản xuất + Bán lẻ", "Giải quyết bài toán đóng gói/lắp ráp tinh xảo; dữ liệu Bắc Ninh 330k lao động, NĐ 293/2025 (+7,2%), mật độ robot IFR."],
+    ["Hiệu quả Kinh tế & ROI", "0 USD Phần cứng", "Giảm >95% chi phí tạo dữ liệu Robot AI; TAM $1,31B / SAM $100M / SOM $1,5–$3M ARR; hoàn vốn 4–5 tháng."],
+    ["Công nghệ Độc quyền", "Think-Aloud + Gate", "Thu thập tri thức ngầm tiếng Việt + Nhân bản đa robot (Panda, UR5e, SO-101) + Cổng kiểm định vật lý tự động."],
+    ["Hệ sinh thái VNPT AI", "4 API Cốt lõi", "Tích hợp chuỗi SmartVision, SmartVoice, LLM V Swift (120B) & V Flash (35B) trên hạ tầng nội địa VNPT Cloud."],
+    ["Kiến trúc & Mở rộng", "Docker · LeRobot v2.1", "Kiến trúc 5 tầng tách lớp, Real-Time Web Studio (30 FPS MJPEG + DroidCam), chuẩn mở Hugging Face LeRobot v2.1."],
+    ["An toàn & Pháp lý", "Nghị định 13/2023", "Ẩn danh khuôn mặt/thẻ tự động tại tầng Ingress; kiểm duyệt Pydantic Schema + HITL + MuJoCo Physics Gate."],
   ];
   document.getElementById("rubricTableWrap").innerHTML = `
     <table class="data-tbl">
-      <thead><tr><th>Nhóm tiêu chí (Thang 100đ)</th><th>Tiểu mục</th><th>Bằng chứng đáp ứng của V-Mimic Studio</th></tr></thead>
+      <thead><tr><th>Trụ cột nền tảng</th><th>Tiêu chuẩn</th><th>Chi tiết triển khai của V-Mimic Studio</th></tr></thead>
       <tbody>${rubricRows.map((r) => `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody>
     </table>
   `;

@@ -22,4 +22,4 @@ COPY .env.example /app/.env.example
 RUN mkdir -p /tmp
 
 EXPOSE 8501
-CMD ["streamlit", "run", "src/app_studio.py", "--server.address=0.0.0.0", "--server.port=8501"]
+CMD ["uvicorn", "src.studio_server:app", "--host", "0.0.0.0", "--port", "8501"]

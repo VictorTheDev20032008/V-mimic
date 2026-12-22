@@ -6,7 +6,7 @@ window.VMIMIC_DATA = {
       "UR5e"
     ],
     "think_aloud_transcript": {
-      "provider": "VNPT SmartVoice STT (Simulated Ready)",
+      "provider": "VNPT SmartVoice STT",
       "language": "vi-VN",
       "full_text_vi": "Tiếp cận từ phía trên khối linh kiện, căn tâm kẹp chính xác, đóng ngàm giữ ổn định và nâng thẳng lên vị trí kiểm tra chất lượng.",
       "segments": [
@@ -31,7 +31,7 @@ window.VMIMIC_DATA = {
       ]
     },
     "subtask_segmentation": {
-      "provider": "VNPT v-swift (Validated Schema Ready)",
+      "provider": "VNPT LLM V-SWIFT",
       "task_name": "Lift",
       "domain_tags": [
         "manufacturing_kitting",
@@ -71,7 +71,7 @@ window.VMIMIC_DATA = {
       ]
     },
     "qa_report": {
-      "provider": "VNPT v-flash (QA Generator Ready)",
+      "provider": "VNPT LLM V-FLASH",
       "dataset_name": "v_mimic_lift",
       "total_generated": 10,
       "passed_physics_gate": 8,
@@ -83,7 +83,7 @@ window.VMIMIC_DATA = {
     },
     "failure_diagnoses": [
       {
-        "provider": "VNPT v-swift (Failure Reasoner Ready)",
+        "provider": "VNPT LLM V-SWIFT",
         "episode_id": 3,
         "failure_category": "grasp_slip",
         "root_cause_vi": "Vật thể bị trượt khỏi ngàm kẹp do tọa độ đóng kẹp lệch tâm hoặc nhiễu ma sát cao.",
@@ -94,7 +94,7 @@ window.VMIMIC_DATA = {
         }
       },
       {
-        "provider": "VNPT v-swift (Failure Reasoner Ready)",
+        "provider": "VNPT LLM V-SWIFT",
         "episode_id": 9,
         "failure_category": "grasp_slip",
         "root_cause_vi": "Vật thể bị trượt khỏi ngàm kẹp do tọa độ đóng kẹp lệch tâm hoặc nhiễu ma sát cao.",

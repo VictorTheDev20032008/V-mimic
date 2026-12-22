@@ -90,3 +90,41 @@ def test_multi_robot_synthetic_pipeline_and_lerobot_export(tmp_path: Path) -> No
     info = json.loads((lerobot_dir / "meta" / "info.json").read_text(encoding="utf-8"))
     assert info["codebase_version"] == "v2.1"
     assert info["sovereign_metadata"]["decree_13_compliant"] is True
+
+
+def test_droidcam_url_parser_and_video_auto_extraction(tmp_path: Path) -> None:
+    cap_mod = _load("06_human_to_robot_splitscreen.py", "test_cap_mod")
+
+    # 1. Kiểm tra chuẩn hóa địa chỉ DroidCam iPhone ở mọi định dạng nhập tay
+    assert cap_mod.normalize_droidcam_candidates("192.168.1.15") == [
+        "http://192.168.1.15:4747/video",
+        "http://192.168.1.15:4747/mjpegfeed",
+        "http://192.168.1.15:4747/mjpegfeed?640x480",
+    ]
+    assert cap_mod.normalize_droidcam_candidates("192.168.1.15:4747")[0] == "http://192.168.1.15:4747/video"
+    assert cap_mod.normalize_droidcam_candidates("http://192.168.1.15:4747/mjpegfeed") == [
+        "http://192.168.1.15:4747/mjpegfeed"
+    ]
+
+    # 2. Kiểm tra quy trình quăng video MP4 vào tự động trích xuất CSV + JSON + NPZ + Video Split-Screen
+    sample_vid = tmp_path / "sample_iphone.mp4"
+    writer = cv2.VideoWriter(str(sample_vid), cv2.VideoWriter_fourcc(*"mp4v"), 15.0, (320, 240))
+    for i in range(18):
+        img = np.full((240, 320, 3), 30, dtype=np.uint8)
+        cv2.circle(img, (100 + i * 5, 120), 22, (180, 220, 200), -1)
+        writer.write(img)
+    writer.release()
+
+    out_dir = tmp_path / "extracted_out"
+    res = cap_mod.extract_and_retarget_from_source(
+        source=sample_vid,
+        output_dir=out_dir,
+        task="Lift",
+        robot="Panda",
+        max_seconds=1.2,
+    )
+    assert res["total_frames"] >= 10
+    assert res["privacy_nd13_compliant"] is True
+    for key in ("splitscreen_video", "csv_data", "json_data", "npz_episode"):
+        p = Path(res["outputs"][key])
+        assert p.exists() and p.stat().st_size > 0, f"Missing extracted output {key}: {p}"

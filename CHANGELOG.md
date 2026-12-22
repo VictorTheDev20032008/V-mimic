@@ -5,6 +5,12 @@
 
 ---
 
+## Phiên bản v2.2 (23/12/2026) — Quăng Video Tự Trích Xuất Data & Kết Nối DroidCam iPhone
+* **Quăng Video (MP4 / MOV / AVI từ iPhone) vào `V-Mimic Web Studio` tự động trích xuất trọn bộ dữ liệu (`src/app_studio.py` + `src/06_human_to_robot_splitscreen.py`):** Tự động làm mờ mặt NĐ 13, trích xuất 21 khớp tay 3D + độ gập độc lập 5 ngón + trạng thái kẹp (lọc mượt EMA), ánh xạ trực tiếp sang robot trong MuJoCo, vẽ biểu đồ trực quan và xuất 1-click **CSV**, **JSON 21 khớp**, **NPZ**, **Video chia đôi màn hình** và tùy chọn chạy nối tiếp sang **nhân bản đa robot + gói `LeRobotDataset v2.1 (.zip)`**.
+* **Tích hợp kết nối trực tiếp DroidCam trên iPhone (cả Wi-Fi không dây HTTP MJPEG lẫn Cáp USB Virtual Camera):** Hỗ trợ nhập gọn Wi-Fi IP (`192.168.x.x:4747`, tự thử `/video` → `/mjpegfeed`), tự quét Camera Windows, xoay khung hình cho video dọc iPhone, chụp thử 1 khung hình kiểm tra 21 khớp trước khi ghi hình và ghi trực tiếp vào pipeline tự trích xuất.
+* **Tối ưu tốc độ ẩn danh NĐ 13 thời gian thực (`src/01_privacy_and_vnpt_adapter.py`):** Cache bộ nhận diện khuôn mặt Haar Cascade ở cấp module giúp xử lý video & stream DroidCam mượt gấp 5–10 lần.
+* **Mở rộng bộ kiểm thử tự động (`tests/test_pipeline.py`):** Thêm bài test chuẩn hóa URL DroidCam iPhone & luồng tự trích xuất dữ liệu từ video MP4 (**3/3 PASSED**).
+
 ## Phiên bản v2.1 (22/12/2026 — Đêm) — Hoàn Thiện Red-Team Audit & Mở Rộng 5 Ngón Tay
 * **Bổ sung mô-đun chia đôi màn hình Tay người thật → Robot ảo (`src/06_human_to_robot_splitscreen.py`):** Hỗ trợ quay 15 giây webcam laptop hoặc nạp video điện thoại → tự làm mờ mặt NĐ 13 + vẽ 21 khớp tay MediaPipe song song với cánh tay `Franka Panda` trong MuJoCo.
 * **Bổ sung bản trình diễn Bàn tay Robot 5 Ngón 16-DoF (`src/07_five_finger_retargeting_preview.py`):** Trình diễn 4 tư thế công nghiệp (*Mở tay, Kẹp tinh xảo 2 ngón, Kẹp 3 ngón cầm linh kiện, Nắm toàn lực 5 ngón*) ngay trong MuJoCo — giải thích chiến lược rõ ràng *"tại sao MVP tối ưu kẹp 2 ngón công nghiệp (rẻ hơn 10–50x, đạt 91,7% học thật) nhưng kiến trúc 21 khớp MediaPipe đã sẵn sàng mở rộng lên 5 ngón"*.

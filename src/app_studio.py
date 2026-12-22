@@ -1,10 +1,11 @@
 """
-V-Mimic Studio — Module 05: Interactive Sovereign Physical AI Web Studio (MVP Vòng 2)
--------------------------------------------------------------------------------------
-Giao diện Web Studio cho Ban Giám Khảo & Kỹ sư vận hành:
-  - Tab 1: Thu thập & Ẩn danh dữ liệu (Upload Video MP4 / Chế độ mẫu 1-click · VNPT SmartVision Auto-Blur NĐ 13 · VNPT SmartVoice Think-Aloud)
-  - Tab 2: Phân rã kỹ năng & Duyệt Human-in-the-Loop (VNPT V Swift 120B Multimodal · Chỉnh sửa nhãn VLA & giới hạn lực)
-  - Tab 3: Nhà máy Mô phỏng Đa Robot & Physics Gate (Cross-Embodiment Panda + UR5e trong MuJoCo · Xem Video Pass/Reject + V Swift Failure Reasoner)
+V-Mimic Studio — Interactive Sovereign Physical AI Web Studio (v2.2: Auto-Extract & DroidCam iPhone)
+----------------------------------------------------------------------------------------------------
+Giao diện Web Studio trực quan cho Non-Tech Lead, Ban Giám Khảo & Kỹ sư vận hành:
+  - Tab 1: Quăng Video (MP4/MOV) vào TỰ ĐỘNG trích xuất dữ liệu 21 khớp tay + 5 ngón + lệnh Robot MuJoCo
+           & Kết nối trực tiếp DroidCam trên iPhone (Wi-Fi không dây hoặc USB Virtual Camera) + NĐ 13 Auto-Blur
+  - Tab 2: Phân rã kỹ năng & Duyệt Human-in-the-Loop (VNPT V Swift 120B Multimodal · Chỉnh sửa nhãn VLA & trần lực)
+  - Tab 3: Nhà máy Mô phỏng Đa Robot & Physics Gate (Cross-Embodiment Panda + UR5e trong MuJoCo · V Swift Failure Reasoner)
   - Tab 4: Xuất LeRobotDataset v2.1 & Báo cáo QA Kinh tế (VNPT V Flash · Tải gói ZIP nạp thẳng Google Colab train ACT Policy)
 
 Chạy bằng lệnh:
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -26,10 +28,9 @@ SRC_DIR = Path(__file__).resolve().parent
 OUTPUT_ROOT = ROOT_DIR / "outputs" / "studio_run"
 
 
-import sys
-
-
 def _load_mod(filename: str, name: str):
+    if name in sys.modules:
+        return sys.modules[name]
     spec = importlib.util.spec_from_file_location(name, SRC_DIR / filename)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
@@ -41,6 +42,7 @@ def _load_mod(filename: str, name: str):
 vnpt_mod = _load_mod("01_privacy_and_vnpt_adapter.py", "vnpt_adapter_ui")
 mult_mod = _load_mod("03_synthetic_multiplier.py", "mult_ui")
 exp_mod = _load_mod("04_export_lerobot.py", "exp_ui")
+cap_mod = _load_mod("06_human_to_robot_splitscreen.py", "capture_ui")
 
 
 st.set_page_config(
@@ -49,7 +51,6 @@ st.set_page_config(
     layout="wide",
 )
 
-# Custom clean industrial dark-accent header
 st.markdown(
     """
     <style>
@@ -73,6 +74,17 @@ st.markdown(
         border: 1px solid #2266b8;
         font-size: 0.82rem;
         font-weight: 600;
+        margin-right: 6px;
+      }
+      .badge-cam {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #3b1d5a;
+        color: #e9d5ff;
+        border: 1px solid #8b5cf6;
+        font-size: 0.82rem;
+        font-weight: 600;
       }
     </style>
     """,
@@ -82,12 +94,13 @@ st.markdown(
 st.title("🤖 V-Mimic Studio — Sovereign Physical AI Data Factory")
 st.markdown(
     '<span class="badge-sovereign">🛡️ NĐ 13/2023 PRIVACY SHIELD</span>'
-    '<span class="badge-vnpt">⚡ POWERED BY VNPT AI (SmartVision · SmartVoice · V Swift · V Flash)</span>',
+    '<span class="badge-vnpt">⚡ VNPT AI (SmartVision · SmartVoice · V Swift · V Flash)</span>'
+    '<span class="badge-cam">📱 DRAG-DROP VIDEO & DROIDCAM IPHONE READY</span>',
     unsafe_allow_html=True,
 )
 st.caption(
-    "Biến chuyển động thao tác tự nhiên & tri thức tiếng Việt của con người thành dữ liệu huấn luyện "
-    "Robot AI đã kiểm định vật lý chuẩn LeRobot — 0 chi phí phần cứng, 100% chủ quyền tại Việt Nam."
+    "Quăng video quay tay vào hoặc kết nối trực tiếp DroidCam trên iPhone -> Tự động ẩn danh mặt NĐ 13, "
+    "trích xuất 21 khớp tay + 5 ngón, ánh xạ sang robot MuJoCo và xuất gói dữ liệu huấn luyện chuẩn LeRobot v2.1."
 )
 
 # Sidebar Configuration
@@ -111,7 +124,7 @@ with st.sidebar:
     adapter = vnpt_mod.VNPTAIAdapter()
     st.info(
         f"**Trạng thái VNPT AI Gateway:**\n"
-        f"{'🟢 LIVE API' if adapter.live_mode else '🟡 DEMO/SCHEMA READY (chờ gắn API Key BTC)'}"
+        f"{'🟢 LIVE API (BTC Key)' if adapter.live_mode else '🟡 DEMO/SCHEMA READY (đổi VNPT_DEMO_MODE=false trong .env khi có Key BTC)'}"
     )
 
 # Initialize session state
@@ -124,60 +137,332 @@ if "manifest" not in st.session_state:
         st.session_state["manifest"] = None
         st.session_state["run_dir"] = str(OUTPUT_ROOT)
 
+
+def _run_full_extraction_ui(
+    source: int | str | Path,
+    rotate_deg: int,
+    mirror: bool,
+    max_seconds: float,
+    pinch_thresh: float,
+    voice_note: str,
+    run_full_factory: bool,
+) -> None:
+    """Thực thi trọn quy trình tự trích xuất dữ liệu từ Video / DroidCam iPhone / Webcam kèm hiển thị tiến độ trực tiếp."""
+    extract_dir = OUTPUT_ROOT / "live_extracted"
+    prog_bar = st.progress(0.0, text="Đang khởi động MediaPipe 21 khớp & phòng mô phỏng MuJoCo...")
+    live_preview = st.empty()
+
+    def _on_progress(frac: float, frame_rgb, msg: str) -> None:
+        prog_bar.progress(min(1.0, max(0.0, frac)), text=msg)
+        if frame_rgb is not None:
+            live_preview.image(frame_rgb, caption=msg, use_container_width=True)
+
+    primary_robot = robots_choice[0] if robots_choice else "Panda"
+    sim_task = task_choice if task_choice in ("Lift", "PickPlaceCan") else "Lift"
+
+    summary = cap_mod.extract_and_retarget_from_source(
+        source=source,
+        output_dir=extract_dir,
+        task=sim_task,
+        robot=primary_robot,
+        max_seconds=max_seconds,
+        rotate_deg=rotate_deg,
+        mirror=mirror,
+        pinch_threshold=pinch_thresh,
+        show_cv_window=False,
+        progress_callback=_on_progress,
+    )
+    prog_bar.progress(1.0, text="✅ Hoàn tất trích xuất 21 khớp tay + NĐ 13 + Ánh xạ Robot MuJoCo!")
+    live_preview.empty()
+    st.session_state["extracted_result"] = summary
+
+    # Đồng bộ luôn VNPT SmartVoice & V Swift Subtasks
+    transcript = adapter.transcribe_think_aloud(task_choice, voice_note or None)
+    seg = adapter.segment_subtasks_v_swift(task_choice, transcript)
+    st.session_state["transcript"] = transcript.model_dump()
+    st.session_state["segmentation"] = seg.model_dump()
+
+    if run_full_factory:
+        target_robots = robots_choice or ["Panda"]
+        with st.spinner(
+            f"Đang tự động nhân bản đa robot ({', '.join(target_robots)}) + lọc Physics Gate + đóng gói LeRobotDataset v2.1..."
+        ):
+            manifest = mult_mod.run_synthetic_multiplication(
+                task=task_choice,
+                robots=target_robots,
+                n_episodes_per_robot=n_episodes,
+                output_dir=OUTPUT_ROOT,
+            )
+            st.session_state["manifest"] = manifest
+            st.session_state["run_dir"] = str(OUTPUT_ROOT)
+            exp_summary = exp_mod.export_to_lerobot_v21(
+                OUTPUT_ROOT,
+                OUTPUT_ROOT / f"lerobot_export_{target_robots[0]}",
+                robot_filter=target_robots[0],
+                make_zip=True,
+            )
+            st.session_state["export_summary"] = exp_summary
+
+
+def _render_extracted_results() -> None:
+    """Hiển thị toàn bộ kết quả tự trích xuất: KPI, Video chia đôi màn hình, Biểu đồ 21 khớp/5 ngón, Bảng CSV & Nút tải."""
+    res = st.session_state.get("extracted_result")
+    if not res:
+        return
+
+    st.divider()
+    st.subheader(f"📊 Kết Quả Tự Động Trích Xuất Dữ Liệu — Nguồn: `{res['source']}`")
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Tổng khung hình trích xuất", f"{res['total_frames']} ({res['duration_sec']}s)")
+    k2.metric("Tỷ lệ nhận diện 21 khớp tay", f"{res['hand_detection_rate_pct']}%")
+    k3.metric("Số thao tác Kẹp/Gắp phát hiện", res["grasp_events_detected"])
+    k4.metric("Khuôn mặt đã ẩn danh (NĐ 13)", res["privacy_nd13_faces_blurred_total"])
+
+    vid_p = Path(res["outputs"]["splitscreen_video"])
+    csv_p = Path(res["outputs"]["csv_data"])
+    json_p = Path(res["outputs"]["json_data"])
+    npz_p = Path(res["outputs"]["npz_episode"])
+
+    v_col, c_col = st.columns([1.25, 1.0])
+    with v_col:
+        st.markdown("**🎬 Video Chia Đôi Màn Hình (Tay bạn + 21 khớp NĐ 13 | Robot MuJoCo làm theo)**")
+        if vid_p.exists():
+            st.video(str(vid_p))
+    with c_col:
+        df_tel = pd.DataFrame(res["frames_telemetry"])
+        st.markdown("**📈 Quỹ đạo cổ tay 3D & Độ mở kẹp (MediaPipe EMA)**")
+        if not df_tel.empty:
+            st.line_chart(df_tel[["wrist_x", "wrist_y", "pinch_dist"]], height=200)
+            st.markdown("**🖐️ Độ gập độc lập 5 ngón tay (Sẵn sàng cho 5-Finger DexHand)**")
+            st.line_chart(df_tel[["thumb_curl", "index_curl", "middle_curl", "ring_curl", "pinky_curl"]], height=180)
+
+    with st.expander("📋 Xem bảng dữ liệu số đã trích xuất từng khung hình (CSV / Telemetry)", expanded=False):
+        st.dataframe(pd.DataFrame(res["frames_telemetry"]), use_container_width=True)
+
+    d1, d2, d3, d4 = st.columns(4)
+    if csv_p.exists():
+        d1.download_button("⬇️ Tải CSV Quỹ Đạo (.csv)", csv_p.read_bytes(), file_name="v_mimic_extracted_hand.csv", mime="text/csv")
+    if json_p.exists():
+        d2.download_button("⬇️ Tải JSON 21 Khớp + NĐ 13", json_p.read_bytes(), file_name="v_mimic_extracted_21joints.json", mime="application/json")
+    if npz_p.exists():
+        d3.download_button("⬇️ Tải Episode Robot (.npz)", npz_p.read_bytes(), file_name="v_mimic_robot_episode.npz", mime="application/octet-stream")
+    if vid_p.exists():
+        d4.download_button("⬇️ Tải Video Split-Screen (.mp4)", vid_p.read_bytes(), file_name="v_mimic_splitscreen.mp4", mime="video/mp4")
+
+    exp_s = st.session_state.get("export_summary")
+    if exp_s and exp_s.get("zip_path") and Path(exp_s["zip_path"]).exists():
+        zp = Path(exp_s["zip_path"])
+        st.success(
+            "✅ Đã đồng bộ tự động cả **Tab 2 (Subtasks)**, **Tab 3 (Nhân bản đa robot + Physics Gate)** "
+            "và **Tab 4 (Gói chuẩn Hugging Face LeRobotDataset v2.1)**!"
+        )
+        st.download_button(
+            "📦 Tải Ngay Gói Huấn Luyện LeRobotDataset v2.1 (.zip)",
+            zp.read_bytes(),
+            file_name=zp.name,
+            mime="application/zip",
+            type="primary",
+        )
+
+
 tab1, tab2, tab3, tab4 = st.tabs([
-    "1️⃣ Thu thập & Ẩn danh (NĐ 13)",
+    "1️⃣ Quăng Video & DroidCam iPhone (Tự Trích Xuất)",
     "2️⃣ Phân rã Kỹ năng & HITL (V Swift)",
     "3️⃣ Mô phỏng Đa Robot & Physics Gate",
     "4️⃣ Xuất LeRobotDataset & Báo cáo QA",
 ])
 
 # ---------------------------------------------------------------------------
-# TAB 1: Privacy Shield + Think-Aloud Voice Capture
+# TAB 1: Drag-Drop Video Auto-Extract + DroidCam iPhone + Webcam + Think-Aloud
 # ---------------------------------------------------------------------------
 with tab1:
-    col_l, col_r = st.columns([1.2, 1.0])
-    with col_l:
-        st.subheader("🎥 Đầu vào Video Thao tác Người (Camera AI / Smartphone)")
-        uploaded_video = st.file_uploader(
-            "Tải lên video thao tác bàn tay (MP4/MOV) hoặc dùng bộ dữ liệu mẫu 1-click ở Tab 3",
-            type=["mp4", "mov", "avi"],
-        )
-        if uploaded_video is not None:
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".mp4") as tmp_in:
-                tmp_in.write(uploaded_video.read())
-                in_path = Path(tmp_in.name)
-            masked_path = OUTPUT_ROOT / "masked_input.mp4"
-            with st.spinner("Đang chạy VNPT SmartVision Privacy Shield (ẩn danh khuôn mặt NĐ 13/2023)..."):
-                privacy_report = vnpt_mod.anonymize_video_decree13(in_path, masked_path)
-            st.success("Hoàn tất ẩn danh video theo Nghị định 13/2023/NĐ-CP!")
-            st.json(privacy_report.model_dump())
-            if masked_path.exists():
-                st.video(str(masked_path))
-        else:
-            st.info(
-                "💡 **Mẹo Demo nhanh:** Bạn có thể tải video quay bàn tay bằng điện thoại tại đây để chạy "
-                "làm mờ khuôn mặt thực tế, HOẶC chuyển thẳng sang Tab 3 bấm **Chạy Nhà Máy Dữ Liệu** với 1 click!"
-            )
+    col_l, col_r = st.columns([1.35, 0.95])
 
     with col_r:
-        st.subheader("🎙️ VNPT SmartVoice — Think-Aloud Tiếng Việt")
+        st.subheader("🎙️ Lời Thuyết Minh Tiếng Việt (Think-Aloud)")
         custom_voice = st.text_area(
-            "Lời thuyết minh tri thức ngầm của công nhân lành nghề (nhập hoặc để mặc định theo tác vụ):",
+            "Mô tả mẹo thao tác bằng tiếng Việt (VNPT SmartVoice + V Swift sẽ tách kỹ năng & trần lực an toàn):",
             value="",
-            height=120,
-            placeholder="VD: Cầm sát thân hộp, bóp kẹp nhẹ vừa đủ lực tránh móp vỏ, nâng qua vách rồi đặt chậm vào ô đích...",
+            height=115,
+            placeholder="VD: Cầm sát thân linh kiện, bóp kẹp nhẹ vừa đủ lực tránh móp vỏ, nâng qua vách rồi đặt chậm vào ô đích...",
         )
-        if st.button("Phân tích Giọng nói & Sinh Subtasks bằng VNPT V Swift", type="primary"):
+        st.subheader("🎛️ Tùy chỉnh trích xuất")
+        max_sec = st.slider("Thời lượng tối đa trích xuất / ghi hình (giây)", min_value=5, max_value=30, value=12, step=1)
+        rot_label = st.selectbox(
+            "Xoay khung hình (nếu video dọc iPhone bị ngang)",
+            options=["0° (Giữ nguyên)", "90° (Xoay phải)", "180° (Lật ngược)", "270° (Xoay trái)"],
+            index=0,
+        )
+        rotate_deg = int(rot_label.split("°")[0])
+        pinch_thresh = st.slider(
+            "Độ nhạy đóng kẹp (khoảng cách ngón cái - ngón trỏ)",
+            min_value=0.03,
+            max_value=0.12,
+            value=0.065,
+            step=0.005,
+        )
+        run_full_factory = st.checkbox(
+            "🚀 Tự động chạy trọn chuỗi (Nhân bản đa robot + Physics Gate + Xuất LeRobot .ZIP luôn)",
+            value=True,
+        )
+        if st.button("Chỉ phân tích Lời nói bằng VNPT V Swift"):
             transcript = adapter.transcribe_think_aloud(task_choice, custom_voice or None)
             seg = adapter.segment_subtasks_v_swift(task_choice, transcript)
             st.session_state["transcript"] = transcript.model_dump()
             st.session_state["segmentation"] = seg.model_dump()
-            st.success("Đã trích xuất tri thức ngầm & phân rã kỹ năng nguyên tử thành công!")
+            st.success("Đã cập nhật Transcript & Subtasks sang Tab 2!")
 
         if "transcript" in st.session_state:
-            st.markdown("**Transcript (VNPT SmartVoice):**")
-            st.write(st.session_state["transcript"]["full_text_vi"])
-            st.dataframe(pd.DataFrame(st.session_state["transcript"]["segments"]), use_container_width=True)
+            with st.expander("Xem Transcript (VNPT SmartVoice)", expanded=False):
+                st.write(st.session_state["transcript"]["full_text_vi"])
+                st.dataframe(pd.DataFrame(st.session_state["transcript"]["segments"]), use_container_width=True)
+
+    with col_l:
+        st.subheader("🎥 Chọn Nguồn Dữ Liệu Thao Tác Tay Người (0 USD Phần Cứng)")
+        input_mode = st.radio(
+            "Chọn cách đưa chuyển động bàn tay vào V-Mimic:",
+            options=[
+                "📁 Quăng Video vào tự trích xuất (MP4 / MOV / AVI)",
+                "📱 Kết nối DroidCam trên iPhone (Wi-Fi / USB)",
+                "💻 Ghi trực tiếp từ Webcam Laptop",
+            ],
+            horizontal=False,
+        )
+
+        # ----- MODE A: DRAG & DROP VIDEO AUTO EXTRACTION -----
+        if input_mode.startswith("📁"):
+            uploaded_video = st.file_uploader(
+                "Kéo thả hoặc chọn video quay bàn tay bằng iPhone / điện thoại (hỗ trợ .mp4, .mov, .avi, .mkv):",
+                type=["mp4", "mov", "avi", "mkv", "webm"],
+            )
+            if uploaded_video is not None:
+                st.caption(f"Đã nạp tệp: **`{uploaded_video.name}`** ({uploaded_video.size / 1024:.1f} KB)")
+                if st.button("⚡ Tự Động Trích Xuất Dữ Liệu & Ánh Xạ Sang Robot Ngay", type="primary"):
+                    suffix = Path(uploaded_video.name).suffix or ".mp4"
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp_in:
+                        tmp_in.write(uploaded_video.getvalue())
+                        in_path = Path(tmp_in.name)
+                    try:
+                        _run_full_extraction_ui(
+                            source=in_path,
+                            rotate_deg=rotate_deg,
+                            mirror=False,
+                            max_seconds=float(max_sec),
+                            pinch_thresh=pinch_thresh,
+                            voice_note=custom_voice,
+                            run_full_factory=run_full_factory,
+                        )
+                    except Exception as exc:
+                        st.error(f"Lỗi khi xử lý video: {exc}")
+            else:
+                st.info(
+                    "💡 **Cách dùng cực dễ:** Quay 1 đoạn clip ngắn 5–15 giây cảnh bàn tay bạn nhặt/thả 1 đồ vật "
+                    "bằng iPhone -> Kéo thả file `.mov` / `.mp4` vào ô trên -> Bấm nút **Tự Động Trích Xuất**!"
+                )
+
+        # ----- MODE B: DROIDCAM ON IPHONE (WI-FI OR USB VIRTUAL CAM) -----
+        elif input_mode.startswith("📱"):
+            with st.expander("📖 Hướng dẫn kết nối DroidCam trên iPhone trong 30 giây", expanded=True):
+                st.markdown(
+                    """
+                    **Cách 1 — Qua Wi-Fi (Nhanh nhất, KHÔNG cần cài gì lên máy tính):**
+                    1. Tải app **DroidCam Webcam & OBS Camera** trên App Store của iPhone.
+                    2. Đảm bảo iPhone và máy tính đang bắt **cùng 1 mạng Wi-Fi** (hoặc phát Hotspot từ iPhone sang Laptop).
+                    3. Mở app DroidCam trên iPhone -> nhìn dòng **Wi-Fi IP** (ví dụ `192.168.1.15`, cổng `4747`) rồi gõ thẳng vào ô bên dưới!
+
+                    **Cách 2 — Qua Cáp USB Lightning/USB-C (Độ trễ gần bằng 0):**
+                    1. Cài **DroidCam Client** trên Windows + cắm cáp nối iPhone với Laptop -> mở DroidCam kết nối USB.
+                    2. Chọn mục **USB / Virtual Camera** bên dưới -> bấm **Quét Camera hệ thống** -> chọn `Camera 1` (hoặc `Camera 2`).
+                    """
+                )
+
+            dc_type = st.radio(
+                "Kiểu kết nối DroidCam iPhone:",
+                options=["🌐 Wi-Fi IP trực tiếp (HTTP MJPEG)", "🔌 Cáp USB / DroidCam Client Virtual Camera"],
+                horizontal=True,
+            )
+
+            dc_source: int | str | None = None
+            if dc_type.startswith("🌐"):
+                dc_ip = st.text_input(
+                    "Nhập Wi-Fi IP hoặc URL từ app DroidCam trên iPhone:",
+                    value=st.session_state.get("last_droidcam_ip", "192.168.1.15:4747"),
+                    help="Bạn chỉ cần gõ IP (vd: 192.168.1.15) hoặc IP:port (192.168.1.15:4747) hoặc đủ link http://.../video — hệ thống tự thử /video và /mjpegfeed!",
+                )
+                st.session_state["last_droidcam_ip"] = dc_ip
+                if dc_ip.strip():
+                    cands = cap_mod.normalize_droidcam_candidates(dc_ip)
+                    st.caption(f"URL sẽ kết nối tự động: `{cands[0]}` (dự phòng: `{cands[-1]}`)")
+                    dc_source = dc_ip.strip()
+            else:
+                if st.button("🔍 Quét Camera hệ thống (Tìm DroidCam USB)"):
+                    with st.spinner("Đang quét các cổng camera trên Windows..."):
+                        st.session_state["probed_cams"] = cap_mod.probe_local_cameras(max_index=5)
+                cams = st.session_state.get("probed_cams", [])
+                if cams:
+                    cam_labels = [c["label"] for c in cams]
+                    chosen_lbl = st.selectbox("Chọn thiết bị Camera (DroidCam thường là Camera 1 hoặc 2):", cam_labels)
+                    chosen_idx = cams[cam_labels.index(chosen_lbl)]["index"]
+                    dc_source = int(chosen_idx)
+                else:
+                    dc_source = int(st.number_input("Hoặc nhập tay chỉ số Camera (DroidCam thường là 1 hoặc 2):", min_value=0, max_value=8, value=1))
+
+            b_test, b_rec = st.columns(2)
+            if b_test.button("📸 Test Kết Nối DroidCam (Xem thử 1 ảnh)") and dc_source is not None:
+                with st.spinner("Đang kết nối tới DroidCam iPhone & kiểm tra nhận diện bàn tay..."):
+                    try:
+                        snap = cap_mod.test_camera_or_droidcam_frame(dc_source, rotate_deg=rotate_deg, mirror=False)
+                        st.success(f"Kết nối thành công tới `{snap['resolved_source']}`!")
+                        st.image(snap["preview_rgb"], caption=f"Khung hình trực tiếp từ iPhone (Ẩn danh NĐ 13: {snap['faces_masked']} mặt)", use_container_width=True)
+                        if snap["hand_detected"]:
+                            st.info(f"🖐️ Đã bắt được 21 khớp tay! Khoảng cách kẹp: `{snap['pinch_dist']}` | 5 ngón: `{snap['five_finger_curls']}`")
+                        else:
+                            st.warning("Kết nối hình ảnh OK nhưng chưa thấy bàn tay trong khung hình — hãy đưa tay vào giữa camera iPhone rồi thử lại!")
+                    except Exception as exc:
+                        st.error(str(exc))
+
+            if b_rec.button("🔴 Ghi từ DroidCam iPhone & Tự Trích Xuất", type="primary") and dc_source is not None:
+                try:
+                    _run_full_extraction_ui(
+                        source=dc_source,
+                        rotate_deg=rotate_deg,
+                        mirror=False,
+                        max_seconds=float(max_sec),
+                        pinch_thresh=pinch_thresh,
+                        voice_note=custom_voice,
+                        run_full_factory=run_full_factory,
+                    )
+                except Exception as exc:
+                    st.error(str(exc))
+
+        # ----- MODE C: LAPTOP WEBCAM -----
+        else:
+            cam_idx = int(st.number_input("Chỉ số Webcam Laptop (mặc định là 0):", min_value=0, max_value=5, value=0))
+            w_test, w_rec = st.columns(2)
+            if w_test.button("📸 Kiểm tra Webcam Laptop"):
+                try:
+                    snap = cap_mod.test_camera_or_droidcam_frame(cam_idx, rotate_deg=rotate_deg, mirror=True)
+                    st.success(f"Mở thành công `{snap['resolved_source']}`!")
+                    st.image(snap["preview_rgb"], caption="Khung hình Webcam (NĐ 13 Auto-Blur + 21 khớp)", use_container_width=True)
+                except Exception as exc:
+                    st.error(str(exc))
+            if w_rec.button("🔴 Quay Webcam & Tự Trích Xuất Dữ Liệu", type="primary"):
+                try:
+                    _run_full_extraction_ui(
+                        source=cam_idx,
+                        rotate_deg=rotate_deg,
+                        mirror=True,
+                        max_seconds=float(max_sec),
+                        pinch_thresh=pinch_thresh,
+                        voice_note=custom_voice,
+                        run_full_factory=run_full_factory,
+                    )
+                except Exception as exc:
+                    st.error(str(exc))
+
+    # Hiển thị bảng & biểu đồ kết quả tự trích xuất ngay phía dưới Tab 1
+    _render_extracted_results()
 
 # ---------------------------------------------------------------------------
 # TAB 2: Subtask Segmentation + Human-in-the-Loop (HITL)
@@ -250,7 +535,6 @@ with tab3:
             use_container_width=True,
         )
 
-        # Video Showcase (Side-by-side Cross-Embodiment!)
         run_dir = Path(st.session_state["run_dir"])
         vids = [ep for ep in manifest["episodes"] if ep.get("video_file") and (run_dir / ep["video_file"]).exists()]
         if vids:
@@ -262,7 +546,6 @@ with tab3:
                     st.markdown(f"**Ep #{ep['episode_id']} · `{ep['robot']}` · {badge}**")
                     st.video(str(run_dir / ep["video_file"]))
 
-        # VNPT V Swift Failure Reasoner Panel
         diags = manifest.get("failure_diagnoses", [])
         if diags:
             st.markdown("#### 🔍 VNPT `V Swift` Failure Reasoner — Chẩn Đoán Tự Động Các Mẫu Bị Loại")
@@ -272,7 +555,7 @@ with tab3:
                     st.write(f"**Đề xuất hiệu chỉnh tự động:** {d['recommended_fix_vi']}")
                     st.json(d["suggested_param_patch"])
     else:
-        st.warning("Chưa có phiên chạy nào. Nhấn nút **🚀 Chạy Nhân Bản Đa Robot** ở trên để sinh dữ liệu trực tiếp!")
+        st.warning("Chưa có phiên chạy nào. Nhấn nút **🚀 Chạy Nhân Bản Đa Robot** ở trên hoặc quăng Video ở Tab 1!")
 
 # ---------------------------------------------------------------------------
 # TAB 4: Export Hugging Face LeRobotDataset v2.1 + V Flash QA Report
@@ -312,4 +595,4 @@ with tab4:
                     mime="application/zip",
                 )
     else:
-        st.info("Hãy chạy bước mô phỏng ở Tab 3 trước khi xuất bộ dữ liệu chuẩn LeRobot.")
+        st.info("Hãy quăng Video ở Tab 1 hoặc chạy mô phỏng ở Tab 3 trước khi xuất bộ dữ liệu chuẩn LeRobot.")

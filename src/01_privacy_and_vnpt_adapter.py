@@ -203,10 +203,20 @@ def anonymize_video_decree13(
     )
 
 
+_CACHED_FACE_CASCADE: Optional[Any] = None
+
+
+def _get_face_cascade():
+    global _CACHED_FACE_CASCADE
+    if _CACHED_FACE_CASCADE is None:
+        cascade_path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
+        _CACHED_FACE_CASCADE = cv2.CascadeClassifier(str(cascade_path))
+    return _CACHED_FACE_CASCADE
+
+
 def blur_frame_in_place(frame_bgr: np.ndarray) -> tuple[np.ndarray, int]:
-    """Làm mờ khuôn mặt thời gian thực cho chế độ Live Webcam Hand-Shadowing."""
-    cascade_path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
-    face_cascade = cv2.CascadeClassifier(str(cascade_path))
+    """Làm mờ khuôn mặt thời gian thực cho chế độ Live Webcam / DroidCam / Upload Video."""
+    face_cascade = _get_face_cascade()
     gray = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2GRAY)
     faces = face_cascade.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=4, minSize=(30, 30))
     out = frame_bgr.copy()

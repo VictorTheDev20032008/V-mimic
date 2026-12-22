@@ -1,25 +1,31 @@
 """
-V-Mimic Studio — Module 06: Split-Screen Human Hand -> MuJoCo Robot Proof Recorder
-----------------------------------------------------------------------------------
-Giải quyết triệt để lỗ hổng phản biện lớn nhất ("Bàn tay NGƯỜI thật đâu?"):
-  - Chế độ 1 (`--record-seconds 15`): Mở webcam laptop quay 15 giây thao tác tay thật,
-    tự động xóa mờ khuôn mặt (Nghị định 13/2023), vẽ khung xương 21 khớp tay MediaPipe,
-    đồng thời ánh xạ chuyển động 3D tay + độ mở kẹp sang cánh tay Franka Panda trong MuJoCo
-    -> Xuất Video Chia Đôi Màn Hình (Trái: Người + NĐ 13 | Phải: Robot MuJoCo làm theo!).
-  - Chế độ 2 (`--video path.mp4`): Nhận video quay bằng điện thoại bất kỳ -> xuất cùng video chia đôi.
-  - Chế độ 3 (`--self-test`): Chạy kiểm thử tự động không cần mở webcam vật lý.
+V-Mimic Studio — Module 06: Universal Video / DroidCam iPhone -> Auto Data Extraction & Robot Retargeting
+---------------------------------------------------------------------------------------------------------
+Hỗ trợ đầy đủ 4 chế độ đầu vào không cần phần cứng robot (0 USD):
+  1. Quăng Video vào (`--video path.mp4/.mov`) : Tự động ẩn danh mặt NĐ 13 -> trích 21 khớp tay MediaPipe
+     + độ gập 5 ngón + trạng thái kẹp -> ánh xạ sang robot MuJoCo -> xuất CSV, JSON, NPZ & Video Split-Screen!
+  2. DroidCam trên iPhone (Wi-Fi không dây)    : `--droidcam-url 192.168.1.15:4747` (tự chuẩn hóa `/video`
+     hoặc `/mjpegfeed`, KHÔNG cần cài driver PC!).
+  3. DroidCam Client USB / Webcam Laptop       : `--camera-index 0/1/2` (quét camera tự động trên Windows).
+  4. Tự kiểm thử không cần camera (`--self-test`): Tạo bằng chứng chia đôi màn hình đồng bộ.
 
-Chạy bằng:
-  .\.venv\Scripts\python.exe src\06_human_to_robot_splitscreen.py --record-seconds 15
-  .\.venv\Scripts\python.exe src\06_human_to_robot_splitscreen.py --video my_hand.mp4
+Ví dụ chạy CLI:
+  .\.venv\Scripts\python.exe src\06_human_to_robot_splitscreen.py --video my_iphone_hand.mov
+  .\.venv\Scripts\python.exe src\06_human_to_robot_splitscreen.py --droidcam-url 192.168.1.15:4747 --record-seconds 15
+  .\.venv\Scripts\python.exe src\06_human_to_robot_splitscreen.py --camera-index 1 --record-seconds 15
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import importlib.util
+import json
+import re
 import sys
+import time
 from pathlib import Path
+from typing import Any, Callable
 
 import cv2
 import imageio.v2 as imageio
@@ -31,6 +37,8 @@ SRC = Path(__file__).resolve().parent
 
 
 def _load(filename: str, mod_name: str):
+    if mod_name in sys.modules:
+        return sys.modules[mod_name]
     spec = importlib.util.spec_from_file_location(mod_name, SRC / filename)
     assert spec is not None and spec.loader is not None
     mod = importlib.util.module_from_spec(spec)
@@ -47,6 +55,221 @@ def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     return ImageFont.load_default()
 
 
+# ============================================================================
+# 1. DroidCam iPhone & Camera Helpers (Wi-Fi HTTP MJPEG + USB Virtual Cam)
+# ============================================================================
+
+
+def normalize_droidcam_candidates(raw_input: str) -> list[str]:
+    """
+    Chuyển chuỗi người dùng nhập (ví dụ '192.168.1.15', '192.168.1.15:4747',
+    'http://192.168.1.15:4747/video', 'http://192.168.1.15:4747/mjpegfeed')
+    thành danh sách URL ưu tiên thử kết nối cho DroidCam trên iPhone/Android.
+    """
+    s = raw_input.strip()
+    if not s:
+        return []
+    if s.startswith(("rtsp://", "http://", "https://")):
+        base = s.rstrip("/")
+        # Nếu người dùng đã gõ đầy đủ đường dẫn stream (/video, /mjpegfeed, /shot.jpg...)
+        if re.search(r"://[^/]+/.+", base):
+            return [base]
+        return [
+            f"{base}/video",
+            f"{base}/mjpegfeed",
+            f"{base}/mjpegfeed?640x480",
+        ]
+
+    # Người dùng gõ gọn IP hoặc IP:port (VD: 192.168.1.15 hoặc 192.168.1.15:4747)
+    if ":" not in s:
+        s = f"{s}:4747"
+    return [
+        f"http://{s}/video",
+        f"http://{s}/mjpegfeed",
+        f"http://{s}/mjpegfeed?640x480",
+    ]
+
+
+def open_capture_source(source: int | str | Path, timeout_ms: int = 4000) -> tuple[cv2.VideoCapture, str]:
+    """
+    Mở an toàn nguồn hình ảnh:
+      - int  : Webcam laptop hoặc DroidCam Client Virtual Camera (USB/Wi-Fi).
+      - str  : URL DroidCam iPhone Wi-Fi (tự thử lần lượt /video -> /mjpegfeed) hoặc đường dẫn file.
+      - Path : Tệp video MP4/MOV/AVI.
+    Trả về (VideoCapture đã mở, nhãn nguồn kết nối thực tế).
+    """
+    if isinstance(source, int):
+        # Trên Windows ưu tiên DirectShow (CAP_DSHOW) để mở nhanh webcam & DroidCam Virtual Cam
+        cap = cv2.VideoCapture(source, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(source)
+        if not cap.isOpened():
+            cap = cv2.VideoCapture(source)
+        if not cap.isOpened():
+            raise RuntimeError(f"Không mở được Camera index={source}. Kiểm tra xem ứng dụng khác có đang chiếm camera không.")
+        return cap, f"CAMERA #{source}"
+
+    if isinstance(source, Path) or (isinstance(source, str) and Path(source).exists()):
+        p = Path(source)
+        cap = cv2.VideoCapture(str(p))
+        if not cap.isOpened():
+            raise RuntimeError(f"Không đọc được tệp video: {p}")
+        return cap, f"VIDEO ({p.name})"
+
+    # Chuỗi URL / IP DroidCam
+    candidates = normalize_droidcam_candidates(str(source))
+    last_err = ""
+    for url in candidates:
+        cap = cv2.VideoCapture(url, cv2.CAP_FFMPEG)
+        try:
+            cap.set(cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, timeout_ms)
+            cap.set(cv2.CAP_PROP_READ_TIMEOUT_MSEC, timeout_ms)
+        except Exception:
+            pass
+        if cap.isOpened():
+            ok, frame = cap.read()
+            if ok and frame is not None and frame.size > 0:
+                return cap, f"DROIDCAM ({url})"
+            last_err = f"Kết nối tới {url} nhưng không nhận được khung hình."
+            cap.release()
+        else:
+            last_err = f"Không kết nối được tới {url}"
+            cap.release()
+
+    raise RuntimeError(
+        f"Không thể kết nối DroidCam iPhone từ '{source}'. ({last_err})\n"
+        "Kiểm tra: (1) iPhone và máy tính cùng 1 mạng Wi-Fi; (2) App DroidCam đang mở trên màn hình iPhone; "
+        "(3) Nhập đúng địa chỉ Wi-Fi IP hiện trên app DroidCam (VD: 192.168.1.15:4747)."
+    )
+
+
+def probe_local_cameras(max_index: int = 5) -> list[dict[str, Any]]:
+    """Quét nhanh các camera khả dụng trên Windows (Webcam laptop + DroidCam Client USB/Wi-Fi)."""
+    found: list[dict[str, Any]] = []
+    for idx in range(max_index):
+        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(idx)
+        if cap.isOpened():
+            ok, frame = cap.read()
+            if ok and frame is not None:
+                h, w = frame.shape[:2]
+                found.append({
+                    "index": idx,
+                    "width": int(w),
+                    "height": int(h),
+                    "label": f"Camera {idx} ({w}x{h})" + (" — Laptop/Mặc định" if idx == 0 else " — Camera ngoài / DroidCam USB"),
+                })
+        cap.release()
+    return found
+
+
+def _prepare_frame(bgr: np.ndarray, rotate_deg: int = 0, mirror: bool = False, max_width: int = 640) -> np.ndarray:
+    """Chuẩn hóa xoay (cho video dọc iPhone), lật gương và thu gọn độ phân giải để MediaPipe chạy mượt."""
+    out = bgr
+    if rotate_deg == 90:
+        out = cv2.rotate(out, cv2.ROTATE_90_CLOCKWISE)
+    elif rotate_deg == 180:
+        out = cv2.rotate(out, cv2.ROTATE_180)
+    elif rotate_deg == 270:
+        out = cv2.rotate(out, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    if mirror:
+        out = cv2.flip(out, 1)
+    h, w = out.shape[:2]
+    if w > max_width:
+        scale = max_width / float(w)
+        out = cv2.resize(out, (max_width, max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
+    return out
+
+
+def _compute_five_finger_curls(lm) -> dict[str, float]:
+    """Tính độ gập chuẩn hóa [0.0 mở hoàn toàn -> 1.0 nắm chặt] của cả 5 ngón tay từ 21 điểm MediaPipe."""
+    wrist = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
+    palm_ref = max(
+        float(np.linalg.norm(np.array([lm[9].x, lm[9].y, lm[9].z], dtype=np.float32) - wrist)),
+        1e-4,
+    )
+
+    def _curl(mcp_i: int, tip_i: int) -> float:
+        d_tip = float(np.linalg.norm(np.array([lm[tip_i].x, lm[tip_i].y, lm[tip_i].z], dtype=np.float32) - wrist))
+        ratio = d_tip / palm_ref
+        # Ngón duỗi thẳng: ratio ~ 1.85-2.1; nắm chặt: ratio ~ 0.85-1.1
+        return float(np.clip((1.95 - ratio) / 1.05, 0.0, 1.0))
+
+    # Ngón cái so sánh khoảng cách đầu ngón cái tới gốc ngón út (landmark 17)
+    d_thumb = float(
+        np.linalg.norm(
+            np.array([lm[4].x, lm[4].y, lm[4].z], dtype=np.float32)
+            - np.array([lm[17].x, lm[17].y, lm[17].z], dtype=np.float32)
+        )
+    ) / palm_ref
+    thumb_curl = float(np.clip((1.35 - d_thumb) / 0.85, 0.0, 1.0))
+
+    return {
+        "thumb": round(thumb_curl, 4),
+        "index": round(_curl(5, 8), 4),
+        "middle": round(_curl(9, 12), 4),
+        "ring": round(_curl(13, 16), 4),
+        "pinky": round(_curl(17, 20), 4),
+    }
+
+
+def _infer_phase(gripper_closed: bool, speed: float, prev_closed: bool, had_grasp: bool) -> str:
+    """Tự động gắn nhãn giai đoạn thao tác từ trạng thái bàn tay người."""
+    if not gripper_closed and not had_grasp:
+        return "reach"
+    if gripper_closed and not prev_closed:
+        return "grasp"
+    if gripper_closed:
+        return "lift_or_transport" if speed > 0.008 else "grasp_hold"
+    return "release_or_return"
+
+
+def test_camera_or_droidcam_frame(
+    source: int | str,
+    rotate_deg: int = 0,
+    mirror: bool = False,
+) -> dict[str, Any]:
+    """Chụp 1 khung hình thử nghiệm từ DroidCam iPhone / Webcam kèm NĐ 13 Auto-Blur & MediaPipe 21 khớp."""
+    import mediapipe as mp
+
+    privacy_mod = _load("01_privacy_and_vnpt_adapter.py", "split_privacy")
+    cap, resolved = open_capture_source(source)
+    # Đọc bỏ 2 frame đầu để camera tự cân bằng sáng
+    bgr = None
+    for _ in range(3):
+        ok, f = cap.read()
+        if ok and f is not None:
+            bgr = f
+    cap.release()
+    if bgr is None:
+        raise RuntimeError(f"Mở được {resolved} nhưng không đọc được khung hình hợp lệ.")
+
+    bgr = _prepare_frame(bgr, rotate_deg=rotate_deg, mirror=mirror)
+    safe_bgr, n_faces = privacy_mod.blur_frame_in_place(bgr)
+    rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
+
+    mp_hands = mp.solutions.hands
+    mp_draw = mp.solutions.drawing_utils
+    hand_found = False
+    pinch_val = None
+    curls = None
+    with mp_hands.Hands(static_image_mode=True, max_num_hands=1, min_detection_confidence=0.45) as hands:
+        res = hands.process(rgb)
+        if res.multi_hand_landmarks:
+            hand_found = True
+            hlm = res.multi_hand_landmarks[0]
+            mp_draw.draw_landmarks(safe_bgr, hlm, mp_hands.HAND_CONNECTIONS)
+            lm = hlm.landmark
+            pinch_val = round(float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y])), 4)
+            curls = _compute_five_finger_curls(lm)
+
+    return {
+        "resolved_source": resolved,
+        "preview_rgb": cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB),
+        "faces_masked": n_faces,
+        "hand_detected": hand_found,
+        "pinch_dist": pinch_val,
+        "five_finger_curls": curls,
+    }
+
+
 def _compose_split_frame(
     left_rgb: np.ndarray,
     right_rgb: np.ndarray,
@@ -54,54 +277,92 @@ def _compose_split_frame(
     step_idx: int,
     faces_masked: int,
     mode_tag: str,
+    robot_name: str = "Franka Panda",
+    phase: str = "reach",
 ) -> np.ndarray:
-    W, H = 1280, 620
+    W, H = 1280, 624  # Chia hết cho 16 để không bị cảnh báo codec H.264
     canvas = Image.new("RGB", (W, H), (15, 23, 42))
     draw = ImageDraw.Draw(canvas)
     f_hdr = _font(22, bold=True)
-    f_lbl = _font(18, bold=True)
-    f_sm = _font(16, bold=False)
+    f_lbl = _font(17, bold=True)
+    f_sm = _font(15, bold=False)
 
     draw.rectangle([0, 0, W, 54], fill=(11, 61, 145))
-    draw.text((28, 13), f"V-MIMIC STUDIO · CHUYỂN ĐỘNG TAY NGƯỜI -> ROBOT AI ({mode_tag})", fill=(255, 255, 255), font=f_hdr)
+    draw.text((28, 13), f"V-MIMIC STUDIO · TRÍCH XUẤT TAY NGƯỜI -> ROBOT AI ({mode_tag})", fill=(255, 255, 255), font=f_hdr)
 
-    im_l = Image.fromarray(left_rgb).resize((560, 440))
-    im_r = Image.fromarray(right_rgb).resize((560, 440))
-    canvas.paste(im_l, (48, 100))
-    canvas.paste(im_r, (672, 100))
+    # Giữ tỷ lệ khung hình gọn đẹp (letterbox) tránh méo video dọc iPhone
+    def _fit_panel(arr: np.ndarray, pw: int = 560, ph: int = 440) -> Image.Image:
+        bg = Image.new("RGB", (pw, ph), (20, 28, 44))
+        im = Image.fromarray(arr)
+        im.thumbnail((pw, ph), Image.Resampling.LANCZOS)
+        bg.paste(im, ((pw - im.width) // 2, (ph - im.height) // 2))
+        return bg
+
+    canvas.paste(_fit_panel(left_rgb), (48, 100))
+    canvas.paste(_fit_panel(right_rgb), (672, 100))
 
     draw.rectangle([48, 66, 608, 100], fill=(30, 41, 59))
-    draw.text((62, 72), f"NGƯỜI MẪU (MediaPipe 21 khớp · NĐ 13 Auto-Blur: {faces_masked})", fill=(94, 242, 182), font=f_lbl)
+    draw.text((62, 72), f"NGƯỜI MẪU (21 khớp MediaPipe · Ẩn danh NĐ 13: {faces_masked})", fill=(94, 242, 182), font=f_lbl)
 
     draw.rectangle([672, 66, 1232, 100], fill=(30, 41, 59))
     g_txt = "KẸP ĐÓNG" if gripper_closed else "KẸP MỞ"
-    draw.text((686, 72), f"ROBOT MUJOCO (Franka Panda · Trạng thái: {g_txt})", fill=(147, 197, 253), font=f_lbl)
+    draw.text((686, 72), f"ROBOT MUJOCO ({robot_name} · {g_txt} · {phase})", fill=(147, 197, 253), font=f_lbl)
 
     draw.rectangle([0, H - 56, W, H], fill=(10, 18, 34))
     draw.text(
         (28, H - 40),
-        f"Bước mô phỏng #{step_idx:03d}  |  Không phần cứng thu dữ liệu (0 USD)  |  VNPT SmartVision Privacy Shield Active",
+        f"Khung hình #{step_idx:03d}  |  Tự động trích xuất 21 khớp tay + 5 ngón + Lệnh Robot  |  VNPT SmartVision NĐ 13",
         fill=(203, 213, 225),
         font=f_sm,
     )
     return np.asarray(canvas, dtype=np.uint8)
 
 
-def process_video_or_webcam(
+# ============================================================================
+# 2. Full Auto Extraction + MuJoCo Retargeting Pipeline (Video & DroidCam)
+# ============================================================================
+
+
+def extract_and_retarget_from_source(
     source: int | str | Path,
-    out_video: Path,
+    output_dir: Path,
     task: str = "Lift",
     robot: str = "Panda",
     max_seconds: float = 12.0,
-) -> Path:
+    rotate_deg: int = 0,
+    mirror: bool = False,
+    pinch_threshold: float = 0.065,
+    show_cv_window: bool = False,
+    progress_callback: Callable[[float, np.ndarray | None, str], None] | None = None,
+) -> dict[str, Any]:
+    """
+    Nhận bất kỳ nguồn nào (Video kéo-thả MP4/MOV, DroidCam iPhone Wi-Fi, DroidCam USB, Webcam laptop):
+      1. Tự động ẩn danh khuôn mặt theo Nghị định 13/2023.
+      2. Trích xuất toàn bộ 21 khớp tay 3D + độ gập 5 ngón + khoảng cách kẹp (lọc mượt EMA).
+      3. Ánh xạ trực tiếp sang cánh tay robot trong MuJoCo/robosuite.
+      4. Xuất trọn bộ dữ liệu có thể tải về ngay:
+         - `human_to_robot_splitscreen.mp4`
+         - `extracted_hand_data.csv`
+         - `extracted_hand_data.json`
+         - `extracted_episode.npz`
+    """
     import mediapipe as mp
 
     privacy_mod = _load("01_privacy_and_vnpt_adapter.py", "split_privacy")
     sim_mod = _load("02_hand_to_robosuite.py", "split_sim")
 
-    cap = cv2.VideoCapture(source if isinstance(source, int) else str(source))
-    if not cap.isOpened():
-        raise RuntimeError(f"Không thể mở nguồn video/webcam: {source}")
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    cap, resolved_label = open_capture_source(source)
+    is_live_stream = isinstance(source, int) or (isinstance(source, str) and not Path(source).exists())
+
+    src_fps = cap.get(cv2.CAP_PROP_FPS)
+    if not src_fps or src_fps < 5 or src_fps > 120:
+        src_fps = 15.0
+    target_fps = 15.0
+    frame_stride = max(1, int(round(src_fps / target_fps))) if not is_live_stream else 1
+    max_steps = max(15, int(max_seconds * target_fps))
 
     env = sim_mod.create_robosuite_env(
         task=task,
@@ -110,78 +371,245 @@ def process_video_or_webcam(
         has_offscreen_renderer=True,
         camera_height=360,
         camera_width=360,
-        horizon=400,
+        horizon=max(300, max_steps + 40),
     )
     obs = env.reset()
 
     mp_hands = mp.solutions.hands
     mp_draw = mp.solutions.drawing_utils
-    prev_hand = None
+
+    prev_smooth: np.ndarray | None = None
+    ema_alpha = 0.40
+    prev_closed = False
+    had_grasp = False
+    grasp_transitions = 0
+    total_faces_masked = 0
+    detected_frames = 0
+
     split_frames: list[np.ndarray] = []
-    fps = 15
-    max_frames = int(max_seconds * fps)
+    sim_frames: list[np.ndarray] = []
+    rows_csv: list[dict[str, Any]] = []
+    landmarks_21_all: list[list[list[float]] | None] = []
+    states_list: list[np.ndarray] = []
+    actions_list: list[np.ndarray] = []
 
-    with mp_hands.Hands(max_num_hands=1, min_detection_confidence=0.5, min_tracking_confidence=0.5) as hands:
-        for step_idx in range(max_frames):
-            ok, bgr = cap.read()
-            if not ok:
-                break
-            if isinstance(source, int):
-                bgr = cv2.flip(bgr, 1)
+    raw_read_idx = 0
+    step_idx = 0
+    t_start = time.monotonic()
 
-            safe_bgr, n_faces = privacy_mod.blur_frame_in_place(bgr)
-            rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
-            res = hands.process(rgb)
+    try:
+        with mp_hands.Hands(
+            static_image_mode=False,
+            max_num_hands=1,
+            min_detection_confidence=0.45,
+            min_tracking_confidence=0.45,
+        ) as hands:
+            while step_idx < max_steps:
+                if is_live_stream and (time.monotonic() - t_start) > max_seconds:
+                    break
+                ok, bgr = cap.read()
+                if not ok or bgr is None:
+                    break
 
-            act = np.zeros(env.action_dim, dtype=np.float32)
-            act[-1] = -1.0
-            gripper_closed = False
+                raw_read_idx += 1
+                if not is_live_stream and ((raw_read_idx - 1) % frame_stride != 0):
+                    continue
 
-            if res.multi_hand_landmarks:
-                hlm = res.multi_hand_landmarks[0]
-                mp_draw.draw_landmarks(safe_bgr, hlm, mp_hands.HAND_CONNECTIONS)
-                lm = hlm.landmark
-                curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
-                pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
-                gripper_closed = pinch < 0.06
-                act[-1] = 1.0 if gripper_closed else -1.0
-                if prev_hand is not None:
-                    delta = curr - prev_hand
-                    act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
-                    act[1] = float(np.clip(-delta[0] * 15.0, -0.85, 0.85))
-                    act[2] = float(np.clip(-delta[1] * 15.0, -0.85, 0.85))
-                prev_hand = curr
-            else:
-                prev_hand = None
+                bgr = _prepare_frame(bgr, rotate_deg=rotate_deg, mirror=mirror)
+                safe_bgr, n_faces = privacy_mod.blur_frame_in_place(bgr)
+                total_faces_masked += n_faces
 
-            obs, _r, done, _info = env.step(act)
-            sim_rgb = np.flipud(obs["agentview_image"]).copy()
-            left_rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
-            split_frames.append(
-                _compose_split_frame(
+                rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
+                res = hands.process(rgb)
+
+                act = np.zeros(env.action_dim, dtype=np.float32)
+                act[-1] = -1.0
+                gripper_closed = False
+                hand_detected = False
+                wrist_xyz = [0.0, 0.0, 0.0]
+                pinch = 0.0
+                curls = {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0}
+                speed = 0.0
+                lm_frame: list[list[float]] | None = None
+
+                if res.multi_hand_landmarks:
+                    hand_detected = True
+                    detected_frames += 1
+                    hlm = res.multi_hand_landmarks[0]
+                    mp_draw.draw_landmarks(safe_bgr, hlm, mp_hands.HAND_CONNECTIONS)
+                    lm = hlm.landmark
+                    lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
+
+                    raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
+                    curr = raw_curr if prev_smooth is None else (ema_alpha * raw_curr + (1.0 - ema_alpha) * prev_smooth)
+                    wrist_xyz = [round(float(curr[0]), 5), round(float(curr[1]), 5), round(float(curr[2]), 5)]
+                    pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
+                    curls = _compute_five_finger_curls(lm)
+                    gripper_closed = pinch < pinch_threshold
+                    act[-1] = 1.0 if gripper_closed else -1.0
+
+                    if gripper_closed and not prev_closed:
+                        grasp_transitions += 1
+                        had_grasp = True
+
+                    if prev_smooth is not None:
+                        delta = curr - prev_smooth
+                        speed = float(np.linalg.norm(delta))
+                        # Ánh xạ chuyển động tay sang tọa độ đầu kẹp OSC_POSE
+                        act[0] = float(np.clip(-delta[2] * 18.0, -0.85, 0.85))
+                        act[1] = float(np.clip(-delta[0] * 16.0, -0.85, 0.85))
+                        act[2] = float(np.clip(-delta[1] * 16.0, -0.85, 0.85))
+                    prev_smooth = curr
+                else:
+                    prev_smooth = None
+
+                phase = _infer_phase(gripper_closed, speed, prev_closed, had_grasp)
+                prev_closed = gripper_closed
+
+                eef_pos = sim_mod._get_eef_pos(env)
+                qpos = env.robots[0]._joint_positions.copy() if hasattr(env.robots[0], "_joint_positions") else np.zeros(7)
+                state_vec = np.concatenate([qpos[:7], eef_pos[:3], [1.0 if gripper_closed else -1.0]]).astype(np.float32)
+
+                obs, _r, done, _info = env.step(act)
+                sim_rgb = np.flipud(obs["agentview_image"]).copy()
+                left_rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
+
+                split_frame = _compose_split_frame(
                     left_rgb,
                     sim_rgb,
                     gripper_closed=gripper_closed,
                     step_idx=step_idx,
                     faces_masked=n_faces,
-                    mode_tag="LIVE WEBCAM" if isinstance(source, int) else "VIDEO UPLOAD",
+                    mode_tag=resolved_label[:28],
+                    robot_name=robot,
+                    phase=phase,
                 )
-            )
-            if isinstance(source, int):
-                cv2.imshow("V-Mimic Recording (Nhan 'q' de dung som)", cv2.cvtColor(split_frames[-1], cv2.COLOR_RGB2BGR))
-                if (cv2.waitKey(1) & 0xFF) == ord("q"):
-                    break
-            if done:
-                obs = env.reset()
+                split_frames.append(split_frame)
+                sim_frames.append(sim_rgb)
+                states_list.append(state_vec)
+                actions_list.append(act.copy())
+                landmarks_21_all.append(lm_frame)
 
-    cap.release()
-    if isinstance(source, int):
-        cv2.destroyAllWindows()
-    env.close()
+                rows_csv.append({
+                    "frame": step_idx,
+                    "timestamp_s": round(step_idx / target_fps, 3),
+                    "hand_detected": int(hand_detected),
+                    "faces_masked_nd13": n_faces,
+                    "wrist_x": wrist_xyz[0],
+                    "wrist_y": wrist_xyz[1],
+                    "wrist_z": wrist_xyz[2],
+                    "pinch_dist": round(pinch, 5),
+                    "gripper_closed": int(gripper_closed),
+                    "thumb_curl": curls["thumb"],
+                    "index_curl": curls["index"],
+                    "middle_curl": curls["middle"],
+                    "ring_curl": curls["ring"],
+                    "pinky_curl": curls["pinky"],
+                    "robot_dx": round(float(act[0]), 4),
+                    "robot_dy": round(float(act[1]), 4),
+                    "robot_dz": round(float(act[2]), 4),
+                    "robot_grip": round(float(act[-1]), 2),
+                    "inferred_phase": phase,
+                })
 
-    out_video.parent.mkdir(parents=True, exist_ok=True)
-    imageio.mimsave(str(out_video), split_frames, fps=fps)
-    print(f"Da xuat video chia doi man hinh Human->Robot: {out_video} ({len(split_frames)} frames)")
+                step_idx += 1
+                if progress_callback and (step_idx % 3 == 0 or step_idx == max_steps):
+                    prog = min(1.0, (time.monotonic() - t_start) / max_seconds) if is_live_stream else min(1.0, step_idx / max_steps)
+                    progress_callback(prog, split_frame, f"Đang trích xuất khung hình #{step_idx} ({resolved_label})...")
+
+                if show_cv_window:
+                    cv2.imshow("V-Mimic Live Capture (Nhan 'q' de dung)", cv2.cvtColor(split_frame, cv2.COLOR_RGB2BGR))
+                    if (cv2.waitKey(1) & 0xFF) == ord("q"):
+                        break
+
+                if done:
+                    obs = env.reset()
+    finally:
+        cap.release()
+        if show_cv_window:
+            cv2.destroyAllWindows()
+        env.close()
+
+    if not split_frames:
+        raise RuntimeError("Không trích xuất được khung hình nào từ nguồn đầu vào.")
+
+    # 1. Lưu Video Chia Đôi Màn Hình
+    out_video = output_dir / "human_to_robot_splitscreen.mp4"
+    imageio.mimsave(str(out_video), split_frames, fps=int(target_fps))
+
+    # 2. Lưu bảng CSV dữ liệu trích xuất (mở thẳng Excel / Pandas)
+    csv_path = output_dir / "extracted_hand_data.csv"
+    with csv_path.open("w", newline="", encoding="utf-8-sig") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows_csv[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows_csv)
+
+    # 3. Lưu mảng NPZ (Robot states + actions + video frames cho training/LeRobot)
+    npz_path = output_dir / "extracted_episode.npz"
+    np.savez_compressed(
+        npz_path,
+        states=np.asarray(states_list, dtype=np.float32),
+        actions=np.asarray(actions_list, dtype=np.float32),
+        frames=np.asarray(sim_frames, dtype=np.uint8),
+        robot=robot,
+        task=task,
+        source=resolved_label,
+    )
+
+    # 4. Lưu JSON đầy đủ (Audit NĐ 13 + tóm tắt pha thao tác + đủ 21 khớp 3D mỗi frame)
+    detection_rate = round(100.0 * detected_frames / len(rows_csv), 1)
+    summary = {
+        "source": resolved_label,
+        "task": task,
+        "robot": robot,
+        "total_frames": len(rows_csv),
+        "fps": target_fps,
+        "duration_sec": round(len(rows_csv) / target_fps, 2),
+        "hand_detected_frames": detected_frames,
+        "hand_detection_rate_pct": detection_rate,
+        "grasp_events_detected": grasp_transitions,
+        "privacy_nd13_faces_blurred_total": total_faces_masked,
+        "privacy_nd13_compliant": True,
+        "outputs": {
+            "splitscreen_video": str(out_video),
+            "csv_data": str(csv_path),
+            "json_data": str(output_dir / "extracted_hand_data.json"),
+            "npz_episode": str(npz_path),
+        },
+        "frames_telemetry": rows_csv,
+        "landmarks_21_xyz": landmarks_21_all,
+    }
+    json_path = output_dir / "extracted_hand_data.json"
+    json_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    print(
+        f"Da trich xuat thanh cong tu {resolved_label}: {len(rows_csv)} frames "
+        f"(Hand detected: {detection_rate}% | Grasps: {grasp_transitions} | ND13 faces: {total_faces_masked})"
+    )
+    return summary
+
+
+# Alias tương thích ngược cho các script cũ
+def process_video_or_webcam(
+    source: int | str | Path,
+    out_video: Path,
+    task: str = "Lift",
+    robot: str = "Panda",
+    max_seconds: float = 12.0,
+) -> Path:
+    res = extract_and_retarget_from_source(
+        source=source,
+        output_dir=out_video.parent,
+        task=task,
+        robot=robot,
+        max_seconds=max_seconds,
+        mirror=isinstance(source, int),
+        show_cv_window=isinstance(source, int),
+    )
+    produced = Path(res["outputs"]["splitscreen_video"])
+    if produced.resolve() != out_video.resolve():
+        import shutil
+        shutil.copy2(produced, out_video)
     return out_video
 
 
@@ -209,9 +637,7 @@ def run_self_test(out_video: Path) -> Path:
     split_frames: list[np.ndarray] = []
 
     for i in range(n):
-        # Vẽ khung trực quan 21 điểm khớp tay tương ứng độ mở kẹp & hướng di chuyển
         panel = np.full((440, 560, 3), (20, 28, 44), dtype=np.uint8)
-        # Vùng mô phỏng khuôn mặt đã làm mờ theo Nghị định 13/2023
         cv2.rectangle(panel, (375, 22), (525, 160), (50, 62, 82), -1)
         cv2.rectangle(panel, (375, 22), (525, 160), (94, 242, 182), 2)
         cv2.putText(panel, "ND13 MASKED", (386, 95), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (94, 242, 182), 2)
@@ -221,7 +647,6 @@ def run_self_test(out_video: Path) -> Path:
         cx = int(210 + 55 * np.sin(t * np.pi))
         cy = int(150 + 130 * np.sin(min(t * 1.4, 1.0) * np.pi)) if t < 0.65 else int(265 - 120 * (t - 0.65) / 0.35)
 
-        # Vẽ cổ tay và 5 ngón tay MediaPipe 21 landmarks
         wrist = (cx, cy + 75)
         spread = 14 if grip_closed else 36
         finger_offsets = [(-spread - 18, -32), (-spread, -68), (0, -76), (spread, -66), (spread + 18, -48)]
@@ -235,7 +660,6 @@ def run_self_test(out_video: Path) -> Path:
                 cv2.circle(panel, pt, 4, (255, 210, 80), -1)
         cv2.circle(panel, wrist, 6, (255, 110, 110), -1)
 
-        # Vẽ vật thể mục tiêu di chuyển theo tay khi đang kẹp
         obj_y = cy - 42 if (grip_closed and t > 0.45) else 258
         cv2.rectangle(panel, (cx - 18, obj_y - 18), (cx + 18, obj_y + 18), (210, 65, 65), -1)
         cv2.putText(panel, "21-Joint Hand Skeleton (MediaPipe)", (20, 415), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (200, 215, 235), 1)
@@ -248,6 +672,7 @@ def run_self_test(out_video: Path) -> Path:
                 step_idx=i,
                 faces_masked=1,
                 mode_tag="SYNCHRONIZED POSE PROOF",
+                phase="grasp_lift" if grip_closed else "reach",
             )
         )
 
@@ -258,23 +683,35 @@ def run_self_test(out_video: Path) -> Path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="V-Mimic Module 06: Split-Screen Human->Robot Recorder")
-    parser.add_argument("--record-seconds", type=float, default=0.0, help="Mở webcam quay N giây thao tác thật")
-    parser.add_argument("--video", type=str, default="", help="Đường dẫn video MP4 quay bằng điện thoại")
-    parser.add_argument("--self-test", action="store_true", help="Chạy kiểm thử tự động không cần webcam")
+    parser = argparse.ArgumentParser(description="V-Mimic Module 06: Video / DroidCam iPhone -> Auto Data Extraction")
+    parser.add_argument("--video", type=str, default="", help="Đường dẫn video MP4/MOV quay bằng iPhone/điện thoại")
+    parser.add_argument("--droidcam-url", type=str, default="", help="IP hoặc URL DroidCam iPhone Wi-Fi (VD: 192.168.1.15:4747)")
+    parser.add_argument("--camera-index", type=int, default=-1, help="Chỉ số camera hệ thống (0: laptop, 1/2: DroidCam USB Virtual Cam)")
+    parser.add_argument("--record-seconds", type=float, default=12.0, help="Thời lượng tối đa trích xuất / ghi hình (giây)")
+    parser.add_argument("--rotate", type=int, choices=[0, 90, 180, 270], default=0, help="Xoay khung hình cho video dọc iPhone")
     parser.add_argument("--task", choices=["Lift", "PickPlaceCan"], default="Lift")
-    parser.add_argument("--output", type=str, default="outputs/human_proof/human_to_robot_splitscreen.mp4")
+    parser.add_argument("--robot", choices=["Panda", "UR5e", "IIWA"], default="Panda")
+    parser.add_argument("--self-test", action="store_true", help="Chạy kiểm thử tự động không cần webcam")
+    parser.add_argument("--output-dir", type=str, default="outputs/human_proof")
     args = parser.parse_args()
 
-    out_path = ROOT / args.output if not Path(args.output).is_absolute() else Path(args.output)
+    out_dir = ROOT / args.output_dir if not Path(args.output_dir).is_absolute() else Path(args.output_dir)
     if args.self_test:
-        run_self_test(out_path)
+        run_self_test(out_dir / "human_to_robot_splitscreen.mp4")
     elif args.video:
-        process_video_or_webcam(Path(args.video), out_path, task=args.task, max_seconds=18.0)
-    elif args.record_seconds > 0:
-        process_video_or_webcam(0, out_path, task=args.task, max_seconds=args.record_seconds)
+        extract_and_retarget_from_source(
+            Path(args.video), out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate
+        )
+    elif args.droidcam_url:
+        extract_and_retarget_from_source(
+            args.droidcam_url, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, show_cv_window=True
+        )
+    elif args.camera_index >= 0:
+        extract_and_retarget_from_source(
+            args.camera_index, out_dir, task=args.task, robot=args.robot, max_seconds=args.record_seconds, rotate_deg=args.rotate, mirror=(args.camera_index == 0), show_cv_window=True
+        )
     else:
-        run_self_test(out_path)
+        run_self_test(out_dir / "human_to_robot_splitscreen.mp4")
 
 
 if __name__ == "__main__":

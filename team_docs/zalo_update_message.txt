@@ -1,0 +1,22 @@
+[CẬP NHẬT TIẾN ĐỘ DỰ ÁN V-MIMIC STUDIO — VNPT AI HACKATHON 2026]
+Chào cả team, mình vừa hoàn thành đợt nâng cấp lớn (v2.1) cho toàn bộ gói nộp Vòng 1 (hạn chót 26/12/2026). Tóm tắt những gì ĐÃ XONG:
+
+1. Thực nghiệm chạy thật trên máy (0 phần cứng):
+   - Đa robot (Panda & UR5e): 8/10 PASS (sai số 7,6-8,2 mm), xuất chuẩn LeRobotDataset v2.1.
+   - Tác vụ đóng gói/bán lẻ Đề bài 05 (PickPlaceCan): 5/5 PASS (100%, sai số 8,78 mm).
+   - Thực nghiệm học máy vòng kín (12 vị trí Unseen): Baseline 0% -> Không lọc lỗi 41,7% -> V-Mimic + Physics Gate đạt 91,7% (Q-Score 95,8%)!
+   - Kiểm thử bền vững nhiễu vật lý OOD T0-T3 (40 tập Unseen): Trung bình 82,5% (T0: 80%, giảm ma sát 25%: 70%, nhiễu 3mm: 100%, stress kết hợp: 80%).
+   - Đã có thêm bản Preview Bàn tay Robot 5 ngón (16-DoF) + Tool quay chia đôi màn hình Tay người thật -> Robot ảo.
+
+2. Bộ sản phẩm đã sẵn sàng nộp Vòng 1:
+   - Proposal Word thuần trắng đen (nhúng đủ 5 biểu đồ trắng đen 300 DPI): proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx
+   - Bộ 14 Slide PowerPoint 16:9: proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx
+   - Video PoC Highlight HD có lồng giọng thuyết minh tiếng Việt: proposal_round1/V-Mimic_PoC_Highlight.mp4
+   - Website Showcase tương tác (xem video thật + tính ROI): web_showcase/index.html
+   - Bộ file gửi GVHD & Thành viên (bản Word trắng đen mới nhất): team_docs/01..04_*.docx
+
+3. Việc CẢ TEAM cần chốt ngay ngày 23/12:
+   - Kiểm tra tất cả thành viên đều ĐỦ 18 TUỔI (điều kiện bắt buộc của BTC).
+   - Gửi mình Tên đội + Họ tên/MSSV từng bạn + phân vai trong file 03 để điền đồng bộ 1 lệnh.
+   - 1 bạn quay thử 15 giây tay thật trước webcam (bằng lệnh 06_human_to_robot_splitscreen.py) và kéo thư mục web_showcase lên Netlify Drop (30 giây) để lấy link gắn mã QR vào Proposal!
+   - Gửi Thư mời GVHD (file 01) + nhờ 3-5 anh chị/giảng viên điền khảo sát nhanh 8 câu.

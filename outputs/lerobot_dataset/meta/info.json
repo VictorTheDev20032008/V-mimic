@@ -1,0 +1,115 @@
+{
+  "codebase_version": "v2.1",
+  "robot_type": "Panda",
+  "total_episodes": 4,
+  "total_frames": 419,
+  "total_tasks": 1,
+  "total_videos": 4,
+  "total_chunks": 1,
+  "chunks_size": 1000,
+  "fps": 20,
+  "splits": {
+    "train": "0:4"
+  },
+  "data_path": "data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet",
+  "video_path": "videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4",
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [
+        9
+      ]
+    },
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        7
+      ]
+    },
+    "observation.images.front": {
+      "dtype": "video",
+      "shape": [
+        256,
+        256,
+        3
+      ]
+    },
+    "timestamp": {
+      "dtype": "float32",
+      "shape": [
+        1
+      ]
+    },
+    "frame_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "episode_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "task_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    }
+  },
+  "sovereign_metadata": {
+    "platform": "V-Mimic Studio (VNPT AI Hackathon 2026)",
+    "decree_13_compliant": true,
+    "qa_report": {
+      "provider": "VNPT v-flash (QA Generator Ready)",
+      "dataset_name": "v_mimic_lift",
+      "total_generated": 10,
+      "passed_physics_gate": 8,
+      "rejected_physics_gate": 2,
+      "physical_validity_rate_pct": 80.0,
+      "estimated_teleop_cost_saved_usd": 20.0,
+      "sovereign_compliance_badge": "SOVEREIGN VNPT CLOUD · NĐ 13/2023 VERIFIED",
+      "executive_summary_vi": "Bộ dữ liệu 'v_mimic_lift' đã nhân bản thành công 8/10 quỹ đạo vượt qua MuJoCo Physics Verification Gate (tỷ lệ hợp lệ vật lý 80.0%). Toàn bộ 2 mẫu có nguy cơ va chạm/trượt đã bị cách ly tự động trước khi xuất chuẩn Hugging Face LeRobotDataset v2.1. Ước tính tiết kiệm ~$20.0 chi phí teleoperation so với thu thập truyền thống, đồng thời đảm bảo 100% chủ quyền dữ liệu tại Việt Nam."
+    },
+    "subtasks": [
+      {
+        "step_id": 1,
+        "skill_name": "reach",
+        "start_ratio": 0.0,
+        "end_ratio": 0.35,
+        "instruction_vi": "Tiếp cận thẳng phía trên khối linh kiện",
+        "instruction_en": "Reach directly above target component",
+        "compliance_force_limit_n": 25.0,
+        "verified_by_human": false
+      },
+      {
+        "step_id": 2,
+        "skill_name": "grasp",
+        "start_ratio": 0.35,
+        "end_ratio": 0.65,
+        "instruction_vi": "Hạ ngàm kẹp, căn tâm và đóng kẹp chắc chắn",
+        "instruction_en": "Descend, center, and securely grasp component",
+        "compliance_force_limit_n": 15.0,
+        "verified_by_human": false
+      },
+      {
+        "step_id": 3,
+        "skill_name": "lift",
+        "start_ratio": 0.65,
+        "end_ratio": 1.0,
+        "instruction_vi": "Nâng thẳng khối linh kiện lên cao độ kiểm tra chất lượng",
+        "instruction_en": "Lift component smoothly to inspection height",
+        "compliance_force_limit_n": 15.0,
+        "verified_by_human": false
+      }
+    ]
+  }
+}

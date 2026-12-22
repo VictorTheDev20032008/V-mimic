@@ -1,0 +1,121 @@
+{
+  "pickplace_can": {
+    "total": 5,
+    "passed": 5,
+    "pass_rate_pct": 100.0,
+    "mean_tracking_error_mm": 8.78,
+    "episodes": [
+      {
+        "episode_id": 0,
+        "robot": "Panda",
+        "task": "PickPlaceCan",
+        "status": "PASS",
+        "n_steps": 221,
+        "mean_tracking_error_mm": 10.13,
+        "peak_contact_force_n": 20.18,
+        "video_file": "videos/pickplace_can_ep0_pass.mp4"
+      },
+      {
+        "episode_id": 1,
+        "robot": "Panda",
+        "task": "PickPlaceCan",
+        "status": "PASS",
+        "n_steps": 215,
+        "mean_tracking_error_mm": 8.62,
+        "peak_contact_force_n": 20.09,
+        "video_file": ""
+      },
+      {
+        "episode_id": 2,
+        "robot": "Panda",
+        "task": "PickPlaceCan",
+        "status": "PASS",
+        "n_steps": 218,
+        "mean_tracking_error_mm": 9.06,
+        "peak_contact_force_n": 20.46,
+        "video_file": ""
+      },
+      {
+        "episode_id": 3,
+        "robot": "Panda",
+        "task": "PickPlaceCan",
+        "status": "PASS",
+        "n_steps": 210,
+        "mean_tracking_error_mm": 7.88,
+        "peak_contact_force_n": 20.05,
+        "video_file": ""
+      },
+      {
+        "episode_id": 4,
+        "robot": "Panda",
+        "task": "PickPlaceCan",
+        "status": "PASS",
+        "n_steps": 214,
+        "mean_tracking_error_mm": 8.19,
+        "peak_contact_force_n": 20.18,
+        "video_file": ""
+      }
+    ]
+  },
+  "cross_embodiment_lift": {
+    "total_generated": 10,
+    "passed": 8,
+    "rejected": 2,
+    "validity_rate_pct": 80.0,
+    "robots": [
+      "Panda",
+      "UR5e"
+    ]
+  },
+  "ablation_closed_loop": {
+    "protocol": "Common Random Numbers (12 Unseen MuJoCo Lift layouts, MLP 128x128 Imitation Policy)",
+    "baseline_raw_2_demos": {
+      "n_unseen_trials": 12,
+      "success_count": 0,
+      "unseen_success_rate_pct": 0.0,
+      "mean_stage_q_score": 4.2,
+      "mean_closest_approach_mm": 99.3
+    },
+    "no_physics_gate_25_demos": {
+      "n_unseen_trials": 12,
+      "success_count": 5,
+      "unseen_success_rate_pct": 41.7,
+      "mean_stage_q_score": 50.0,
+      "mean_closest_approach_mm": 50.6
+    },
+    "vmimic_full_25_demos_physics_gate": {
+      "n_unseen_trials": 12,
+      "success_count": 11,
+      "unseen_success_rate_pct": 91.7,
+      "mean_stage_q_score": 95.8,
+      "mean_closest_approach_mm": 10.4
+    },
+    "policy_rollout_video": "videos/vmimic_policy_unseen_pass.mp4"
+  },
+  "ood_robustness_t0_t3": {
+    "T0_nominal_unseen": {
+      "trials": 10,
+      "successes": 8,
+      "success_rate_pct": 80.0,
+      "q_score_pct": 87.5
+    },
+    "T1_friction_minus25pct": {
+      "trials": 10,
+      "successes": 7,
+      "success_rate_pct": 70.0,
+      "q_score_pct": 77.5
+    },
+    "T2_sensor_noise_3mm": {
+      "trials": 10,
+      "successes": 10,
+      "success_rate_pct": 100.0,
+      "q_score_pct": 100.0
+    },
+    "T3_combined_stress": {
+      "trials": 10,
+      "successes": 8,
+      "success_rate_pct": 80.0,
+      "q_score_pct": 90.0
+    }
+  }
+}

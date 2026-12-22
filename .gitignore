@@ -1,0 +1,19 @@
+# Python virtual environment & caches
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Secrets & local environment keys (NEVER commit real API keys!)
+.env
+.env.local
+
+# Office temporary lock files & scratch files
+~$*.docx
+~$*.pptx
+*.tmp
+_tmp_*
+
+# Bulky raw numpy trajectory dumps (50+ MB, regenerable via src/03_synthetic_multiplier.py)
+outputs/synthetic_run/episodes/*.npz

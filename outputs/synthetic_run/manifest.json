@@ -1,0 +1,269 @@
+{
+  "task": "Lift",
+  "robots": [
+    "Panda",
+    "UR5e"
+  ],
+  "think_aloud_transcript": {
+    "provider": "VNPT SmartVoice STT (Simulated Ready)",
+    "language": "vi-VN",
+    "full_text_vi": "Tiếp cận từ phía trên khối linh kiện, căn tâm kẹp chính xác, đóng ngàm giữ ổn định và nâng thẳng lên vị trí kiểm tra chất lượng.",
+    "segments": [
+      {
+        "start_sec": 0.0,
+        "end_sec": 2.5,
+        "text_vi": "Tiếp cận và căn chỉnh tâm phía trên vật thể.",
+        "tacit_cue": "normal"
+      },
+      {
+        "start_sec": 2.5,
+        "end_sec": 4.8,
+        "text_vi": "Đóng ngàm kẹp nhẹ vừa đủ lực, giữ ổn định vật thể.",
+        "tacit_cue": "gentle_force"
+      },
+      {
+        "start_sec": 4.8,
+        "end_sec": 8.0,
+        "text_vi": "Di chuyển chậm, căn đúng vị trí đích và hoàn tất thao tác.",
+        "tacit_cue": "slow_precision"
+      }
+    ]
+  },
+  "subtask_segmentation": {
+    "provider": "VNPT v-swift (Validated Schema Ready)",
+    "task_name": "Lift",
+    "domain_tags": [
+      "manufacturing_kitting",
+      "retail_fulfillment"
+    ],
+    "subtasks": [
+      {
+        "step_id": 1,
+        "skill_name": "reach",
+        "start_ratio": 0.0,
+        "end_ratio": 0.35,
+        "instruction_vi": "Tiếp cận thẳng phía trên khối linh kiện",
+        "instruction_en": "Reach directly above target component",
+        "compliance_force_limit_n": 25.0,
+        "verified_by_human": false
+      },
+      {
+        "step_id": 2,
+        "skill_name": "grasp",
+        "start_ratio": 0.35,
+        "end_ratio": 0.65,
+        "instruction_vi": "Hạ ngàm kẹp, căn tâm và đóng kẹp chắc chắn",
+        "instruction_en": "Descend, center, and securely grasp component",
+        "compliance_force_limit_n": 15.0,
+        "verified_by_human": false
+      },
+      {
+        "step_id": 3,
+        "skill_name": "lift",
+        "start_ratio": 0.65,
+        "end_ratio": 1.0,
+        "instruction_vi": "Nâng thẳng khối linh kiện lên cao độ kiểm tra chất lượng",
+        "instruction_en": "Lift component smoothly to inspection height",
+        "compliance_force_limit_n": 15.0,
+        "verified_by_human": false
+      }
+    ]
+  },
+  "qa_report": {
+    "provider": "VNPT v-flash (QA Generator Ready)",
+    "dataset_name": "v_mimic_lift",
+    "total_generated": 10,
+    "passed_physics_gate": 8,
+    "rejected_physics_gate": 2,
+    "physical_validity_rate_pct": 80.0,
+    "estimated_teleop_cost_saved_usd": 20.0,
+    "sovereign_compliance_badge": "SOVEREIGN VNPT CLOUD · NĐ 13/2023 VERIFIED",
+    "executive_summary_vi": "Bộ dữ liệu 'v_mimic_lift' đã nhân bản thành công 8/10 quỹ đạo vượt qua MuJoCo Physics Verification Gate (tỷ lệ hợp lệ vật lý 80.0%). Toàn bộ 2 mẫu có nguy cơ va chạm/trượt đã bị cách ly tự động trước khi xuất chuẩn Hugging Face LeRobotDataset v2.1. Ước tính tiết kiệm ~$20.0 chi phí teleoperation so với thu thập truyền thống, đồng thời đảm bảo 100% chủ quyền dữ liệu tại Việt Nam."
+  },
+  "failure_diagnoses": [
+    {
+      "provider": "VNPT v-swift (Failure Reasoner Ready)",
+      "episode_id": 3,
+      "failure_category": "grasp_slip",
+      "root_cause_vi": "Vật thể bị trượt khỏi ngàm kẹp do tọa độ đóng kẹp lệch tâm hoặc nhiễu ma sát cao.",
+      "recommended_fix_vi": "Giảm tốc độ tiếp cận giai đoạn Grasp xuống 65% và tăng thời gian giữ ổn định thêm 4 bước.",
+      "suggested_param_patch": {
+        "approach_speed_scale": 0.65,
+        "grasp_dwell_steps": 10
+      }
+    },
+    {
+      "provider": "VNPT v-swift (Failure Reasoner Ready)",
+      "episode_id": 9,
+      "failure_category": "grasp_slip",
+      "root_cause_vi": "Vật thể bị trượt khỏi ngàm kẹp do tọa độ đóng kẹp lệch tâm hoặc nhiễu ma sát cao.",
+      "recommended_fix_vi": "Giảm tốc độ tiếp cận giai đoạn Grasp xuống 65% và tăng thời gian giữ ổn định thêm 4 bước.",
+      "suggested_param_patch": {
+        "approach_speed_scale": 0.65,
+        "grasp_dwell_steps": 10
+      }
+    }
+  ],
+  "episodes": [
+    {
+      "episode_id": 0,
+      "robot": "Panda",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 111,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 7.82,
+      "peak_contact_force_n": 10.05,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0000_Panda.npz",
+      "video_file": "videos/ep_0000_Panda_pass.mp4"
+    },
+    {
+      "episode_id": 1,
+      "robot": "Panda",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 101,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.0,
+      "peak_contact_force_n": 10.87,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0001_Panda.npz",
+      "video_file": "videos/ep_0001_Panda_pass.mp4"
+    },
+    {
+      "episode_id": 2,
+      "robot": "Panda",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 102,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 7.58,
+      "peak_contact_force_n": 9.93,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0002_Panda.npz",
+      "video_file": "videos/ep_0002_Panda_pass.mp4"
+    },
+    {
+      "episode_id": 3,
+      "robot": "Panda",
+      "task": "Lift",
+      "status": "REJECT",
+      "reject_reason": "grasp_slip",
+      "stress_test_case": true,
+      "n_steps": 92,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 7.5,
+      "peak_contact_force_n": 0.9,
+      "final_reward": 0.004,
+      "npz_file": "",
+      "video_file": "videos/ep_0003_Panda_reject.mp4"
+    },
+    {
+      "episode_id": 4,
+      "robot": "Panda",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 105,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.04,
+      "peak_contact_force_n": 11.12,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0004_Panda.npz",
+      "video_file": ""
+    },
+    {
+      "episode_id": 5,
+      "robot": "UR5e",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 106,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.07,
+      "peak_contact_force_n": 34.12,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0005_UR5e.npz",
+      "video_file": "videos/ep_0005_UR5e_pass.mp4"
+    },
+    {
+      "episode_id": 6,
+      "robot": "UR5e",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 113,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.2,
+      "peak_contact_force_n": 28.82,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0006_UR5e.npz",
+      "video_file": "videos/ep_0006_UR5e_pass.mp4"
+    },
+    {
+      "episode_id": 7,
+      "robot": "UR5e",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 109,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.08,
+      "peak_contact_force_n": 11.61,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0007_UR5e.npz",
+      "video_file": "videos/ep_0007_UR5e_pass.mp4"
+    },
+    {
+      "episode_id": 8,
+      "robot": "UR5e",
+      "task": "Lift",
+      "status": "PASS",
+      "reject_reason": null,
+      "stress_test_case": false,
+      "n_steps": 107,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 8.12,
+      "peak_contact_force_n": 23.55,
+      "final_reward": 1.0,
+      "npz_file": "episodes/ep_0008_UR5e.npz",
+      "video_file": ""
+    },
+    {
+      "episode_id": 9,
+      "robot": "UR5e",
+      "task": "Lift",
+      "status": "REJECT",
+      "reject_reason": "grasp_slip",
+      "stress_test_case": true,
+      "n_steps": 107,
+      "stage_reached": 4,
+      "total_stages": 4,
+      "mean_tracking_error_mm": 7.48,
+      "peak_contact_force_n": 0.88,
+      "final_reward": 0.004,
+      "npz_file": "",
+      "video_file": "videos/ep_0009_UR5e_reject.mp4"
+    }
+  ]
+}

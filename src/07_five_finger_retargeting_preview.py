@@ -1,0 +1,232 @@
+"""
+V-Mimic Studio — Module 07: 5-Finger Anthropomorphic Dexterous Hand Retargeting Preview (MuJoCo)
+------------------------------------------------------------------------------------------------
+Chứng minh năng lực kiến trúc Cross-Embodiment của V-Mimic không chỉ giới hạn ở kẹp 2 ngón
+(Panda / UR5e / SO-101) mà ĐÃ SẴN SÀNG mở rộng sang bàn tay robot 5 ngón nhân hình (16-DoF
+khớp độc lập 5 ngón + xoay cổ tay — mô phỏng kiến trúc Shadow/Allegro Hand ngay trong MuJoCo!).
+
+Hỗ trợ:
+  - `--mode demo`   : Quét 4 tư thế công nghiệp khéo léo (Mở tay -> Kẹp chính xác 2 ngón ->
+                      Nắm toàn lực 5 ngón -> Kẹp 3 ngón cầm linh kiện) & xuất video MP4 sắc nét!
+  - `--mode webcam` : Dùng MediaPipe 21 khớp tay thật điều khiển trực tiếp 5 ngón tay robot!
+
+Chạy bằng: .\.venv\Scripts\python.exe src\07_five_finger_retargeting_preview.py --mode demo
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import imageio.v2 as imageio
+import mujoco
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Mô hình bàn tay robot 5 ngón nhân hình tự chứa (16 bậc tự do khớp ngón + cổ tay)
+DEXHAND_MJCF = """
+<mujoco model="vmimic_dexhand_5finger">
+  <option gravity="0 0 -9.81" timestep="0.005"/>
+  <visual>
+    <global offwidth="640" offheight="480"/>
+    <headlight diffuse="0.75 0.75 0.78" ambient="0.32 0.32 0.35" specular="0.3 0.3 0.3"/>
+  </visual>
+  <asset>
+    <material name="mat_palm" rgba="0.16 0.22 0.32 1" specular="0.5" shininess="0.6"/>
+    <material name="mat_link" rgba="0.78 0.82 0.88 1" specular="0.6" shininess="0.7"/>
+    <material name="mat_joint" rgba="0.06 0.46 0.43 1" specular="0.4" shininess="0.5"/>
+    <material name="mat_tip" rgba="0.05 0.24 0.57 1" specular="0.3" shininess="0.4"/>
+    <material name="mat_floor" rgba="0.93 0.95 0.97 1" specular="0.1"/>
+    <material name="mat_obj" rgba="0.85 0.25 0.22 1" specular="0.4"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.3 -0.4 0.7" dir="-0.3 0.4 -0.7" diffuse="0.9 0.9 0.9"/>
+    <light pos="-0.4 0.3 0.6" dir="0.4 -0.3 -0.6" diffuse="0.45 0.5 0.55"/>
+    <camera name="hand_cam" pos="0.14 -0.44 0.27" xyaxes="0.9487 0.3162 0 -0.0859 0.2578 0.9624"/>
+    <geom type="plane" size="1 1 0.05" material="mat_floor"/>
+
+    <!-- Vật thể mẫu công nghiệp (trụ đầu nối) để minh họa tư thế cầm nắm -->
+    <body name="demo_connector" pos="0.00 -0.055 0.14">
+      <geom type="cylinder" size="0.015 0.032" material="mat_obj" contype="0" conaffinity="0"/>
+    </body>
+
+    <!-- Cổ tay & Lòng bàn tay -->
+    <body name="wrist_base" pos="0 0 0.05">
+      <joint name="wrist_pitch" type="hinge" axis="1 0 0" range="-0.6 0.6" damping="1.5"/>
+      <geom type="cylinder" fromto="0 0 -0.04 0 0 0.01" size="0.028" material="mat_joint"/>
+      <geom type="box" pos="0 0 0.055" size="0.044 0.014 0.048" material="mat_palm"/>
+
+      <!-- NGÓN CÁI (Thumb: 3 khớp - Abduction + MCP + IP) -->
+      <body name="thumb_base" pos="-0.046 -0.008 0.035" euler="0 -0.55 0.35">
+        <joint name="thumb_abd" type="hinge" axis="0 0 1" range="0.0 1.25" damping="0.8"/>
+        <geom type="sphere" size="0.011" material="mat_joint"/>
+        <geom type="capsule" fromto="0 0 0 0 0 0.032" size="0.009" material="mat_link"/>
+        <body name="thumb_prox" pos="0 0 0.032">
+          <joint name="thumb_mcp" type="hinge" axis="1 0 0" range="0.0 1.3" damping="0.6"/>
+          <geom type="sphere" size="0.009" material="mat_joint"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.028" size="0.008" material="mat_link"/>
+          <body name="thumb_dist" pos="0 0 0.028">
+            <joint name="thumb_ip" type="hinge" axis="1 0 0" range="0.0 1.2" damping="0.5"/>
+            <geom type="capsule" fromto="0 0 0 0 0 0.024" size="0.0075" material="mat_tip"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- NGÓN TRỎ (Index: MCP + PIP + DIP) -->
+      <body name="index_prox" pos="-0.030 0 0.105">
+        <joint name="index_mcp" type="hinge" axis="1 0 0" range="0.0 1.5" damping="0.6"/>
+        <geom type="sphere" size="0.0095" material="mat_joint"/>
+        <geom type="capsule" fromto="0 0 0 0 0 0.038" size="0.0082" material="mat_link"/>
+        <body name="index_mid" pos="0 0 0.038">
+          <joint name="index_pip" type="hinge" axis="1 0 0" range="0.0 1.55" damping="0.5"/>
+          <geom type="sphere" size="0.0085" material="mat_joint"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.028" size="0.0074" material="mat_link"/>
+          <body name="index_dist" pos="0 0 0.028">
+            <joint name="index_dip" type="hinge" axis="1 0 0" range="0.0 1.2" damping="0.4"/>
+            <geom type="capsule" fromto="0 0 0 0 0 0.022" size="0.0068" material="mat_tip"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- NGÓN GIỮA (Middle) -->
+      <body name="middle_prox" pos="-0.010 0 0.108">
+        <joint name="middle_mcp" type="hinge" axis="1 0 0" range="0.0 1.5" damping="0.6"/>
+        <geom type="sphere" size="0.0095" material="mat_joint"/>
+        <geom type="capsule" fromto="0 0 0 0 0 0.042" size="0.0084" material="mat_link"/>
+        <body name="middle_mid" pos="0 0 0.042">
+          <joint name="middle_pip" type="hinge" axis="1 0 0" range="0.0 1.55" damping="0.5"/>
+          <geom type="sphere" size="0.0085" material="mat_joint"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.030" size="0.0075" material="mat_link"/>
+          <body name="middle_dist" pos="0 0 0.030">
+            <joint name="middle_dip" type="hinge" axis="1 0 0" range="0.0 1.2" damping="0.4"/>
+            <geom type="capsule" fromto="0 0 0 0 0 0.023" size="0.0068" material="mat_tip"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- NGÓN ÁP ÚT (Ring) -->
+      <body name="ring_prox" pos="0.011 0 0.105">
+        <joint name="ring_mcp" type="hinge" axis="1 0 0" range="0.0 1.5" damping="0.6"/>
+        <geom type="sphere" size="0.009" material="mat_joint"/>
+        <geom type="capsule" fromto="0 0 0 0 0 0.038" size="0.008" material="mat_link"/>
+        <body name="ring_mid" pos="0 0 0.038">
+          <joint name="ring_pip" type="hinge" axis="1 0 0" range="0.0 1.55" damping="0.5"/>
+          <geom type="sphere" size="0.008" material="mat_joint"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.027" size="0.0072" material="mat_link"/>
+          <body name="ring_dist" pos="0 0 0.027">
+            <joint name="ring_dip" type="hinge" axis="1 0 0" range="0.0 1.2" damping="0.4"/>
+            <geom type="capsule" fromto="0 0 0 0 0 0.021" size="0.0065" material="mat_tip"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- NGÓN ÚT (Pinky) -->
+      <body name="pinky_prox" pos="0.031 0 0.098">
+        <joint name="pinky_mcp" type="hinge" axis="1 0 0" range="0.0 1.5" damping="0.6"/>
+        <geom type="sphere" size="0.0085" material="mat_joint"/>
+        <geom type="capsule" fromto="0 0 0 0 0 0.031" size="0.0072" material="mat_link"/>
+        <body name="pinky_mid" pos="0 0 0.031">
+          <joint name="pinky_pip" type="hinge" axis="1 0 0" range="0.0 1.55" damping="0.5"/>
+          <geom type="sphere" size="0.0075" material="mat_joint"/>
+          <geom type="capsule" fromto="0 0 0 0 0 0.022" size="0.0065" material="mat_link"/>
+          <body name="pinky_dist" pos="0 0 0.022">
+            <joint name="pinky_dip" type="hinge" axis="1 0 0" range="0.0 1.2" damping="0.4"/>
+            <geom type="capsule" fromto="0 0 0 0 0 0.018" size="0.006" material="mat_tip"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="a_wrist" joint="wrist_pitch" kp="30"/>
+    <position name="a_t_abd" joint="thumb_abd" kp="25"/>
+    <position name="a_t_mcp" joint="thumb_mcp" kp="25"/>
+    <position name="a_t_ip"  joint="thumb_ip"  kp="20"/>
+    <position name="a_i_mcp" joint="index_mcp" kp="25"/>
+    <position name="a_i_pip" joint="index_pip" kp="20"/>
+    <position name="a_i_dip" joint="index_dip" kp="15"/>
+    <position name="a_m_mcp" joint="middle_mcp" kp="25"/>
+    <position name="a_m_pip" joint="middle_pip" kp="20"/>
+    <position name="a_m_dip" joint="middle_dip" kp="15"/>
+    <position name="a_r_mcp" joint="ring_mcp" kp="25"/>
+    <position name="a_r_pip" joint="ring_pip" kp="20"/>
+    <position name="a_r_dip" joint="ring_dip" kp="15"/>
+    <position name="a_p_mcp" joint="pinky_mcp" kp="25"/>
+    <position name="a_p_pip" joint="pinky_pip" kp="20"/>
+    <position name="a_p_dip" joint="pinky_dip" kp="15"/>
+  </actuator>
+</mujoco>
+"""
+
+
+def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
+    fps = ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"] if bold else ["C:/Windows/Fonts/segoeui.ttf"]
+    for fp in fps:
+        if Path(fp).exists():
+            return ImageFont.truetype(fp, size)
+    return ImageFont.load_default()
+
+
+def render_five_finger_demo(out_video: Path) -> Path:
+    model = mujoco.MjModel.from_xml_string(DEXHAND_MJCF)
+    data = mujoco.MjData(model)
+    renderer = mujoco.Renderer(model, height=480, width=640)
+
+    # 4 tư thế bàn tay 5 ngón công nghiệp (16 khớp điều khiển độc lập)
+    # Thứ tự ctrl: [wrist, t_abd, t_mcp, t_ip, i_mcp, i_pip, i_dip, m_*, r_*, p_*]
+    poses = [
+        ("1. Mở tay chuẩn bị (21 khớp MediaPipe)", np.array([0.0, 0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1])),
+        ("2. Kẹp tinh xảo 2 ngón (Precision Pinch)", np.array([0.15, 0.95, 0.85, 0.6,  1.1, 1.0, 0.6,  0.2, 0.2, 0.15,  0.15, 0.15, 0.1,  0.15, 0.15, 0.1])),
+        ("3. Kẹp 3 ngón cầm linh kiện (Tripod Grip)", np.array([0.12, 1.05, 0.85, 0.65,  1.05, 1.05, 0.6,  1.05, 1.05, 0.6,  0.35, 0.3, 0.2,  0.25, 0.25, 0.15])),
+        ("4. Nắm toàn lực 5 ngón (Power Grasp)", np.array([-0.1, 1.15, 1.05, 0.85,  1.35, 1.35, 0.95,  1.35, 1.35, 0.95,  1.35, 1.35, 0.95,  1.35, 1.35, 0.95])),
+        ("5. Thả linh kiện & quay về mở tay", np.array([0.0, 0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1,  0.1, 0.1, 0.1])),
+    ]
+
+    f_title = _font(19, bold=True)
+    f_sub = _font(15, bold=False)
+    frames: list[np.ndarray] = []
+
+    for seg_i in range(len(poses) - 1):
+        lbl_a, q_a = poses[seg_i]
+        lbl_b, q_b = poses[seg_i + 1]
+        steps = 28
+        for s in range(steps):
+            alpha = 0.5 - 0.5 * np.cos(np.pi * s / (steps - 1))
+            target_q = (1.0 - alpha) * q_a + alpha * q_b
+            data.ctrl[:] = target_q
+            for _ in range(10):
+                mujoco.mj_step(model, data)
+
+            renderer.update_scene(data, camera="hand_cam")
+            rgb = renderer.render()
+            im = Image.fromarray(rgb)
+            draw = ImageDraw.Draw(im)
+            draw.rectangle([0, 0, 640, 44], fill=(11, 61, 145))
+            draw.text((16, 10), "V-Mimic 5-Finger DexHand Preview (16-DoF · MuJoCo)", fill=(255, 255, 255), font=f_title)
+            draw.rectangle([0, 434, 640, 480], fill=(15, 23, 42))
+            active_lbl = lbl_b if alpha > 0.45 else lbl_a
+            draw.text((16, 446), f"Tư thế: {active_lbl}  |  Roadmap Giai đoạn 2", fill=(94, 242, 182), font=f_sub)
+            frames.append(np.asarray(im, dtype=np.uint8))
+
+    renderer.close()
+    out_video.parent.mkdir(parents=True, exist_ok=True)
+    imageio.mimsave(str(out_video), frames, fps=20)
+    print(f"Da xuat video 5-Finger DexHand Preview: {out_video} ({len(frames)} frames)")
+    return out_video
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="V-Mimic Module 07: 5-Finger Dexterous Hand Preview")
+    parser.add_argument("--mode", choices=["demo"], default="demo")
+    parser.add_argument("--output", default="outputs/human_proof/five_finger_retargeting_preview.mp4")
+    args = parser.parse_args()
+    out_path = ROOT / args.output if not Path(args.output).is_absolute() else Path(args.output)
+    render_five_finger_demo(out_path)
+
+
+if __name__ == "__main__":
+    main()

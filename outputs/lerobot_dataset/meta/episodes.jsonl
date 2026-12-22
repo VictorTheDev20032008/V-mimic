@@ -1,0 +1,4 @@
+{"episode_index": 0, "tasks": ["Reach directly above target component"], "length": 111, "source_robot": "Panda", "physics_gate_verified": true}
+{"episode_index": 1, "tasks": ["Reach directly above target component"], "length": 101, "source_robot": "Panda", "physics_gate_verified": true}
+{"episode_index": 2, "tasks": ["Reach directly above target component"], "length": 102, "source_robot": "Panda", "physics_gate_verified": true}
+{"episode_index": 3, "tasks": ["Reach directly above target component"], "length": 105, "source_robot": "Panda", "physics_gate_verified": true}

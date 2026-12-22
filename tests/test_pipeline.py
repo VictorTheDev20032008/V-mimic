@@ -1,0 +1,92 @@
+r"""
+Bộ kiểm thử tự động cho toàn bộ pipeline V-Mimic Studio (Windows + Python 3.10).
+Chạy bằng: .\.venv\Scripts\python.exe -m pytest tests\ -v
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+
+
+def _load(filename: str, mod_name: str):
+    spec = importlib.util.spec_from_file_location(mod_name, SRC / filename)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_vnpt_adapter_schemas_and_privacy_blur(tmp_path: Path) -> None:
+    mod = _load("01_privacy_and_vnpt_adapter.py", "test_vnpt_mod")
+    adapter = mod.VNPTAIAdapter()
+
+    transcript = adapter.transcribe_think_aloud("PickPlaceCan")
+    assert transcript.language == "vi-VN"
+    assert len(transcript.segments) >= 3
+
+    seg = adapter.segment_subtasks_v_swift("PickPlaceCan", transcript)
+    assert len(seg.subtasks) == 4
+    assert all(1.0 <= s.compliance_force_limit_n <= 60.0 for s in seg.subtasks)
+
+    diag = adapter.diagnose_simulation_failure_v_swift(3, {"reject_reason": "grasp_slip"})
+    assert diag.failure_category == "grasp_slip"
+    assert len(diag.recommended_fix_vi) > 10
+
+    qa = adapter.generate_qa_report_v_flash("v_mimic_test", 10, 8, 2)
+    assert qa.physical_validity_rate_pct == 80.0
+    assert qa.estimated_teleop_cost_saved_usd > 0
+
+    # Test real OpenCV Privacy Auto-Blur pipeline on a synthetic MP4 video
+    raw_vid = tmp_path / "raw.mp4"
+    masked_vid = tmp_path / "masked.mp4"
+    writer = cv2.VideoWriter(str(raw_vid), cv2.VideoWriter_fourcc(*"mp4v"), 10.0, (320, 240))
+    for _ in range(5):
+        writer.write(np.zeros((240, 320, 3), dtype=np.uint8))
+    writer.release()
+
+    report = mod.anonymize_video_decree13(raw_vid, masked_vid)
+    assert report.compliant_decree_13 is True
+    assert report.frames_processed == 5
+    assert masked_vid.exists() and masked_vid.stat().st_size > 0
+
+
+def test_multi_robot_synthetic_pipeline_and_lerobot_export(tmp_path: Path) -> None:
+    mult_mod = _load("03_synthetic_multiplier.py", "test_mult_mod")
+    exp_mod = _load("04_export_lerobot.py", "test_exp_mod")
+
+    run_dir = tmp_path / "syn_run"
+    manifest = mult_mod.run_synthetic_multiplication(
+        task="Lift",
+        robots=["Panda", "UR5e"],
+        n_episodes_per_robot=2,
+        output_dir=run_dir,
+        inject_stress_test_ratio=0.0,
+        seed=7,
+    )
+
+    assert len(manifest["episodes"]) == 4
+    passed = [ep for ep in manifest["episodes"] if ep["status"] == "PASS"]
+    assert len(passed) >= 2, f"Expected >=2 passed episodes across Panda & UR5e, got {manifest['episodes']}"
+
+    lerobot_dir = tmp_path / "lerobot_out"
+    summary = exp_mod.export_to_lerobot_v21(run_dir, lerobot_dir, robot_filter="Panda", make_zip=True)
+    assert summary["total_episodes"] >= 1
+    assert (lerobot_dir / "meta" / "info.json").exists()
+    assert (lerobot_dir / "meta" / "tasks.jsonl").exists()
+    assert (lerobot_dir / "meta" / "episodes.jsonl").exists()
+    assert (lerobot_dir / "meta" / "episodes_stats.jsonl").exists()
+    assert Path(summary["zip_path"]).exists()
+
+    info = json.loads((lerobot_dir / "meta" / "info.json").read_text(encoding="utf-8"))
+    assert info["codebase_version"] == "v2.1"
+    assert info["sovereign_metadata"]["decree_13_compliant"] is True

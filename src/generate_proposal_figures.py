@@ -241,11 +241,7 @@ def make_fig1_architecture(out_path: Path, bw: bool) -> None:
     )
 
     plt.tight_layout(pad=0.25)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, facecolor="#FFFFFF")
-    plt.close(fig)
-    if bw:
-        _force_grayscale_png(out_path)
+    _safe_savefig(fig, out_path, bw=bw)
 
 
 # ============================================================================
@@ -323,11 +319,7 @@ def make_fig2_painpoint_roi(out_path: Path, bw: bool) -> None:
     ax2.spines["right"].set_visible(False)
 
     plt.tight_layout(pad=1.0)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, facecolor="#FFFFFF")
-    plt.close(fig)
-    if bw:
-        _force_grayscale_png(out_path)
+    _safe_savefig(fig, out_path, bw=bw)
 
 
 # ============================================================================
@@ -387,11 +379,7 @@ def make_fig3_market(out_path: Path, bw: bool) -> None:
     ax2.spines["right"].set_visible(False)
 
     plt.tight_layout(pad=1.0)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, facecolor="#FFFFFF")
-    plt.close(fig)
-    if bw:
-        _force_grayscale_png(out_path)
+    _safe_savefig(fig, out_path, bw=bw)
 
 
 # ============================================================================
@@ -482,11 +470,7 @@ def make_fig4_ablation(out_path: Path, bw: bool, bench: dict) -> None:
     ax2.spines["right"].set_visible(False)
 
     plt.tight_layout(pad=1.0)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, facecolor="#FFFFFF")
-    plt.close(fig)
-    if bw:
-        _force_grayscale_png(out_path)
+    _safe_savefig(fig, out_path, bw=bw)
 
 
 # ============================================================================
@@ -530,9 +514,6 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
     fig, axes = plt.subplots(2, 3, figsize=(12.0, 7.6), dpi=300)
     for idx_p, (ax, (vp, ratio, title)) in enumerate(zip(axes.flat, panels)):
         img = _grab_frame(vp, ratio)
-        # Bỏ dải HUD trên/dưới của video DexArm để không lặp tiêu đề với khung Matplotlib
-        if idx_p < 4 and img.shape[0] >= 360:
-            img = img[38:-28, :]
         # Cắt đồng đều về tỷ lệ 4:3 để 6 ô cân đối tuyệt đối
         h, w = img.shape[:2]
         target_ar = 4.0 / 3.0
@@ -565,6 +546,45 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
     _safe_savefig(fig, out_path, bw=bw)
 
 
+def export_clean_slide_assets(bench: dict) -> None:
+    """Xuất riêng 4 ảnh tĩnh 960x720 sạch từ video DexArm-22 Studio + biểu đồ IFR gọn cho Slide Keynote."""
+    art_dir = ROOT / "proposal_round1" / "artworks"
+    art_dir.mkdir(parents=True, exist_ok=True)
+    dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
+    for sk, ratio in (
+        ("colorsort", 0.96),
+        ("kittingpack", 0.96),
+        ("precisionstack", 0.96),
+        ("pushalign", 0.96),
+    ):
+        vp = dex_vids / f"dexarm_{sk}_demo.mp4"
+        if vp.exists():
+            rgb = _grab_frame(vp, ratio)
+            cv2.imwrite(str(art_dir / f"dexarm_{sk}.png"), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+
+    # Biểu đồ IFR tối giản hiện đại (riêng cho Slide 2)
+    fig, ax = plt.subplots(figsize=(6.4, 4.3), dpi=300)
+    countries = ["Việt Nam", "Thái Lan", "Malaysia", "TB Toàn cầu", "Trung Quốc", "Singapore", "Hàn Quốc"]
+    densities = [40, 84, 101, 152, 193, 873, 1066]
+    cols = ["#D97706", "#CBD5E1", "#CBD5E1", "#64748B", "#94A3B8", "#0F766E", "#0B3D91"]
+    bars = ax.barh(countries, densities, height=0.58, color=cols, edgecolor="none")
+    for b, val in zip(bars, densities):
+        lbl = "23-58 (TB ~40)" if val == 40 else f"{val:,}"
+        c_txt = "#B45309" if val == 40 else "#0F172A"
+        ax.text(val + 20, b.get_y() + b.get_height() / 2, lbl, va="center", ha="left", fontsize=9.5, fontweight="bold", color=c_txt)
+    ax.set_xlim(0, 1290)
+    ax.set_xlabel("Robot công nghiệp / 10.000 công nhân (IFR 2025/2026)", fontsize=9.5, fontweight="bold", color="#334155")
+    ax.grid(axis="x", linestyle="--", color="#E2E8F0")
+    ax.set_axisbelow(True)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.spines["left"].set_color("#CBD5E1")
+    ax.spines["bottom"].set_color("#CBD5E1")
+    ax.tick_params(axis="both", labelsize=9.5, colors="#0F172A")
+    plt.tight_layout(pad=0.6)
+    _safe_savefig(fig, COLOR_DIR / "fig2_ifr_clean.png", bw=False)
+
+
 def main() -> None:
     bench_path = ROOT / "outputs" / "benchmark_v1" / "ablation_results.json"
     if not bench_path.exists():
@@ -579,6 +599,8 @@ def main() -> None:
         make_fig4_ablation(folder / "fig4_ablation_and_metrics.png", bw=bw, bench=bench)
         make_fig5_multitask_proof(folder / "fig5_multitask_mujoco_proof.png", bw=bw, bench=bench)
         print(f"Da sinh xong 5 hinh 300 DPI ({tag}) tai: {folder}")
+    export_clean_slide_assets(bench)
+    print("Da xuat xong 4 anh DexArm studio + bieu do IFR cho Slide Keynote!")
 
 
 if __name__ == "__main__":

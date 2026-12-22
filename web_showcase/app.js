@@ -175,6 +175,8 @@
   // Multi-task + DexArm-22 + OOD T0-T3 table
   const pp = D.benchmark.pickplace_can;
   const dex = D.benchmark.dexarm_22dof_multiskill;
+  const dexOod = D.benchmark.dexarm_22dof_ood_gauntlet;
+  const dexLr = D.benchmark.dexarm_22dof_lerobot;
   const ood = D.benchmark.ood_robustness_t0_t3;
   let dexRows = "";
   if (dex && dex.skills) {
@@ -190,6 +192,12 @@
         dexRows += `<tr><td><strong>DexArm-22 (5 Ngón) · ${k}</strong></td><td><strong>${s.pass_rate_pct}%</strong> (${s.passed}/${s.trials})</td><td>${s.mean_ik_error_mm} mm · ${s.mean_peak_force_n} N</td><td>${mapDesc[k]}</td></tr>`;
       }
     });
+  }
+  if (dexOod) {
+    dexRows += `<tr><td><strong>DexArm-22 · OOD Gauntlet (T1–T3)</strong></td><td><strong>${dexOod.overall_pass_rate_pct}%</strong> (${dexOod.total_passed}/${dexOod.total_trials})</td><td>Ma sát -25% · Khối lượng +25% · Nhiễu 3mm</td><td>Kiểm thử bền vững vật lý 3 tầng nhiễu trên 4 kỹ năng</td></tr>`;
+  }
+  if (dexLr) {
+    dexRows += `<tr><td><strong>DexArm-22 · LeRobotDataset v2.1</strong></td><td><strong>${dexLr.total_episodes} tập</strong> (${dexLr.total_frames} khung)</td><td>action_dim=${dexLr.action_dim} · state_dim=${dexLr.state_dim}</td><td>Parquet + MP4 22-DOF gốc sẵn sàng train ACT / SmolVLA</td></tr>`;
   }
   let oodHtml = "";
   if (ood) {

@@ -5,6 +5,13 @@
 
 ---
 
+## Phiên bản v4.0 (23/12/2026) — Đại Tu Thẩm Mỹ Chuẩn BGK, Video Kể Chuyện 1080p & Nâng Cấp Sản Phẩm Robotics
+* **Thiết kế lại toàn bộ 12 Slide chuẩn Keynote/Executive (`src/export_pitch_pptx.py`):** Cắt giảm >55% chữ thừa, loại bỏ 100% nhãn chấm điểm `"Tiêu chí X (10đ)"`, khắc phục triệt để lỗi đè chữ/tràn khung KPI, tạo mới 4 hình minh họa độc quyền (`proposal_round1/artworks/`), đan xen Dark Cinema Hero & Clean Swiss Light và kiểm duyệt trực quan từng slide qua Microsoft PowerPoint COM.
+* **Dựng lại Video PoC Full HD `1920×1080` · 30 FPS kể chuyện 7 hồi (`src/render_poc_video.py`):** Khớp hình-tiếng 100% theo từng hồi, chuyển cảnh Crossfade mượt 0,35s, Ken Burns nhẹ, biểu đồ cột chạy động nền tối (0 chớp trắng) và nhạc nền ambient công nghệ ấm (`-22 dB`, sạch bản quyền).
+* **Nâng cấp 3D Studio & Khép kín kiểm định Robotics (`src/09_dexterous_arm_skills.py`):** Nâng đồ họa `DexArm-22` lên bàn thao tác công nghiệp có khung thép, skybox gradient, sàn phản chiếu & đèn 3 điểm (`960×720` sạch HUD), thêm quay **360° Studio Turntable**, chạy **DexArm-22 OOD Gauntlet T1–T3 đạt 12/12 PASS (100%)** (ma sát -25%, khối lượng +25%, nhiễu 3mm) và xuất trực tiếp **`LeRobotDataset v2.1` cho 22-DOF** (`outputs/lerobot_dexarm22.zip`, 1.134 frames).
+* **Nâng cấp Studio 30 FPS (`src/studio_server.py` + `src/studio_ui/`):** Thêm nút **1-Click `Chạy Demo Top-Down (0 Cam)`** (`mode="demo_sim"`) giúp BGK xem trực tiếp bàn tay 21 khớp điều khiển `DexArm-22` ngay cả khi chưa cắm camera + nút xuất `LeRobot 22-DOF .ZIP`.
+* **Tinh gọn sắc bén Proposal & Thư mời GVHD (giữ 100% chuẩn trắng đen):** Rút Proposal từ 6.018 từ xuống **~3.400 từ** (bỏ nhãn điểm ở đề mục, xóa lặp ý); rút Thư mời GVHD từ 732 từ xuống **~330 từ** gọn 1 trang A4 đọc trong 30 giây; nâng Website Showcase lên **10 video** (thêm 360° Turntable).
+
 ## Phiên bản v3.0 (23/12/2026) — Cánh Tay 5 Ngón 22-DOF (`DexArm-22`), 4 Kỹ Năng Công Nghiệp & Camera Top-Down Overhead
 * **Xây dựng hoàn chỉnh Cánh tay công nghiệp 6-DOF + Bàn tay 5 Ngón 16-DOF (`V-Mimic DexArm-22`, tổng 22-DOF) trong `src/09_dexterous_arm_skills.py`:**
   * Động học ngược Damped Least Squares (`mj_jacSite`, sai số **0,40–0,53 mm**), bù trọng lực `gravcomp="1"`, đệm đầu ngón tay mềm (`condim="4"`, `solref="0.025 1"`), vật lý tiếp xúc thật 100% (không khóa ảo) và chạy thời gian thực **48,1 FPS** trên CPU!

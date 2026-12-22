@@ -278,29 +278,23 @@ def build_advisor_invitation(out_path: Path) -> None:
     _add_para(
         doc,
         "",
-        "Chúng em là nhóm sinh viên năm nhất [Tên Khoa/Trường], gồm [số lượng, ví dụ: 4] thành viên thuộc đội thi "
-        "[Tên đội]. Hiện tại, nhóm chúng em đang đăng ký tham gia cuộc thi VNPT AI Hackathon 2026 tại bảng đấu "
-        "Track 1 - The Dreamer (Đề bài 05: Physical AI) với mong muốn xây dựng một giải pháp AI thực tiễn có chiều sâu "
-        "kỹ thuật và tính ứng dụng cao tại Việt Nam.",
+        "Chúng em là nhóm sinh viên năm nhất [Tên Khoa/Trường], gồm [4] thành viên thuộc đội thi [Tên đội], "
+        "hiện đang tham dự VNPT AI Hackathon 2026 tại bảng Track 1 - The Dreamer (Đề bài 05: Physical AI).",
         indent_cm=0.8,
         font_size_pt=11.5,
     )
 
     _add_bw_box(
         doc,
-        "TÓM TẮT ĐỀ TÀI: V-MIMIC STUDIO - NHÀ MÁY DỮ LIỆU PHYSICAL AI CÓ CHỦ QUYỀN",
+        "TÓM TẮT ĐỀ TÀI: V-MIMIC STUDIO (NHÀ MÁY DỮ LIỆU PHYSICAL AI CÓ CHỦ QUYỀN)",
         [
             (
-                "Bài toán: ",
-                "Việc tự động hóa các thao tác sản xuất và đóng gói khéo léo lặp lại bằng Robot AI đang bị nghẽn tại khâu thu thập dữ liệu (phương pháp teleoperation tiêu tốn 120 đến 340 USD mỗi giờ, cần phần cứng robot đắt đỏ và không thể gửi video dây chuyền ra máy chủ nước ngoài theo Nghị định 13/2023/NĐ-CP).",
+                "Ý tưởng: ",
+                "Dùng một camera đặt thẳng đứng trên mặt bàn (điện thoại/Webcam, 0 USD phần cứng) kết hợp lời hướng dẫn tiếng Việt của công nhân để tự động tạo dữ liệu huấn luyện Robot AI đã kiểm định vật lý trên MuJoCo và hệ sinh thái VNPT AI (SmartVision NĐ 13, SmartVoice, V Swift, V Flash), xuất chuẩn Hugging Face LeRobotDataset v2.1.",
             ),
             (
-                "Giải pháp: ",
-                "V-Mimic Studio chuyển đổi trực tiếp video thao tác bàn tay quay từ camera đặt thẳng đứng trên mặt bàn (iPhone/Webcam) kèm lời thuyết minh tiếng Việt của công nhân lành nghề (0 USD phần cứng thu thập) thành hàng trăm quỹ đạo huấn luyện Robot AI đã kiểm định vật lý trên mô phỏng MuJoCo cho cả Cánh tay 5 ngón 22-DOF (DexArm-22) lẫn Cobot 2 ngón (Panda, UR5e), tích hợp hệ sinh thái VNPT AI (SmartVision, SmartVoice, V Swift, V Flash) và xuất chuẩn Hugging Face LeRobotDataset v2.1.",
-            ),
-            (
-                "Tiến độ hiện tại: ",
-                "Nhóm đã hoàn thiện toàn bộ gói nộp Vòng 1 (Phiên bản v3.0: Proposal Word, 14 Slide thuyết trình, Website Showcase 9 video, Real-Time Web Studio 30 FPS FastAPI và Video PoC có thuyết minh) cùng kết quả kiểm chứng thật trên MuJoCo không cần phần cứng: Cánh tay 5 ngón 22-DOF (DexArm-22) đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp (ColorSort, KittingPack 3 hình, PrecisionStack và PushAlign đẩy 4 ngón; sai số IK 0,40-0,53 mm, lực ~20 N); PickPlaceCan đạt 5/5 PASS (100%); lô đa robot Panda/UR5e đạt 8/10 PASS; Ablation học máy vòng kín tăng tỷ lệ thành công Unseen từ 0,0% lên 91,7%; kiểm thử OOD T0-T3 đạt 82,5% (33/40 tập).",
+                "Kết quả bước đầu: ",
+                "Nhóm đã lập trình chạy thực nghiệm hoàn chỉnh (Cánh tay 5 ngón 22-DOF đạt 20/20 PASS trên 4 kỹ năng công nghiệp và 12/12 bài thử nhiễu OOD; Ablation học máy vòng kín tăng tỷ lệ thành công trên bố cục mới từ 0% lên 91,7%) cùng bản thảo Proposal, 12 Slide thuyết trình và Video PoC.",
             ),
         ],
         font_size_pt=10.5,
@@ -309,28 +303,25 @@ def build_advisor_invitation(out_path: Path) -> None:
     _add_para(
         doc,
         "",
-        "Vì cả nhóm đều là sinh viên năm nhất, đã chủ động triển khai phần lập trình và mô phỏng cơ bản nhưng vẫn rất cần "
-        "sự định hướng học thuật và kinh nghiệm chuyên môn để hoàn thiện đề tài chặt chẽ nhất trước Hội đồng Giám khảo, "
-        "chúng em kính mời Thầy/Cô đồng hành cùng đội với vai trò Giảng viên Hướng dẫn. Cụ thể, nhóm mong nhận được "
-        "sự góp ý ngắn gọn của Thầy/Cô ở ba mốc chính:",
+        "Với mong muốn nhận được định hướng học thuật chặt chẽ từ Thầy/Cô cho đội sinh viên năm nhất, chúng em trân trọng kính mời "
+        "Thầy/Cô đồng hành cùng nhóm trong vai trò Giảng viên Hướng dẫn, tập trung vào ba mốc góp ý ngắn gọn (mỗi buổi 20 phút, trực tuyến hoặc trực tiếp):",
         indent_cm=0.8,
         font_size_pt=11.5,
         space_after_pt=4,
     )
 
-    _add_para(doc, "1. Rà soát Proposal Vòng 1 (trước ngày 26/12/2026): ", "Góp ý về tính chặt chẽ khoa học, phạm vi bài toán và cách trình bày theo thang điểm 100 của Ban Tổ Chức.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
-    _add_para(doc, "2. Định hướng hoàn thiện MVP Vòng 2 (29/12/2026 - 02/01/2027): ", "Tư vấn phương pháp đánh giá mô phỏng, huấn luyện Policy và tính khả thi khi áp dụng tại doanh nghiệp.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
-    _add_para(doc, "3. Góp ý phản biện vòng Chung kết (04/01 - 07/01/2027): ", "Gợi ý các câu hỏi chuyên sâu mà Hội đồng Giám khảo có thể đặt ra khi nhóm thuyết trình.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=5)
+    _add_para(doc, "1. Trước 26/12/2026 (Vòng 1): ", "Góp ý hoàn thiện tính chặt chẽ khoa học của bản Đề xuất ý tưởng.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
+    _add_para(doc, "2. Giai đoạn 29/12 - 02/01/2027 (Vòng 2): ", "Định hướng đánh giá mô phỏng và huấn luyện Policy cho MVP.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
+    _add_para(doc, "3. Trước 07/01/2027 (Chung kết): ", "Gợi ý các câu hỏi phản biện chuyên sâu trước Hội đồng Giám khảo.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=6)
 
     _add_para(
         doc,
         "",
-        "Nhóm cam kết chủ động toàn bộ quá trình triển khai và chuẩn bị sẵn tài liệu tóm tắt trước mỗi buổi trao đổi "
-        "nhằm tiết kiệm tối đa thời gian của Thầy/Cô (chỉ cần 1 đến 2 buổi góp ý ngắn khoảng 20 đến 30 phút trực tuyến hoặc trực tiếp). "
-        "Nhóm xin gửi đính kèm bản đề xuất chi tiết để Thầy/Cô tiện tham khảo. Chúng em rất mong nhận được sự đồng hành của Thầy/Cô và xin kính chúc Thầy/Cô nhiều sức khỏe.",
+        "Nhóm cam kết chủ động toàn bộ quá trình triển khai và gửi trước tóm tắt ngắn gọn trước mỗi buổi trao đổi nhằm tiết kiệm tối đa thời gian của Thầy/Cô. "
+        "Chúng em xin gửi đính kèm bản đề xuất để Thầy/Cô tiện tham khảo và kính chúc Thầy/Cô nhiều sức khỏe.",
         indent_cm=0.8,
         font_size_pt=11.5,
-        space_after_pt=10,
+        space_after_pt=12,
     )
 
     # Khối liên hệ & chữ ký không viền
@@ -619,15 +610,15 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v3.0)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v4.0)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã hoàn thành 98% trọn gói v3.0 gồm Cánh tay 5 ngón 22-DOF (DexArm-22) đạt 20/20 PASS trên 4 kỹ năng công nghiệp, Camera Top-Down Overhead 30 FPS Studio (DroidCam iPhone + Drag-Drop Video), Proposal Word trắng đen nhúng 5 biểu đồ 300 DPI, 14 Slide PowerPoint, Video PoC HD có lồng tiếng Việt và Website Showcase 9 video."),
-            ("Việc còn lại duy nhất cả đội cần chốt ngày 23 - 24/12: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; quay 15 giây tay thật đặt điện thoại Top-Down trên bàn; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR và nộp sớm trước 26/12."),
+            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã đại tu thẩm mỹ & kiểm định BGK hoàn chỉnh (v4.0): 12 Slide chuẩn Keynote (0 đè chữ, 0 nhãn điểm thừa, 4 hình minh họa độc quyền), Video PoC Full HD 1080p kể chuyện 7 hồi có nhạc nền & thoại khớp từng cảnh, Proposal tinh gọn 3.500 từ, Thư GVHD 330 từ đọc trong 30 giây, DexArm-22 Studio 3D (20/20 PASS + 12/12 OOD Gauntlet + xuất LeRobot 22-DOF) và 1-Click Live Demo Studio."),
+            ("Việc còn lại duy nhất cả đội cần chốt: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR qua 1 lệnh finalize_submission.py và nộp sớm trước 26/12."),
         ],
         font_size_pt=10.5,
     )

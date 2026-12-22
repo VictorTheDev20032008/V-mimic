@@ -164,12 +164,17 @@ class RealTimeStudioEngine:
         sim_camera: str = "hero_cam",
     ) -> dict[str, Any]:
         self.stop()
-        cap, resolved = cap_mod.open_capture_source(source)
-        # Đặt buffer size = 1 để OpenCV không tích tụ độ trễ
-        try:
-            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        except Exception:
-            pass
+        is_demo = (isinstance(source, str) and source == "DEMO_TOPDOWN")
+        cap = None
+        if is_demo:
+            resolved = "DEMO_TOPDOWN (30 FPS)"
+        else:
+            cap, resolved = cap_mod.open_capture_source(source)
+            # Đặt buffer size = 1 để OpenCV không tích tụ độ trễ
+            try:
+                cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            except Exception:
+                pass
 
         self._stop_event.clear()
         self.active = True
@@ -196,16 +201,142 @@ class RealTimeStudioEngine:
                 "error": "",
             })
 
-        self._reader_thread = threading.Thread(target=self._reader_loop, args=(cap,), daemon=True)
-        self._vision_thread = threading.Thread(target=self._vision_loop, daemon=True)
-        self._reader_thread.start()
-        self._vision_thread.start()
+        if is_demo:
+            self._vision_thread = threading.Thread(target=self._demo_vision_loop, daemon=True)
+            self._vision_thread.start()
+        else:
+            self._reader_thread = threading.Thread(target=self._reader_loop, args=(cap,), daemon=True)
+            self._vision_thread = threading.Thread(target=self._vision_loop, daemon=True)
+            self._reader_thread.start()
+            self._vision_thread.start()
 
         if self.robot_mirror_enabled:
             self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True)
             self._robot_thread.start()
 
         return {"status": "started", "resolved_source": resolved}
+
+    def _demo_vision_loop(self) -> None:
+        """Luồng Demo Top-Down 30 FPS không cần camera: mô phỏng 21 khớp tay người điều khiển trực tiếp DexArm-22 / Panda."""
+        w_img, h_img = 560, 380
+        t_start = time.monotonic()
+        prev_xyz = np.array([0.05, 0.0, 0.16], dtype=np.float32)
+
+        while not self._stop_event.is_set():
+            t = time.monotonic() - t_start
+            cyc = (t % 8.0) / 8.0  # Chu kỳ 8 giây: Vươn tới -> Hạ sát bàn -> Kẹp 5 ngón -> Nâng cao -> Di chuyển -> Thả
+            if cyc < 0.20:
+                p = cyc / 0.20
+                tx, ty, tz = -0.02 + 0.02 * p, -0.14 + 0.02 * p, 0.22 - 0.17 * p
+                curl_v = 0.05
+            elif cyc < 0.34:
+                p = (cyc - 0.20) / 0.14
+                tx, ty, tz = 0.0, -0.12, 0.05
+                curl_v = 0.05 + 0.80 * p
+            elif cyc < 0.54:
+                p = (cyc - 0.34) / 0.20
+                tx, ty, tz = 0.0 + 0.16 * p, -0.12 + 0.24 * p, 0.05 + 0.17 * np.sin(np.pi * p)
+                curl_v = 0.85
+            elif cyc < 0.72:
+                p = (cyc - 0.54) / 0.18
+                tx, ty, tz = 0.16, 0.12, 0.16 - 0.10 * p
+                curl_v = 0.85 - 0.80 * max(0.0, (p - 0.45) / 0.55)
+            else:
+                p = (cyc - 0.72) / 0.28
+                tx, ty, tz = 0.16 - 0.18 * p, 0.12 - 0.26 * p, 0.06 + 0.16 * p
+                curl_v = 0.05
+
+            yaw = float(0.45 * np.sin(2.0 * np.pi * cyc))
+            h_ratio = float(np.clip((tz - 0.022) / (0.260 - 0.022), 0.0, 1.0))
+            palm_scale = float(0.115 + h_ratio * (0.255 - 0.115))
+            curls = {
+                "thumb": round(curl_v * 0.92, 4),
+                "index": round(curl_v, 4),
+                "middle": round(curl_v, 4),
+                "ring": round(curl_v * 0.95, 4),
+                "pinky": round(curl_v * 0.88, 4),
+            }
+            gripper_closed = curl_v > 0.45
+            dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls).tolist()
+            dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, wrist_pitch=0.15).tolist()
+            curr_xyz = np.array([tx, ty, tz], dtype=np.float32)
+            d_xyz = curr_xyz - prev_xyz
+            prev_xyz = curr_xyz
+            delta_cmd = [
+                float(np.clip(d_xyz[0] * 14.0, -0.85, 0.85)),
+                float(np.clip(d_xyz[1] * 14.0, -0.85, 0.85)),
+                float(np.clip(d_xyz[2] * 14.0, -0.85, 0.85)),
+                1.0 if gripper_closed else -1.0,
+            ]
+
+            # Vẽ khung nhìn Camera Top-Down trực quan (lưới bàn + bóng độ cao Z + khung xương 21 khớp tay)
+            bgr = np.full((h_img, w_img, 3), (18, 25, 40), dtype=np.uint8)
+            for gx in range(40, w_img, 48):
+                cv2.line(bgr, (gx, 36), (gx, h_img - 20), (30, 41, 62), 1)
+            for gy in range(40, h_img, 48):
+                cv2.line(bgr, (20, gy), (w_img - 20, gy), (30, 41, 62), 1)
+
+            # Tọa độ bàn tay trên ảnh Top-Down
+            nu = float(np.clip((ty + 0.24) / 0.48, 0.0, 1.0))
+            nv = float(np.clip((0.23 - tx) / 0.34, 0.0, 1.0))
+            cx = int(70 + nu * (w_img - 140))
+            cy = int(60 + nv * (h_img - 120))
+            rad = int(34 + h_ratio * 42)
+            ring_col = (16, 185, 129) if gripper_closed else (56, 189, 248)
+            cv2.circle(bgr, (cx, cy), rad + 12, (36, 56, 86), 1, cv2.LINE_AA)
+            cv2.circle(bgr, (cx, cy), rad, ring_col, 2, cv2.LINE_AA)
+
+            # Vẽ 5 tia khớp ngón tay xoay theo wrist_yaw và co giãn theo curl_v
+            wrist_pt = (int(cx - np.sin(yaw) * rad * 0.7), int(cy + np.cos(yaw) * rad * 0.7))
+            cv2.circle(bgr, wrist_pt, 5, (94, 242, 182), -1, cv2.LINE_AA)
+            finger_angles = [-0.72, -0.28, 0.0, 0.26, 0.52]
+            finger_lens = [0.78, 1.02, 1.10, 1.00, 0.84]
+            for fa, fl in zip(finger_angles, finger_lens):
+                ang = yaw + fa
+                ext = fl * rad * (1.0 - 0.46 * curl_v)
+                mcp = (int(cx + np.sin(ang) * rad * 0.45), int(cy - np.cos(ang) * rad * 0.45))
+                tip = (int(cx + np.sin(ang) * ext), int(cy - np.cos(ang) * ext))
+                cv2.line(bgr, wrist_pt, mcp, (56, 189, 248), 2, cv2.LINE_AA)
+                cv2.line(bgr, mcp, tip, (94, 242, 182), 2, cv2.LINE_AA)
+                cv2.circle(bgr, mcp, 4, (56, 189, 248), -1, cv2.LINE_AA)
+                cv2.circle(bgr, tip, 4, ring_col, -1, cv2.LINE_AA)
+
+            cv2.rectangle(bgr, (10, 10), (315, 38), (11, 18, 33), -1)
+            cv2.putText(
+                bgr,
+                f"30.0 FPS | TOP-DOWN DEMO | Z:{int(round(tz*100)):2d}cm | {'GRASP' if gripper_closed else 'OPEN'}",
+                (18, 29),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.46,
+                ring_col,
+                1,
+                cv2.LINE_AA,
+            )
+            cv2.rectangle(bgr, (w_img - 148, 10), (w_img - 10, 38), (11, 18, 33), -1)
+            cv2.putText(bgr, "ND 13 SHIELD ON", (w_img - 140, 29), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (16, 185, 129), 1, cv2.LINE_AA)
+
+            jpg = _encode_jpeg(bgr, is_rgb=False, quality=80)
+            left_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+            with self._lock:
+                self._latest_cam_jpeg = jpg
+                self._latest_left_rgb = left_rgb
+                self.telemetry.update({
+                    "fps": 30.0,
+                    "hand_detected": True,
+                    "gripper_closed": gripper_closed,
+                    "faces_masked": 1,
+                    "wrist_xyz": [round(nu, 4), round(nv, 4), round(-h_ratio * 0.1, 4)],
+                    "table_xyz": [round(float(tx), 4), round(float(ty), 4), round(float(tz), 4)],
+                    "wrist_yaw": round(yaw, 4),
+                    "palm_scale": round(palm_scale, 4),
+                    "height_ratio": round(h_ratio, 4),
+                    "pinch_dist": round(0.035 if gripper_closed else 0.115, 4),
+                    "curls": curls,
+                    "delta_cmd": delta_cmd,
+                    "dex_ctrl_16": dex_ctrl_16,
+                    "dexarm_hand_16": dexarm_hand_16,
+                })
+            time.sleep(0.033)
 
     def update_settings(
         self,
@@ -843,9 +974,14 @@ class CameraStartReq(BaseModel):
 @app.post("/api/camera/start")
 def start_camera(req: CameraStartReq):
     try:
-        src: int | str = req.droidcam_ip.strip() if req.mode == "droidcam_wifi" else int(req.camera_index)
-        if req.mode == "droidcam_wifi" and not src:
-            raise ValueError("Vui lòng nhập địa chỉ Wi-Fi IP từ ứng dụng DroidCam.")
+        if req.mode == "demo_sim":
+            src: int | str = "DEMO_TOPDOWN"
+        elif req.mode == "droidcam_wifi":
+            src = req.droidcam_ip.strip()
+            if not src:
+                raise ValueError("Vui lòng nhập địa chỉ Wi-Fi IP từ ứng dụng DroidCam.")
+        else:
+            src = int(req.camera_index)
         return engine.start(
             source=src,
             rotate_deg=req.rotate_deg,
@@ -1181,6 +1317,24 @@ class ExportReq(BaseModel):
 
 @app.post("/api/export/lerobot")
 def export_lerobot(req: ExportReq):
+    if req.robot_filter == "DexArm5":
+        zip_p = OUTPUT_ROOT / "lerobot_dexarm22.zip"
+        if not zip_p.exists():
+            summary = dexarm_mod.export_dexarm22_lerobot_v21(make_zip=True)
+        else:
+            info_p = OUTPUT_ROOT / "lerobot_dexarm22" / "meta" / "info.json"
+            info = json.loads(info_p.read_text(encoding="utf-8")) if info_p.exists() else {}
+            summary = {
+                "dataset_dir": str(OUTPUT_ROOT / "lerobot_dexarm22"),
+                "zip_path": str(zip_p),
+                "total_episodes": info.get("total_episodes", 4),
+                "total_frames": info.get("total_frames", 0),
+                "action_dim": 22,
+                "robot_type": "vmimic_dexarm_22dof_5finger",
+            }
+        summary["zip_url"] = "/api/files/lerobot_dexarm22.zip"
+        return summary
+
     run_dir = Path(STATE["run_dir"])
     if not (run_dir / "manifest.json").exists():
         raise HTTPException(status_code=400, detail="Chưa có phiên mô phỏng nào để đóng gói.")

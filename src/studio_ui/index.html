@@ -229,6 +229,7 @@
             <!-- Action Buttons -->
             <div class="action-stack" id="liveActions">
               <button class="btn btn-primary" id="btnConnect">Kết nối Live Stream</button>
+              <button class="btn btn-ghost" id="btnDemoLive">▶ Chạy Demo Top-Down (0 Cam)</button>
               <button class="btn btn-danger hidden" id="btnDisconnect">Ngắt kết nối</button>
               <button class="btn btn-emerald" id="btnRecord" disabled>● Ghi &amp; Trích xuất Data</button>
               <button class="btn btn-amber hidden" id="btnStopRecord">■ Dừng &amp; Xuất dữ liệu</button>
@@ -387,8 +388,9 @@
           <p class="qa-text" id="qaSummary"></p>
           <div class="inline-row">
             <select id="expRobotFilter" class="input w-auto">
-              <option value="Panda">Franka Panda</option>
-              <option value="UR5e">UR5e</option>
+              <option value="DexArm5" selected>DexArm-22 (5 Ngón · 22-DOF)</option>
+              <option value="Panda">Franka Panda (7-DOF)</option>
+              <option value="UR5e">UR5e (6-DOF)</option>
               <option value="ALL">Tất cả (Multi-Embodiment)</option>
             </select>
             <button class="btn btn-primary" id="btnExportLerobot">Đóng gói LeRobot .ZIP</button>

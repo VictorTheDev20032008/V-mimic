@@ -1,1 +1,13 @@
-V-Mimic Studio 3.0, nhà máy dữ liệu Physical AI có chủ quyền đầu tiên tại Việt Nam. Đặt điện thoại quay thẳng đứng từ trên xuống bàn, hệ thống tự làm mờ mặt Nghị định 13 bằng VNPT SmartVision và trích xuất 21 khớp tay kèm độ cao 3D ở 30 khung hình mỗi giây. Cánh tay 5 ngón 22 bậc tự do DexArm-22 đạt 20 trên 20 lượt kiểm định 100 phần trăm qua 4 kỹ năng: phân loại màu, đóng gói 3 hình khối, xếp chồng 2 tầng và đẩy phẳng 4 ngón với sai số dưới nửa milimét. Hệ thống đồng thời nhân bản cho robot công nghiệp Panda, UR5e và chặn sạch mẫu lỗi qua Physics Gate cùng VNPT V Swift. Học máy vòng kín đạt 91 phẩy 7 phần trăm trên vị trí mới và 82 phẩy 5 phần trăm dưới nhiễu OOD. V-Mimic Studio, AI có chủ quyền cho Việt Nam.
+[CH1] Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI theo cách cũ tốn tới 200 đô la mỗi giờ và cần robot thật.
+
+[CH2] V-Mimic Studio giải quyết triệt để nút thắt đó. Chỉ cần đặt điện thoại quay thẳng đứng từ trên xuống bàn, VNPT SmartVision tự làm mờ mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề tiếng Việt, và AI suy trực tiếp 21 khớp tay cùng độ cao 3D ở tốc độ 30 khung hình mỗi giây.
+
+[CH3] Chuyển động bàn tay được ánh xạ thẳng sang cánh tay công nghiệp 5 ngón 22 bậc tự do DexArm-22 với vật lý tiếp xúc mềm thực tế trên MuJoCo.
+
+[CH4] Vượt xa thao tác gắp cơ bản, DexArm-22 hoàn thành 100 phần trăm bài toán phân loại 3 màu tự động và đóng gói bộ kit 3 hình khối khác nhau với 3 thế tay thích ứng, sai số dưới nửa milimét.
+
+[CH5] Từ xếp chồng linh kiện 2 tầng chính xác cho đến đẩy căn chỉnh phẳng bằng 4 ngón tay không cần kẹp, cả 4 kỹ năng đều đạt 20 trên 20 lượt kiểm định sau thả tay và 12 trên 12 bài thử nhiễu OOD.
+
+[CH6] Song song với 5 ngón, hệ thống nhân bản cho robot công nghiệp Panda và UR5e, chặn sạch mẫu lỗi bằng Physics Gate cùng VNPT V Swift. Hiệu năng học máy vòng kín tăng vọt từ 0 lên 91 phẩy 7 phần trăm trên vị trí hoàn toàn mới.
+
+[CH7] V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay.

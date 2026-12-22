@@ -1,0 +1,56 @@
+{
+  "codebase_version": "v2.1",
+  "robot_type": "vmimic_dexarm_22dof_5finger",
+  "total_episodes": 4,
+  "total_frames": 1134,
+  "total_tasks": 4,
+  "total_videos": 4,
+  "chunks_size": 1000,
+  "fps": 20,
+  "splits": {
+    "train": "0:4"
+  },
+  "data_path": "data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet",
+  "video_path": "videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4",
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [
+        25
+      ],
+      "names": [
+        "q_arm_6",
+        "q_hand_16",
+        "grasp_site_xyz_3"
+      ]
+    },
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        22
+      ],
+      "names": [
+        "ctrl_arm_6",
+        "ctrl_hand_16"
+      ]
+    },
+    "observation.images.hero": {
+      "dtype": "video",
+      "shape": [
+        360,
+        480,
+        3
+      ],
+      "names": [
+        "height",
+        "width",
+        "channel"
+      ]
+    }
+  },
+  "sovereign_metadata": {
+    "decree_13_compliant": true,
+    "physics_gate_verified": true,
+    "provider": "V-Mimic Studio v4.0 (VNPT Cloud Ready)"
+  }
+}

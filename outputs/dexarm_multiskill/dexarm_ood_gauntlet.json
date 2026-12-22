@@ -1,0 +1,92 @@
+{
+  "robot": "V-Mimic DexArm-22 (22-DOF 5-Finger)",
+  "total_passed": 12,
+  "total_trials": 12,
+  "overall_pass_rate_pct": 100.0,
+  "tiers": {
+    "T1_friction_minus25pct": {
+      "description_vi": "Giảm 25% ma sát vật thể",
+      "passed": 4,
+      "trials": 4,
+      "pass_rate_pct": 100.0,
+      "per_skill": {
+        "ColorSort": {
+          "status": "PASS",
+          "ik_error_mm": 0.38,
+          "peak_force_n": 20.36
+        },
+        "KittingPack": {
+          "status": "PASS",
+          "ik_error_mm": 0.41,
+          "peak_force_n": 21.33
+        },
+        "PrecisionStack": {
+          "status": "PASS",
+          "ik_error_mm": 0.53,
+          "peak_force_n": 20.26
+        },
+        "PushAlign": {
+          "status": "PASS",
+          "ik_error_mm": 0.46,
+          "peak_force_n": 16.8
+        }
+      }
+    },
+    "T2_mass_plus25pct": {
+      "description_vi": "Tăng 25% khối lượng linh kiện",
+      "passed": 4,
+      "trials": 4,
+      "pass_rate_pct": 100.0,
+      "per_skill": {
+        "ColorSort": {
+          "status": "PASS",
+          "ik_error_mm": 0.38,
+          "peak_force_n": 20.39
+        },
+        "KittingPack": {
+          "status": "PASS",
+          "ik_error_mm": 0.41,
+          "peak_force_n": 21.34
+        },
+        "PrecisionStack": {
+          "status": "PASS",
+          "ik_error_mm": 0.53,
+          "peak_force_n": 20.24
+        },
+        "PushAlign": {
+          "status": "PASS",
+          "ik_error_mm": 0.46,
+          "peak_force_n": 17.48
+        }
+      }
+    },
+    "T3_sensor_noise_3mm": {
+      "description_vi": "Nhiễu quan sát camera 3 mm",
+      "passed": 4,
+      "trials": 4,
+      "pass_rate_pct": 100.0,
+      "per_skill": {
+        "ColorSort": {
+          "status": "PASS",
+          "ik_error_mm": 0.38,
+          "peak_force_n": 20.78
+        },
+        "KittingPack": {
+          "status": "PASS",
+          "ik_error_mm": 0.41,
+          "peak_force_n": 45.21
+        },
+        "PrecisionStack": {
+          "status": "PASS",
+          "ik_error_mm": 0.53,
+          "peak_force_n": 20.39
+        },
+        "PushAlign": {
+          "status": "PASS",
+          "ik_error_mm": 0.46,
+          "peak_force_n": 17.6
+        }
+      }
+    }
+  }
+}

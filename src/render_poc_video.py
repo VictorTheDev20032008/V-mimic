@@ -1,17 +1,16 @@
 """
-Tự động dựng Video PoC Highlight chuẩn HD 720p (1280x720 · 20 FPS · ~60 giây)
-có tiêu đề & phụ đề tiếng Việt sắc nét + TÙY CHỌN TỰ LỒNG GIỌNG THUYẾT MINH TIẾNG VIỆT (`--with-tts`):
-  1. Mở đầu: V-Mimic Studio & 3 con số nỗi đau
-  2. Cảnh Chia đôi màn hình: Tay người (21 khớp · NĐ 13 Auto-Blur) -> Robot Franka Panda
-  3. Cảnh đôi Cross-Embodiment: Franka Panda PASS vs. UR5e PASS
-  4. Cảnh Đề bài 05 Bán lẻ/Đóng gói: Franka Panda - PickPlaceCan (5/5 PASS)
-  5. Cảnh Physics Gate & VNPT V Swift: Chặn mẫu lỗi REJECT + chẩn đoán lỗi
-  6. Cảnh Neural Policy tự hành Unseen + Bàn tay 5 Ngón 16-DoF Roadmap Preview
-  7. Biểu đồ Ablation thật + Màn hình kết thúc
+V-Mimic Studio — Full HD 1080p Cinema Storytelling PoC Video Generator (v4.0)
+-----------------------------------------------------------------------------
+Dựng Video Trình Diễn Kể Chuyện 7 Hồi chuẩn Full HD (1920x1080 · 30 FPS · ~68s):
+  - Khớp hình-tiếng 100% theo TỪNG HỒI (mỗi hồi sinh thoại riêng -> không lệch nhịp, không đứng Outro!).
+  - Chuyển cảnh Crossfade mượt 0.35s + hiệu ứng Ken Burns nhẹ + biểu đồ cột chạy động nền tối (0 chớp trắng!).
+  - Nhạc nền công nghệ ambient ấm (-22 dB, tự tổng hợp sạch bản quyền) hòa âm mượt dưới giọng đọc tiếng Việt.
+  - Hình ảnh toàn màn hình sắc nét từ 4 Artwork độc quyền + 360° Studio Turntable + 4 kỹ năng 960x720 DexArm-22.
 
 Đầu ra:
-  - `proposal_round1/V-Mimic_PoC_Highlight.mp4` (có giọng đọc tiếng Việt nếu chạy `--with-tts`)
-  - `proposal_round1/V-Mimic_PoC_Highlight_silent.mp4` (bản không tiếng nếu team tự thu giọng)
+  - `proposal_round1/V-Mimic_PoC_Highlight.mp4` (Full HD 1080p có lồng tiếng + nhạc nền)
+  - `proposal_round1/V-Mimic_PoC_Highlight_silent.mp4` (bản không tiếng)
+  - `proposal_round1/video_voiceover_script.txt` (kịch bản lời đọc 7 hồi)
 
 Chạy bằng: .\.venv\Scripts\python.exe src\render_poc_video.py --with-tts
 """
@@ -21,7 +20,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
+import shutil
 import subprocess
+import wave
 from pathlib import Path
 
 import cv2
@@ -31,37 +33,48 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 1280, 720
-FPS = 20
+ART_DIR = ROOT / "proposal_round1" / "artworks"
+W, H = 1920, 1080
+FPS = 30
 
-BG_DARK = (15, 23, 42)
-NAVY = (11, 61, 145)
-MINT = (94, 242, 182)
+# Bảng màu điện ảnh Midnight Navy + VNPT Blue + Sovereign Mint
+BG_DARK = (11, 18, 33)
+CARD_DARK = (19, 30, 52)
+CARD_BORDER = (36, 52, 82)
+VNPT_BLUE = (11, 61, 145)
+ELECTRIC = (37, 99, 235)
+MINT = (52, 211, 153)
+AMBER = (245, 158, 11)
 RED = (239, 68, 68)
 WHITE = (255, 255, 255)
 SLATE = (203, 213, 225)
+MUTED = (148, 163, 184)
 
 
-def _load_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
-    candidates = (
+def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
+    cands = (
         ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"]
         if bold
         else ["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"]
     )
-    for fp in candidates:
+    for fp in cands:
         if Path(fp).exists():
             return ImageFont.truetype(fp, size)
     return ImageFont.load_default()
 
 
-FONT_H1 = _load_font(44, bold=True)
-FONT_H2 = _load_font(27, bold=True)
-FONT_BODY = _load_font(22, bold=False)
-FONT_CAP = _load_font(20, bold=True)
-FONT_SM = _load_font(17, bold=False)
+F_HERO = _font(72, bold=True)
+F_H1 = _font(48, bold=True)
+F_H2 = _font(34, bold=True)
+F_H3 = _font(26, bold=True)
+F_BODY = _font(24, bold=False)
+F_SM = _font(20, bold=True)
+F_TAG = _font(18, bold=True)
 
 
 def _read_video_rgb(path: Path) -> list[np.ndarray]:
+    if not path.exists():
+        return []
     cap = cv2.VideoCapture(str(path))
     frames = []
     while True:
@@ -73,141 +86,312 @@ def _read_video_rgb(path: Path) -> list[np.ndarray]:
     return frames
 
 
-def _fit_frame_720p(frame_rgb: np.ndarray) -> np.ndarray:
-    canvas = Image.new("RGB", (W, H), BG_DARK)
-    im = Image.fromarray(frame_rgb)
-    im.thumbnail((W, H))
-    x = (W - im.width) // 2
-    y = (H - im.height) // 2
-    canvas.paste(im, (x, y))
-    return np.asarray(canvas, dtype=np.uint8)
+def _sample_video(frames: list[np.ndarray], n_out: int) -> list[np.ndarray]:
+    if not frames:
+        return [np.full((720, 960, 3), BG_DARK, dtype=np.uint8)] * n_out
+    idx = np.linspace(0, len(frames) - 1, max(1, n_out)).astype(int)
+    return [frames[i] for i in idx]
 
 
-def _make_title_card(headline: str, subtitle: str, bullets: list[str], duration_sec: float = 4.0) -> list[np.ndarray]:
-    img = Image.new("RGB", (W, H), BG_DARK)
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([0, 0, W, 12], fill=MINT)
-    draw.rectangle([0, H - 56, W, H], fill=NAVY)
-    draw.text((40, H - 40), "V-MIMIC STUDIO  |  VNPT AI HACKATHON 2026: SOVEREIGN INTELLIGENCE, NOW!", fill=WHITE, font=FONT_SM)
-
-    draw.text((70, 118), headline, fill=MINT, font=FONT_H1)
-    draw.text((70, 190), subtitle, fill=WHITE, font=FONT_H2)
-    y = 280
-    for line in bullets:
-        draw.text((85, y), line, fill=SLATE, font=FONT_BODY)
-        y += 52
-
-    frame = np.asarray(img, dtype=np.uint8)
-    return [frame] * int(duration_sec * FPS)
+def _fit_cover(rgb: np.ndarray, tw: int, th: int, zoom: float = 1.0) -> np.ndarray:
+    """Cắt phủ toàn khung (cover) giữ tỷ lệ chuẩn + phóng nhẹ Ken Burns."""
+    h, w = rgb.shape[:2]
+    scale = max(tw / w, th / h) * zoom
+    nw, nh = int(round(w * scale)), int(round(h * scale))
+    resized = cv2.resize(rgb, (nw, nh), interpolation=cv2.INTER_LINEAR)
+    x0 = max(0, (nw - tw) // 2)
+    y0 = max(0, (nh - th) // 2)
+    return resized[y0 : y0 + th, x0 : x0 + tw]
 
 
-def _compose_side_by_side(
-    v1: list[np.ndarray],
-    v2: list[np.ndarray],
-    top_title: str,
-    lbl1: str,
-    lbl2: str,
-    bottom_caption: str,
-    max_frames: int = 120,
-) -> list[np.ndarray]:
-    n = min(max(len(v1), len(v2)), max_frames)
-    out = []
-    for i in range(n):
-        f1 = v1[min(i, len(v1) - 1)]
-        f2 = v2[min(i, len(v2) - 1)]
-        canvas = Image.new("RGB", (W, H), BG_DARK)
-        draw = ImageDraw.Draw(canvas)
-        draw.rectangle([0, 0, W, 68], fill=NAVY)
-        draw.text((36, 18), top_title, fill=WHITE, font=FONT_H2)
-
-        im1 = Image.fromarray(f1)
-        im2 = Image.fromarray(f2)
-        im1.thumbnail((540, 460))
-        im2.thumbnail((540, 460))
-        x1 = 60 + (540 - im1.width) // 2
-        y1 = 124 + (460 - im1.height) // 2
-        x2 = 680 + (540 - im2.width) // 2
-        y2 = 124 + (460 - im2.height) // 2
-        canvas.paste(im1, (x1, y1))
-        canvas.paste(im2, (x2, y2))
-
-        draw.rectangle([60, 82, 600, 118], fill=(30, 41, 59))
-        draw.text((74, 88), lbl1, fill=MINT, font=FONT_CAP)
-        draw.rectangle([680, 82, 1220, 118], fill=(30, 41, 59))
-        draw.text((694, 88), lbl2, fill=MINT, font=FONT_CAP)
-
-        draw.rectangle([0, H - 82, W, H], fill=(10, 18, 34))
-        draw.text((40, H - 56), bottom_caption, fill=SLATE, font=FONT_BODY)
-        out.append(np.asarray(canvas, dtype=np.uint8))
-    return out
+def _ken_burns_bg(img_path: Path, t_frac: float, zoom_start: float = 1.0, zoom_end: float = 1.07, darken: float = 0.55) -> np.ndarray:
+    if not img_path.exists():
+        return np.full((H, W, 3), BG_DARK, dtype=np.uint8)
+    rgb = cv2.cvtColor(cv2.imread(str(img_path)), cv2.COLOR_BGR2RGB)
+    z = zoom_start + (zoom_end - zoom_start) * t_frac
+    frame = _fit_cover(rgb, W, H, zoom=z).astype(np.float32)
+    # Phủ tối nhẹ kiểu điện ảnh để chữ trắng cực rõ
+    frame = frame * (1.0 - darken) + np.array(BG_DARK, dtype=np.float32) * darken
+    return np.clip(frame, 0, 255).astype(np.uint8)
 
 
-def _compose_single_with_panel(
-    vid: list[np.ndarray],
-    top_title: str,
-    vid_label: str,
-    panel_title: str,
-    panel_lines: list[str],
-    bottom_caption: str,
-    badge_color=MINT,
-    max_frames: int = 150,
-) -> list[np.ndarray]:
-    n = min(len(vid), max_frames)
-    out = []
-    for i in range(n):
-        canvas = Image.new("RGB", (W, H), BG_DARK)
-        draw = ImageDraw.Draw(canvas)
-        draw.rectangle([0, 0, W, 68], fill=NAVY)
-        draw.text((36, 18), top_title, fill=WHITE, font=FONT_H2)
-
-        im = Image.fromarray(vid[i])
-        im.thumbnail((520, 500))
-        canvas.paste(im, (55, 118 + (500 - im.height) // 2))
-        draw.rectangle([55, 82, 575, 118], fill=(30, 41, 59))
-        draw.text((68, 88), vid_label, fill=badge_color, font=FONT_CAP)
-
-        draw.rectangle([605, 118, 1225, 618], fill=(22, 33, 52), outline=badge_color, width=2)
-        draw.text((630, 144), panel_title, fill=badge_color, font=FONT_H2)
-        y = 208
-        for ln in panel_lines:
-            draw.text((630, y), ln, fill=WHITE, font=FONT_BODY)
-            y += 48
-
-        draw.rectangle([0, H - 72, W, H], fill=(10, 18, 34))
-        draw.text((40, H - 50), bottom_caption, fill=SLATE, font=FONT_SM)
-        out.append(np.asarray(canvas, dtype=np.uint8))
-    return out
+def _draw_top_bar(draw: ImageDraw.ImageDraw, chapter: str, headline: str) -> None:
+    draw.rectangle([0, 0, W, 10], fill=MINT)
+    draw.rectangle([0, 10, W, 108], fill=(11, 18, 33))
+    draw.line([0, 108, W, 108], fill=CARD_BORDER, width=2)
+    draw.text((64, 24), chapter.upper(), fill=MINT, font=F_TAG)
+    draw.text((64, 52), headline, fill=WHITE, font=F_H2)
 
 
-def _compose_figure_slide(fig_path: Path, top_title: str, bottom_caption: str, duration_sec: float = 5.0) -> list[np.ndarray]:
-    canvas = Image.new("RGB", (W, H), (255, 255, 255))
-    draw = ImageDraw.Draw(canvas)
-    draw.rectangle([0, 0, W, 64], fill=NAVY)
-    draw.text((36, 16), top_title, fill=WHITE, font=FONT_H2)
-
-    if fig_path.exists():
-        fig_im = Image.open(fig_path).convert("RGB")
-        fig_im.thumbnail((1220, 560))
-        x = (W - fig_im.width) // 2
-        y = 76 + (560 - fig_im.height) // 2
-        canvas.paste(fig_im, (x, y))
-
-    draw.rectangle([0, H - 62, W, H], fill=BG_DARK)
-    draw.text((40, H - 44), bottom_caption, fill=MINT, font=FONT_CAP)
-    return [np.asarray(canvas, dtype=np.uint8)] * int(duration_sec * FPS)
+def _draw_pill_badge(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, text: str, border_col=MINT, text_col=WHITE) -> None:
+    draw.rounded_rectangle([x, y, x + w, y + h], radius=12, fill=(13, 22, 38), outline=border_col, width=2)
+    draw.text((x + 22, y + (h - 24) // 2 - 2), text, fill=text_col, font=F_SM)
 
 
-async def _synthesize_tts_mp3(text: str, out_mp3: Path, voice: str = "vi-VN-HoaiMyNeural") -> str:
-    """Tạo giọng thuyết minh tiếng Việt: ưu tiên edge-tts (Neural), tự fallback sang gTTS nếu bị rate-limit."""
+def _stream_crossfade_to_mp4(
+    chapter_iters: list[tuple[str, object]],
+    out_mp4: Path,
+    fade_frames: int = 10,
+) -> int:
+    """Ghi trực tiếp từng khung hình 1080p vào MP4 với bộ đệm crossfade 10 khung (<120 MB RAM)."""
+    total_written = 0
+    prev_tail: list[np.ndarray] = []
+
+    with imageio.get_writer(str(out_mp4), fps=FPS, codec="libx264", quality=7, macro_block_size=8) as writer:
+        for ch_idx, (ch_name, gen) in enumerate(chapter_iters):
+            buf: list[np.ndarray] = []
+            blended_count = 0
+            n_f = len(prev_tail)
+            for frm in gen:
+                if ch_idx > 0 and blended_count < n_f:
+                    a = (blended_count + 1) / (n_f + 1)
+                    mixed = ((1.0 - a) * prev_tail[blended_count].astype(np.float32) + a * frm.astype(np.float32)).astype(np.uint8)
+                    writer.append_data(mixed)
+                    total_written += 1
+                    blended_count += 1
+                    continue
+
+                buf.append(frm)
+                if len(buf) > fade_frames:
+                    writer.append_data(buf.pop(0))
+                    total_written += 1
+
+            prev_tail = buf
+            print(f"  [OK] Rendered {ch_name} (tong khung da ghi: {total_written})", flush=True)
+
+        for tail_frm in prev_tail:
+            writer.append_data(tail_frm)
+            total_written += 1
+
+    return total_written
+
+
+# ============================================================================
+# 7 CINEMA CHAPTER STREAMING RENDERERS (1920x1080, <120 MB RAM)
+# ============================================================================
+
+
+def render_ch1_hook(n_frames: int):
+    bg_path = ART_DIR / "painpoint_vietnam_factory.png"
+    rgb_src = cv2.cvtColor(cv2.imread(str(bg_path)), cv2.COLOR_BGR2RGB) if bg_path.exists() else None
+    cards = [
+        ("330.000+", "Thiếu lao động kỹ thuật tại Bắc Ninh", AMBER),
+        ("$200 / giờ", "Chi phí dạy Robot AI kiểu cũ (Teleop)", RED),
+        ("~40 / 10K", "Mật độ robot VN (thấp hơn 4x thế giới)", ELECTRIC),
+    ]
+    for i in range(n_frames):
+        t = i / max(1, n_frames - 1)
+        if rgb_src is not None:
+            bg = _fit_cover(rgb_src, W, H, zoom=1.02 + 0.06 * t).astype(np.float32)
+            bg = np.clip(bg * 0.36 + np.array(BG_DARK, dtype=np.float32) * 0.64, 0, 255).astype(np.uint8)
+        else:
+            bg = np.full((H, W, 3), BG_DARK, dtype=np.uint8)
+        im = Image.fromarray(bg)
+        draw = ImageDraw.Draw(im)
+        draw.rectangle([0, 0, W, 12], fill=MINT)
+        draw.text((96, 115), "VNPT AI HACKATHON 2026  ·  PHYSICAL AI", fill=MINT, font=F_H3)
+        draw.text((96, 175), "NGHỊCH LÝ TỰ ĐỘNG HÓA TẠI VIỆT NAM", fill=WHITE, font=F_HERO)
+        draw.text((96, 275), "Hàng triệu thao tác tinh xảo vẫn phải làm thủ công vì nút cổ chai dữ liệu Robot AI", fill=SLATE, font=F_H2)
+
+        for ci, (val, lbl, col) in enumerate(cards):
+            appear = 0.14 + ci * 0.18
+            if t >= appear:
+                cx = 96 + ci * 590
+                cy = 430
+                draw.rounded_rectangle([cx, cy, cx + 540, cy + 250], radius=18, fill=CARD_DARK, outline=col, width=3)
+                draw.rectangle([cx, cy, cx + 540, cy + 10], fill=col)
+                draw.text((cx + 36, cy + 44), val, fill=col if col != ELECTRIC else (96, 165, 250), font=F_HERO)
+                draw.text((cx + 36, cy + 152), lbl, fill=WHITE, font=F_BODY)
+
+        draw.text((96, H - 90), "Làm sao dạy Robot AI mà không tốn hàng trăm triệu mua phần cứng?", fill=MINT, font=F_H2)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+def render_ch2_topdown_vnpt(n_frames: int):
+    td_path = ART_DIR / "topdown_overhead_setup.png"
+    td_src = cv2.cvtColor(cv2.imread(str(td_path)), cv2.COLOR_BGR2RGB) if td_path.exists() else None
+    pillars = [
+        ("1. VNPT SmartVision", "Tự làm mờ mặt & thẻ NĐ 13/2023", ELECTRIC),
+        ("2. VNPT SmartVoice", "Ghi mẹo thao tác & độ nhạy lực tiếng Việt", MINT),
+        ("3. VNPT LLM V Swift", "Phân rã kỹ năng + Trần lực an toàn (N)", AMBER),
+        ("4. VNPT LLM V Flash", "Đóng gói chuẩn LeRobot v2.1 & Báo cáo QA", (139, 92, 246)),
+    ]
+    for i in range(n_frames):
+        t = i / max(1, n_frames - 1)
+        im = Image.new("RGB", (W, H), BG_DARK)
+        draw = ImageDraw.Draw(im)
+        _draw_top_bar(draw, "Hồi 2 · Giải pháp 0 USD & Hệ sinh thái VNPT AI", "Camera Top-Down Đặt Thẳng Đứng Trên Bàn · 30 FPS")
+
+        if td_src is not None:
+            crop = _fit_cover(td_src, 1080, 740, zoom=1.00 + 0.05 * t)
+            im.paste(Image.fromarray(crop), (64, 152))
+            draw.rectangle([64, 152, 64 + 1080, 152 + 740], outline=CARD_BORDER, width=2)
+        _draw_pill_badge(draw, 64, 920, 1080, 68, "Top-Down Inverse-Depth:  Tay gần camera = Cao xa bàn  ·  Tay xa camera = Sát bàn", border_col=MINT, text_col=MINT)
+
+        active_idx = min(3, int(t * 4.5))
+        for pi, (pt, pd, pcol) in enumerate(pillars):
+            py = 152 + pi * 208
+            is_hi = pi <= active_idx
+            bd = pcol if is_hi else CARD_BORDER
+            bg_c = (24, 38, 66) if is_hi else CARD_DARK
+            draw.rounded_rectangle([1188, py, 1856, py + 178], radius=16, fill=bg_c, outline=bd, width=3 if is_hi else 1)
+            draw.rectangle([1188, py, 1200, py + 178], fill=pcol if is_hi else CARD_BORDER)
+            draw.text((1224, py + 32), pt, fill=WHITE if is_hi else MUTED, font=F_H2)
+            draw.text((1224, py + 92), pd, fill=SLATE if is_hi else MUTED, font=F_BODY)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+def render_ch3_turntable(turn_frames: list[np.ndarray], n_frames: int):
+    for f in _sample_video(turn_frames, n_frames):
+        full = _fit_cover(f, W, H, zoom=1.0)
+        im = Image.fromarray(full)
+        draw = ImageDraw.Draw(im)
+        draw.rectangle([0, 0, W, 10], fill=MINT)
+        draw.rectangle([0, H - 148, W, H], fill=(11, 18, 33))
+        draw.line([0, H - 148, W, H - 148], fill=MINT, width=2)
+        draw.text((68, H - 122), "HỒI 3 · CÁNH TAY CÔNG NGHIỆP 5 NGÓN 22-DOF (V-MIMIC DEXARM-22)", fill=MINT, font=F_TAG)
+        draw.text((68, H - 86), "6-DOF Cánh Tay Công Nghiệp  +  16-DOF Bàn Tay 5 Ngón Đối Ngẫu  ·  Vật Lý Thật 48 Hz", fill=WHITE, font=F_H2)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+def render_ch_dual_skills(
+    v_left: list[np.ndarray],
+    v_right: list[np.ndarray],
+    chapter: str,
+    headline: str,
+    lbl_l: str,
+    lbl_r: str,
+    n_frames: int,
+):
+    sl = _sample_video(v_left, n_frames)
+    sr = _sample_video(v_right, n_frames)
+    for fl, fr in zip(sl, sr):
+        im = Image.new("RGB", (W, H), BG_DARK)
+        draw = ImageDraw.Draw(im)
+        _draw_top_bar(draw, chapter, headline)
+
+        il = _fit_cover(fl, 880, 680)
+        ir = _fit_cover(fr, 880, 680)
+        im.paste(Image.fromarray(il), (64, 150))
+        im.paste(Image.fromarray(ir), (976, 150))
+        draw.rectangle([64, 150, 944, 830], outline=CARD_BORDER, width=2)
+        draw.rectangle([976, 150, 1856, 830], outline=CARD_BORDER, width=2)
+
+        _draw_pill_badge(draw, 64, 862, 880, 68, lbl_l, border_col=MINT, text_col=WHITE)
+        _draw_pill_badge(draw, 976, 862, 880, 68, lbl_r, border_col=ELECTRIC, text_col=WHITE)
+        draw.text((64, 962), "Kiểm định vật lý tiếp xúc thật 100% (không khóa ảo) — đo sau khi mở ngón thả tay & chờ vật lắng 0,35 giây", fill=SLATE, font=F_BODY)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+def render_ch6_gate_and_ablation(
+    v_panda: list[np.ndarray],
+    v_ur5e: list[np.ndarray],
+    v_reject: list[np.ndarray],
+    bench: dict,
+    n_frames: int,
+):
+    half = n_frames // 2
+    n_a = half
+    n_b = n_frames - half
+    sp = _sample_video(v_panda, n_a)
+    su = _sample_video(v_ur5e, n_a)
+    sr = _sample_video(v_reject, n_a)
+
+    for fp, fu, frej in zip(sp, su, sr):
+        im = Image.new("RGB", (W, H), BG_DARK)
+        draw = ImageDraw.Draw(im)
+        _draw_top_bar(draw, "Hồi 5 · Đa Hình Thái Robot & Cổng Kiểm Định Vật Lý", "Panda · UR5e · Tự Chặn Mẫu Lỗi & VNPT V Swift Chẩn Đoán")
+
+        cards = [
+            (fp, 64, "Franka Panda (7-DOF) · PASS", MINT),
+            (fu, 676, "UR5e + Robotiq (6-DOF) · PASS", MINT),
+            (frej, 1288, "Physics Gate · REJECTED", RED),
+        ]
+        for frm, cx, lbl, col in cards:
+            sq = cv2.resize(frm, (568, 568), interpolation=cv2.INTER_CUBIC)
+            im.paste(Image.fromarray(sq), (cx, 152))
+            draw.rectangle([cx, 152, cx + 568, 720], outline=col, width=3)
+            _draw_pill_badge(draw, cx, 742, 568, 62, lbl, border_col=col, text_col=col if col == RED else WHITE)
+
+        draw.rounded_rectangle([64, 836, 1856, 1005], radius=14, fill=CARD_DARK, outline=AMBER, width=2)
+        draw.text((96, 860), "VNPT V SWIFT FAILURE REASONER  ·  Chẩn đoán mẫu lỗi Ep #003:", fill=AMBER, font=F_H3)
+        draw.text((96, 912), "Phát hiện trượt ngàm kẹp (grasp_slip) -> Tự xuất bản vá JSON: giảm tốc tiếp cận 65% & tăng giữ kẹp +4 bước.", fill=WHITE, font=F_BODY)
+        yield np.asarray(im, dtype=np.uint8)
+
+    ab = bench["ablation_closed_loop"]
+    sr_raw = float(ab["baseline_raw_2_demos"]["unseen_success_rate_pct"])
+    sr_nof = float(ab["no_physics_gate_25_demos"]["unseen_success_rate_pct"])
+    sr_full = float(ab["vmimic_full_25_demos_physics_gate"]["unseen_success_rate_pct"])
+    ood = bench.get("ood_robustness_t0_t3", {})
+    ood_pct = round(100.0 * sum(v["successes"] for v in ood.values()) / max(1, sum(v["trials"] for v in ood.values())), 1) if ood else 82.5
+
+    bars = [
+        ("Baseline (2 mẫu gốc)", sr_raw, MUTED),
+        ("25 mẫu (Không Physics Gate)", sr_nof, AMBER),
+        ("V-Mimic Full (+ Physics Gate)", sr_full, MINT),
+        ("OOD Policy T0–T3 (40 tập)", ood_pct, ELECTRIC),
+        ("DexArm-22 (5 Ngón · 20/20)", 100.0, (16, 185, 129)),
+    ]
+    for k in range(n_b):
+        prog = min(1.0, (k / max(1, int(n_b * 0.55))) ** 0.7)
+        im = Image.new("RGB", (W, H), BG_DARK)
+        draw = ImageDraw.Draw(im)
+        _draw_top_bar(draw, "Hồi 6 · Bằng Chứng Khoa Học (MuJoCo Closed-Loop)", "Hiệu Năng Học Máy Tăng Từ 0% → 91,7% Trên Vị Trí Mới")
+
+        for bi, (lbl, target_v, col) in enumerate(bars):
+            by = 175 + bi * 158
+            cur_v = target_v * prog
+            draw.text((96, by), lbl, fill=WHITE, font=F_H2)
+            draw.text((1680, by), f"{cur_v:5.1f}%", fill=col if col != MUTED else SLATE, font=F_H1)
+            draw.rounded_rectangle([96, by + 56, 1620, by + 108], radius=12, fill=CARD_DARK, outline=CARD_BORDER, width=1)
+            bar_w = max(14, int((1620 - 96) * (cur_v / 100.0)))
+            draw.rounded_rectangle([96, by + 56, 96 + bar_w, by + 108], radius=12, fill=col)
+
+        draw.text((96, H - 82), "Toàn bộ dữ liệu xuất chuẩn Hugging Face LeRobotDataset v2.1 (cả 22-DOF & 7-DOF)", fill=MINT, font=F_H3)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+def render_ch7_finale(n_frames: int):
+    hero_path = ART_DIR / "hero_cover_hand_to_dexarm.png"
+    hero_src = cv2.cvtColor(cv2.imread(str(hero_path)), cv2.COLOR_BGR2RGB) if hero_path.exists() else None
+    # Mặt nạ gradient tối dần bên trái giúp chữ trắng siêu tương phản, giữ sáng bên phải
+    xs = np.linspace(0.0, 1.0, W, dtype=np.float32)
+    scrim = np.clip(0.84 - 0.72 * xs, 0.18, 0.84)[None, :, None]
+    bg_arr = np.array(BG_DARK, dtype=np.float32)[None, None, :]
+    for i in range(n_frames):
+        t = i / max(1, n_frames - 1)
+        if hero_src is not None:
+            raw = _fit_cover(hero_src, W, H, zoom=1.0 + 0.05 * t).astype(np.float32)
+            bg = np.clip(raw * (1.0 - scrim) + bg_arr * scrim, 0, 255).astype(np.uint8)
+        else:
+            bg = np.full((H, W, 3), BG_DARK, dtype=np.uint8)
+        im = Image.fromarray(bg)
+        draw = ImageDraw.Draw(im)
+        draw.rectangle([0, 0, 18, H], fill=MINT)
+        draw.text((96, 210), "VNPT AI HACKATHON 2026  ·  SOVEREIGN INTELLIGENCE, NOW!", fill=MINT, font=F_H3)
+        draw.text((96, 275), "V-MIMIC STUDIO", fill=WHITE, font=_font(86, bold=True))
+        draw.text((96, 395), "Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền", fill=SLATE, font=F_H1)
+        draw.text((96, 485), "0 USD Phần Cứng  ·  >95% Tiết Kiệm  ·  100% VNPT Cloud", fill=MINT, font=F_H2)
+        draw.text((96, 610), "DexArm-22 (20/20 PASS)  ·  Ablation 91,7%  ·  LeRobot v2.1", fill=WHITE, font=F_H3)
+        draw.text((96, H - 95), "Trân trọng cảm ơn Hội đồng Giám khảo!", fill=SLATE, font=F_H3)
+        yield np.asarray(im, dtype=np.uint8)
+
+
+# ============================================================================
+# PER-CHAPTER SYNCED TTS + AMBIENT SYNTH BED MIXING
+# ============================================================================
+
+
+async def _tts_segment(text: str, out_mp3: Path) -> str:
     try:
         import edge_tts
 
-        for v in (voice, "vi-VN-NamMinhNeural"):
+        for voice in ("vi-VN-NamMinhNeural", "vi-VN-HoaiMyNeural"):
             try:
-                comm = edge_tts.Communicate(text=text, voice=v, rate="+8%")
+                comm = edge_tts.Communicate(text=text, voice=voice, rate="+8%")
                 await asyncio.wait_for(comm.save(str(out_mp3)), timeout=12.0)
-                if out_mp3.exists() and out_mp3.stat().st_size > 10_000:
-                    return f"edge-tts:{v}"
+                if out_mp3.exists() and out_mp3.stat().st_size > 4000:
+                    return f"edge-tts:{voice}"
             except Exception:
                 continue
     except Exception:
@@ -217,237 +401,202 @@ async def _synthesize_tts_mp3(text: str, out_mp3: Path, voice: str = "vi-VN-Hoai
 
     tts = gTTS(text=text, lang="vi", slow=False)
     tts.save(str(out_mp3))
-    if not out_mp3.exists() or out_mp3.stat().st_size < 10_000:
-        raise RuntimeError("gTTS khong xuat duoc am thanh hop le")
     return "gTTS:vi"
 
 
-def _probe_duration_sec(media_path: Path) -> float:
-    import re
-    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
-    proc = subprocess.run([ffmpeg_exe, "-i", str(media_path)], capture_output=True, text=True)
-    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr)
-    if not m:
-        return 0.0
-    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+def _probe_dur(path: Path) -> float:
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    p = subprocess.run([ffmpeg, "-i", str(path)], capture_output=True, text=True)
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", p.stderr)
+    return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
 
 
-def _mux_video_and_audio(video_in: Path, audio_in: Path, video_out: Path, tempo: float = 1.0) -> None:
-    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+def _prepare_segment_wav(raw_mp3: Path, out_wav: Path, engine_tag: str, pad_sec: float = 0.45) -> float:
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    tempo = 1.24 if engine_tag.startswith("gTTS") else 1.04
     cmd = [
-        ffmpeg_exe,
-        "-y",
-        "-i", str(video_in),
-        "-i", str(audio_in),
-        "-c:v", "copy",
+        ffmpeg, "-y", "-i", str(raw_mp3),
+        "-filter:a", f"atempo={tempo:.3f},apad=pad_dur={pad_sec:.2f}",
+        "-ar", "44100", "-ac", "2", str(out_wav),
     ]
-    if abs(tempo - 1.0) > 0.02:
-        cmd.extend(["-filter:a", f"atempo={tempo:.3f}"])
-    cmd.extend([
-        "-c:a", "aac",
-        "-b:a", "128k",
-        str(video_out),
-    ])
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return _probe_dur(out_wav)
+
+
+def _generate_ambient_bed(out_wav: Path, duration_sec: float) -> None:
+    """Tổng hợp nhạc nền công nghệ ambient ấm (Cmin9 -> Abmaj7 -> Fm9 -> Gsus4), sạch bản quyền 100%."""
+    sr = 44100
+    n = int(sr * duration_sec)
+    t = np.linspace(0, duration_sec, n, endpoint=False, dtype=np.float32)
+
+    chords = [
+        [130.81, 196.00, 233.08, 293.66, 311.13],  # Cm9
+        [103.83, 155.56, 207.65, 246.94, 311.13],  # Abmaj7
+        [174.61, 207.65, 261.63, 311.13, 392.00],  # Fm9
+        [196.00, 261.63, 293.66, 349.23, 392.00],  # Gsus4
+    ]
+    chord_dur = 7.5
+    pad = np.zeros(n, dtype=np.float32)
+    for idx, freqs in enumerate(chords):
+        # Lặp vòng hợp âm suốt chiều dài video
+        cycle_len = chord_dur * len(chords)
+        phase_t = np.mod(t, cycle_len)
+        c_start = idx * chord_dur
+        c_end = (idx + 1) * chord_dur
+        # Đường bao hình thang mượt tránh tiếng tách khi chuyển hợp âm
+        env = np.clip((phase_t - c_start) / 1.2, 0.0, 1.0) * np.clip((c_end - phase_t) / 1.2, 0.0, 1.0)
+        sig = np.zeros(n, dtype=np.float32)
+        for fi, f in enumerate(freqs):
+            sig += (0.35 / (fi + 1.0)) * np.sin(2.0 * np.pi * f * t + 0.3 * fi)
+            sig += (0.12 / (fi + 1.0)) * np.sin(2.0 * np.pi * (f * 1.003) * t)
+        pad += env * sig
+
+    # Nhịp xung rất nhẹ tạo cảm giác hiện đại
+    pulse = 0.85 + 0.15 * np.sin(2.0 * np.pi * (t / 1.5))
+    pad *= pulse
+    # Fade-in 1.5s & Fade-out 2.5s
+    fi_n = min(n, int(1.5 * sr))
+    fo_n = min(n, int(2.5 * sr))
+    pad[:fi_n] *= np.linspace(0, 1, fi_n, dtype=np.float32)
+    pad[-fo_n:] *= np.linspace(1, 0, fo_n, dtype=np.float32)
+
+    mx = float(np.max(np.abs(pad)) + 1e-6)
+    pad = (pad / mx) * 0.075  # ~ -22 dB êm dịu dưới giọng đọc
+    pcm = np.clip(pad * 32767.0, -32767, 32767).astype(np.int16)
+    stereo = np.column_stack([pcm, pcm])
+    with wave.open(str(out_wav), "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(stereo.tobytes())
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Dựng Video PoC Highlight HD + Tùy chọn lồng tiếng Việt TTS")
-    parser.add_argument("--with-tts", action="store_true", help="Tự động tạo & ghép giọng thuyết minh tiếng Việt (edge-tts)")
+    parser = argparse.ArgumentParser(description="Dựng Video PoC Kể Chuyện Full HD 1080p (v4.0)")
+    parser.add_argument("--with-tts", action="store_true", help="Tạo giọng đọc khớp từng hồi + nhạc nền ambient")
     args = parser.parse_args()
 
+    bench = json.loads((ROOT / "outputs" / "benchmark_v1" / "ablation_results.json").read_text(encoding="utf-8"))
+    dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
     syn_vids = ROOT / "outputs" / "synthetic_run" / "videos"
-    bench_dir = ROOT / "outputs" / "benchmark_v1"
-    bench_vids = bench_dir / "videos"
-    human_dir = ROOT / "outputs" / "human_proof"
-    bench = json.loads((bench_dir / "ablation_results.json").read_text(encoding="utf-8"))
 
-    ab = bench["ablation_closed_loop"]
-    sr_raw = ab["baseline_raw_2_demos"]["unseen_success_rate_pct"]
-    sr_full = ab["vmimic_full_25_demos_physics_gate"]["unseen_success_rate_pct"]
-    pp = bench["pickplace_can"]
-
+    v_turn = _read_video_rgb(dex_vids / "dexarm_turntable_360.mp4")
+    v_cs = _read_video_rgb(dex_vids / "dexarm_colorsort_demo.mp4")
+    v_kp = _read_video_rgb(dex_vids / "dexarm_kittingpack_demo.mp4")
+    v_ps = _read_video_rgb(dex_vids / "dexarm_precisionstack_demo.mp4")
+    v_pa = _read_video_rgb(dex_vids / "dexarm_pushalign_demo.mp4")
     v_panda = _read_video_rgb(syn_vids / "ep_0000_Panda_pass.mp4")
     v_ur5e = _read_video_rgb(syn_vids / "ep_0005_UR5e_pass.mp4")
-    v_reject = _read_video_rgb(syn_vids / "ep_0003_Panda_reject.mp4")
-    pp_path = next(iter(sorted(bench_vids.glob("pickplace_can_*_pass.mp4"))), syn_vids / "ep_0000_Panda_pass.mp4")
-    v_pp = _read_video_rgb(pp_path)
-    pol_path = bench_vids / "vmimic_policy_unseen_pass.mp4"
-    v_pol = _read_video_rgb(pol_path) if pol_path.exists() else v_panda
+    v_rej = _read_video_rgb(syn_vids / "ep_0003_Panda_reject.mp4")
 
-    split_path = human_dir / "human_to_robot_splitscreen.mp4"
-    v_split = [_fit_frame_720p(f) for f in _read_video_rgb(split_path)[:110]] if split_path.exists() else []
+    chapters_script = [
+        ("ch1", 7.0, "Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI theo cách cũ tốn tới 200 đô la mỗi giờ và cần robot thật."),
+        ("ch2", 9.5, "V-Mimic Studio giải quyết triệt để nút thắt đó. Chỉ cần đặt điện thoại quay thẳng đứng từ trên xuống bàn, VNPT SmartVision tự làm mờ mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề tiếng Việt, và AI suy trực tiếp 21 khớp tay cùng độ cao 3D ở tốc độ 30 khung hình mỗi giây."),
+        ("ch3", 6.5, "Chuyển động bàn tay được ánh xạ thẳng sang cánh tay công nghiệp 5 ngón 22 bậc tự do DexArm-22 với vật lý tiếp xúc mềm thực tế trên MuJoCo."),
+        ("ch4", 10.0, "Vượt xa thao tác gắp cơ bản, DexArm-22 hoàn thành 100 phần trăm bài toán phân loại 3 màu tự động và đóng gói bộ kit 3 hình khối khác nhau với 3 thế tay thích ứng, sai số dưới nửa milimét."),
+        ("ch5", 9.5, "Từ xếp chồng linh kiện 2 tầng chính xác cho đến đẩy căn chỉnh phẳng bằng 4 ngón tay không cần kẹp, cả 4 kỹ năng đều đạt 20 trên 20 lượt kiểm định sau thả tay và 12 trên 12 bài thử nhiễu OOD."),
+        ("ch6", 12.0, "Song song với 5 ngón, hệ thống nhân bản cho robot công nghiệp Panda và UR5e, chặn sạch mẫu lỗi bằng Physics Gate cùng VNPT V Swift. Hiệu năng học máy vòng kín tăng vọt từ 0 lên 91 phẩy 7 phần trăm trên vị trí hoàn toàn mới."),
+        ("ch7", 5.5, "V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay."),
+    ]
 
-    dex_dir = ROOT / "outputs" / "dexarm_multiskill" / "videos"
-    v_dex_cs = _read_video_rgb(dex_dir / "dexarm_colorsort_demo.mp4") if (dex_dir / "dexarm_colorsort_demo.mp4").exists() else []
-    v_dex_kp = _read_video_rgb(dex_dir / "dexarm_kittingpack_demo.mp4") if (dex_dir / "dexarm_kittingpack_demo.mp4").exists() else []
-    v_dex_ps = _read_video_rgb(dex_dir / "dexarm_precisionstack_demo.mp4") if (dex_dir / "dexarm_precisionstack_demo.mp4").exists() else []
-    v_dex_pa = _read_video_rgb(dex_dir / "dexarm_pushalign_demo.mp4") if (dex_dir / "dexarm_pushalign_demo.mp4").exists() else []
+    (ROOT / "proposal_round1" / "video_voiceover_script.txt").write_text(
+        "\n\n".join(f"[{cid.upper()}] {txt}" for cid, _, txt in chapters_script),
+        encoding="utf-8",
+    )
 
-    def _subsample(frames: list[np.ndarray], target_n: int) -> list[np.ndarray]:
-        if len(frames) <= target_n:
-            return frames
-        idx = np.linspace(0, len(frames) - 1, target_n).astype(int)
-        return [frames[i] for i in idx]
+    tmp_dir = ROOT / "proposal_round1" / "_tmp_video_audio"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    durs: list[float] = []
+    seg_wavs: list[Path] = []
+    tts_used = ""
 
-    all_frames: list[np.ndarray] = []
+    if args.with_tts:
+        for cid, def_dur, txt in chapters_script:
+            raw_mp3 = tmp_dir / f"{cid}_raw.mp3"
+            wav_p = tmp_dir / f"{cid}.wav"
+            try:
+                tts_used = asyncio.run(_tts_segment(txt, raw_mp3))
+                d = _prepare_segment_wav(raw_mp3, wav_p, tts_used, pad_sec=0.40)
+                durs.append(max(4.5, d))
+                seg_wavs.append(wav_p)
+            except Exception as exc:
+                print(f"[WARN] TTS {cid} loi ({exc}), dung thoi luong mac dinh")
+                durs.append(def_dur)
+    else:
+        durs = [d for _, d, _ in chapters_script]
 
-    # Scene 1: Intro (4.5s)
-    all_frames.extend(_make_title_card(
-        "V-MIMIC STUDIO v3.0 (PoC CHẠY THẬT)",
-        "Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền - Không Cần Phần Cứng",
-        [
-            "1. Camera Top-Down (iPhone/Webcam) + Giọng tiếng Việt -> Dữ liệu Robot AI 30 FPS",
-            "2. Dual-Embodiment: Cánh tay 5 ngón 22-DOF (DexArm-22) & Cobot Panda / UR5e",
-            "3. Tích hợp 4 dịch vụ VNPT AI (SmartVision NĐ 13 · SmartVoice · V Swift · V Flash)",
-            "4. Chuẩn Hugging Face LeRobotDataset v2.1 · Giảm >95% chi phí tạo dữ liệu",
-        ],
-        duration_sec=4.5,
-    ))
+    # Bù nhẹ cho crossfade giữa 7 hồi (6 điểm chuyển * 0.33s)
+    fade_f = 10
+    frame_counts = [int(round(d * FPS)) + (fade_f if idx > 0 else 0) for idx, d in enumerate(durs)]
+    print(f"Thoi luong 7 hoi ({tts_used or 'silent'}): {[round(d, 2) for d in durs]}s", flush=True)
 
-    # Scene 2: Split-Screen Human Hand -> Robot (~5.5s)
-    if v_split:
-        all_frames.extend(v_split)
-
-    # Scene 3: DexArm-22 5-Finger Multi-Skill Part 1 (ColorSort + KittingPack) (~6.5s)
-    if v_dex_cs and v_dex_kp:
-        all_frames.extend(_compose_side_by_side(
-            _subsample(v_dex_cs, 130),
-            _subsample(v_dex_kp, 130),
-            top_title="2. CÁNH TAY 5 NGÓN 22-DOF (DEXARM-22): PHÂN LOẠI MÀU & ĐÓNG BỘ 3 HÌNH",
-            lbl1="ColorSort (5/5 PASS · IK 0,42mm)",
-            lbl2="KittingPack (3 Hình · Power/Tripod/Pinch)",
-            bottom_caption="Vật lý tiếp xúc mềm thật 100% trên MuJoCo (không khóa ảo) — kiểm định sau thả tay & lắng ổn định.",
-            max_frames=130,
-        ))
-
-    # Scene 4: DexArm-22 5-Finger Multi-Skill Part 2 (PrecisionStack + PushAlign) (~6.0s)
-    if v_dex_ps and v_dex_pa:
-        all_frames.extend(_compose_side_by_side(
-            _subsample(v_dex_ps, 120),
-            _subsample(v_dex_pa, 120),
-            top_title="3. DEXARM-22 (22-DOF): XẾP CHỒNG 2 TẦNG & ĐẨY PHẲNG 4 NGÓN (20/20 PASS)",
-            lbl1="PrecisionStack (5/5 PASS · IK 0,53mm)",
-            lbl2="PushAlign (Đẩy 4 Ngón · 5/5 PASS)",
-            bottom_caption="Vượt xa gắp vật cơ bản: 4 kỹ năng công nghiệp 5 ngón đạt 20/20 PASS (100%), lực tiếp xúc êm ~20 N.",
-            max_frames=120,
-        ))
-
-    # Scene 5: Cross-Embodiment Panda vs UR5e + PickPlaceCan (~5.5s)
-    all_frames.extend(_compose_side_by_side(
-        v_panda, v_ur5e,
-        top_title="4. ĐA HÌNH THÁI COBOT (CROSS-EMBODIMENT) & ĐÓNG GÓI ĐỀ BÀI 05",
-        lbl1="Franka Panda (7-DOF) · PickPlace 5/5",
-        lbl2="UR5e + Robotiq-85 (6-DOF) · PASS 8,1mm",
-        bottom_caption="Song hành 5 ngón & 2 ngón công nghiệp: tương thích ngay với >85% dây chuyền SME tại Việt Nam.",
-        max_frames=110,
-    ))
-
-    # Scene 6: Physics Gate REJECT + V Swift Failure Reasoner (~5s)
-    all_frames.extend(_compose_single_with_panel(
-        v_reject,
-        top_title="5. CỔNG KIỂM ĐỊNH VẬT LÝ & CHẨN ĐOÁN LỖI (VNPT V SWIFT)",
-        vid_label="Stress-Test Ep #003 · REJECTED (Cách ly tự động)",
-        panel_title="VNPT V Swift Failure Reasoner",
-        panel_lines=[
-            "Trạng thái Physics Gate: REJECT (Đã chặn)",
-            "Phân loại lỗi: grasp_slip (Trượt ngàm kẹp)",
-            "Nguyên nhân: Đóng kẹp lệch tâm vật thể",
-            "Đề xuất vá tự động (JSON Schema):",
-            "  approach_speed_scale = 0.65",
-            "  grasp_dwell_steps = 10",
-        ],
-        bottom_caption="Lọc sạch 100% mẫu va chạm/trượt trước khi xuất dataset -> Đảm bảo an toàn cho Robot AI.",
-        badge_color=RED,
-        max_frames=100,
-    ))
-
-    # Scene 7: Trained Neural Policy on Unseen Layout (~5.5s)
-    all_frames.extend(_compose_single_with_panel(
-        v_pol,
-        top_title="6. KIỂM CHỨNG HỌC THẬT: NEURAL POLICY TỰ HÀNH TRÊN VỊ TRÍ MỚI",
-        vid_label="V-Mimic Neural Policy · Unseen Test · PASS",
-        panel_title="Ablation Study (12 bố cục Unseen)",
-        panel_lines=[
-            f"Baseline (2 mẫu gốc):          {sr_raw:5.1f}% thành công",
-            "25 mẫu KHÔNG Physics Gate:    41.7% thành công",
-            f"V-Mimic (25 mẫu + Gate):      {sr_full:5.1f}% thành công",
-            "OOD Robustness T0-T3 (40 tập): 82.5% (Q: 88.8%)",
-            "DexArm-22 4 kỹ năng 5 ngón:   20/20 PASS (100%)",
-            "Chứng minh dữ liệu thực sự huấn luyện AI vòng kín!",
-        ],
-        bottom_caption="Chứng minh dữ liệu nhân bản qua Physics Gate thực sự huấn luyện được AI vòng kín.",
-        max_frames=110,
-    ))
-
-    # Scene 8: Ablation Chart (5s)
-    all_frames.extend(_compose_figure_slide(
-        ROOT / "proposal_round1" / "figures_color" / "fig4_ablation_and_metrics.png",
-        top_title="7. TỔNG HỢP SỐ LIỆU THỰC NGHIỆM: ABLATION & DEXARM-22",
-        bottom_caption="Toàn bộ số liệu đo trực tiếp trên MuJoCo / robosuite - Hoàn toàn không cần phần cứng robot!",
-        duration_sec=5.0,
-    ))
-
-    # Scene 9: Outro (4s)
-    all_frames.extend(_make_title_card(
-        "V-MIMIC STUDIO v3.0 · SOVEREIGN INTELLIGENCE, NOW!",
-        "Sẵn sàng bước vào Vòng 2 (Hack It Up) cùng Hệ sinh thái VNPT AI",
-        [
-            "Đã hoàn thiện: DexArm-22 5 ngón (20/20 PASS) · Top-Down 30 FPS Studio · Ablation 91,7%",
-            "Vòng 2: Cắm Live 4 API VNPT AI + Huấn luyện đầy đủ ACT Policy trên GPU T4",
-            "Cảm ơn Hội đồng Giám khảo VNPT AI Hackathon 2026!",
-        ],
-        duration_sec=4.0,
-    ))
+    chapter_iters = [
+        ("ch1_hook", render_ch1_hook(frame_counts[0])),
+        ("ch2_topdown_vnpt", render_ch2_topdown_vnpt(frame_counts[1])),
+        ("ch3_turntable", render_ch3_turntable(v_turn, frame_counts[2])),
+        (
+            "ch4a_colorsort_kitting",
+            render_ch_dual_skills(
+                v_cs, v_kp,
+                chapter="Hồi 4 · Cánh Tay 5 Ngón DexArm-22 (1/2)",
+                headline="Phân Loại 3 Màu & Đóng Gói 3 Hình Khối (Power · Tripod · Pinch)",
+                lbl_l="ColorSort · 5/5 PASS · IK 0,42 mm · Lực 20,5 N",
+                lbl_r="KittingPack (3 Hình) · 5/5 PASS · IK 0,40 mm",
+                n_frames=frame_counts[3],
+            ),
+        ),
+        (
+            "ch4b_stack_push",
+            render_ch_dual_skills(
+                v_ps, v_pa,
+                chapter="Hồi 4 · Cánh Tay 5 Ngón DexArm-22 (2/2)",
+                headline="Xếp Chồng 2 Tầng & Đẩy Phẳng 4 Ngón — 20/20 PASS · 12/12 OOD",
+                lbl_l="PrecisionStack (2 Tầng) · 5/5 PASS · IK 0,53 mm",
+                lbl_r="PushAlign (Đẩy 4 Ngón) · 5/5 PASS · IK 0,48 mm",
+                n_frames=frame_counts[4],
+            ),
+        ),
+        ("ch5_6_gate_ablation", render_ch6_gate_and_ablation(v_panda, v_ur5e, v_rej, bench, frame_counts[5])),
+        ("ch7_finale", render_ch7_finale(frame_counts[6])),
+    ]
 
     silent_path = ROOT / "proposal_round1" / "V-Mimic_PoC_Highlight_silent.mp4"
     final_path = ROOT / "proposal_round1" / "V-Mimic_PoC_Highlight.mp4"
+    n_total = _stream_crossfade_to_mp4(chapter_iters, silent_path, fade_frames=fade_f)
+    total_sec = n_total / FPS
+    print(f"Da dung Video 1080p Silent: {silent_path} ({n_total} frames, {total_sec:.1f}s)", flush=True)
 
-    narration_vi = (
-        "V-Mimic Studio 3.0, nhà máy dữ liệu Physical AI có chủ quyền đầu tiên tại Việt Nam. "
-        "Đặt điện thoại quay thẳng đứng từ trên xuống bàn, hệ thống tự làm mờ mặt Nghị định 13 bằng VNPT SmartVision và trích xuất 21 khớp tay kèm độ cao 3D ở 30 khung hình mỗi giây. "
-        "Cánh tay 5 ngón 22 bậc tự do DexArm-22 đạt 20 trên 20 lượt kiểm định 100 phần trăm qua 4 kỹ năng: phân loại màu, đóng gói 3 hình khối, xếp chồng 2 tầng và đẩy phẳng 4 ngón với sai số dưới nửa milimét. "
-        "Hệ thống đồng thời nhân bản cho robot công nghiệp Panda, UR5e và chặn sạch mẫu lỗi qua Physics Gate cùng VNPT V Swift. "
-        "Học máy vòng kín đạt 91 phẩy 7 phần trăm trên vị trí mới và 82 phẩy 5 phần trăm dưới nhiễu OOD. "
-        "V-Mimic Studio, AI có chủ quyền cho Việt Nam."
-    )
-    (ROOT / "proposal_round1" / "video_voiceover_script.txt").write_text(narration_vi, encoding="utf-8")
+    if args.with_tts and len(seg_wavs) == len(chapters_script):
+        ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        concat_txt = tmp_dir / "concat.txt"
+        concat_txt.write_text(
+            "\n".join(f"file '{p.resolve().as_posix()}'" for p in seg_wavs),
+            encoding="utf-8",
+        )
+        voice_wav = tmp_dir / "voice_full.wav"
+        subprocess.run(
+            [ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-c", "copy", str(voice_wav)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        bed_wav = tmp_dir / "ambient_bed.wav"
+        _generate_ambient_bed(bed_wav, max(total_sec, _probe_dur(voice_wav) + 0.5))
 
-    audio_mp3 = ROOT / "proposal_round1" / "_tmp_voiceover.mp3"
-    has_audio = False
-    tts_engine = ""
-    audio_tempo = 1.0
-    if args.with_tts:
-        try:
-            tts_engine = asyncio.run(_synthesize_tts_mp3(narration_vi, audio_mp3, voice="vi-VN-HoaiMyNeural"))
-            audio_dur = _probe_duration_sec(audio_mp3)
-            vid_dur = len(all_frames) / FPS
-            # Điều chỉnh tốc độ đọc mượt (1.0 - 1.32x) để khớp tự nhiên với nhịp cảnh, tránh dư khung tĩnh
-            if audio_dur > vid_dur * 0.96:
-                audio_tempo = min(1.32, max(1.0, audio_dur / (vid_dur * 0.96)))
-            eff_audio_dur = audio_dur / audio_tempo
-            if eff_audio_dur + 0.8 > vid_dur:
-                # Kéo dài nhẹ đều bằng cách giữ cuối mỗi cảnh hợp lý qua Outro (tối đa vài giây)
-                extra = int((eff_audio_dur + 0.8 - vid_dur) * FPS)
-                all_frames.extend([all_frames[-1]] * extra)
-                print(f"Can chinh nhe tempo={audio_tempo:.2f}x + {extra} frame ({eff_audio_dur:.1f}s -> {(len(all_frames)/FPS):.1f}s)")
-            else:
-                print(f"Khop nhip hoan hao: video={vid_dur:.1f}s, audio={eff_audio_dur:.1f}s (tempo={audio_tempo:.2f}x)")
-            has_audio = True
-        except Exception as exc:
-            print(f"[WARN] Khong tao duoc TTS ({exc}), giu ban video khong tieng.")
-
-    imageio.mimsave(str(silent_path), all_frames, fps=FPS)
-    dur = len(all_frames) / FPS
-    print(f"Da dung Video PoC Silent: {silent_path} ({len(all_frames)} frames, {dur:.1f}s)")
-
-    if has_audio and audio_mp3.exists():
-        _mux_video_and_audio(silent_path, audio_mp3, final_path, tempo=audio_tempo)
-        audio_mp3.unlink(missing_ok=True)
-        print(f"Da ghep giong thuyet minh tieng Viet ({tts_engine}) vao: {final_path} ({final_path.stat().st_size:,} bytes)")
+        cmd = [
+            ffmpeg, "-y",
+            "-i", str(silent_path),
+            "-i", str(voice_wav),
+            "-i", str(bed_wav),
+            "-filter_complex", "[1:a]volume=1.05[v];[2:a]volume=1.0[b];[v][b]amix=inputs=2:duration=longest:dropout_transition=2[aout]",
+            "-map", "0:v:0", "-map", "[aout]",
+            "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
+            str(final_path),
+        ]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        print(f"Da ghep thoai khop tung hoi ({tts_used}) + nhac nen ambient vao: {final_path} ({final_path.stat().st_size:,} bytes)")
     else:
-        import shutil
         shutil.copy2(silent_path, final_path)
+
+    shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

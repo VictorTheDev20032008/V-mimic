@@ -171,16 +171,19 @@
   // ------------------------------------------------------------------
   // 3. REAL-TIME LIVE STREAM & RECORDING (30 FPS MJPEG)
   // ------------------------------------------------------------------
-  $("btnConnect").addEventListener("click", async () => {
+  async function startLiveStream(overrideMode) {
     setError("");
-    $("btnConnect").disabled = true;
-    $("btnConnect").textContent = "Đang kết nối...";
+    const isDemo = overrideMode === "demo_sim";
+    const btn = isDemo ? $("btnDemoLive") : $("btnConnect");
+    const origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Đang khởi chạy...";
     const payload = {
-      mode: currentSource === "droidcam" && dcSubMode === "wifi" ? "droidcam_wifi" : "camera_index",
+      mode: isDemo ? "demo_sim" : (currentSource === "droidcam" && dcSubMode === "wifi" ? "droidcam_wifi" : "camera_index"),
       droidcam_ip: $("dcIpInput").value.trim(),
       camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
       rotate_deg: currentRotate,
-      mirror: currentSource === "webcam" && currentCamView !== "top_down",
+      mirror: !isDemo && currentSource === "webcam" && currentCamView !== "top_down",
       robot: $("selRobot").value,
       task: $("selTask").value,
       camera_view: currentCamView,
@@ -195,26 +198,30 @@
       });
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || "Không thể kết nối nguồn camera");
-      // Force reload MJPEG streams cleanly
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
       $("robotFeed").src = `/api/stream/robot?t=${ts}`;
       $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName($("selRobot").value)}`;
       $("btnConnect").classList.add("hidden");
+      $("btnDemoLive").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
       $("btnRecord").disabled = false;
     } catch (err) {
       setError(err.message);
     } finally {
-      $("btnConnect").disabled = false;
-      $("btnConnect").textContent = "Kết nối Live Stream";
+      btn.disabled = false;
+      btn.textContent = origText;
     }
-  });
+  }
+
+  $("btnConnect").addEventListener("click", () => startLiveStream(null));
+  $("btnDemoLive").addEventListener("click", () => startLiveStream("demo_sim"));
 
   $("btnDisconnect").addEventListener("click", async () => {
     await fetch("/api/camera/stop", { method: "POST" });
     $("btnDisconnect").classList.add("hidden");
     $("btnConnect").classList.remove("hidden");
+    $("btnDemoLive").classList.remove("hidden");
     $("btnRecord").disabled = true;
     $("btnRecord").classList.remove("hidden");
     $("btnStopRecord").classList.add("hidden");

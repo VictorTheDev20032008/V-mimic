@@ -200,3 +200,55 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
         txt = path.read_text(encoding="utf-8")
         for b in banned:
             assert b not in txt, f"Found banned text '{b}' in {path}"
+
+
+def test_studio_v4_1click_demo_and_dexarm22_lerobot_export() -> None:
+    import time
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+
+    # 1. Kiểm thử nút 1-Click Demo Top-Down (0 Cam) ở chế độ demo_sim
+    r_start = client.post("/api/camera/start", json={"mode": "demo_sim", "robot": "DexArm5", "task": "ColorSort"})
+    assert r_start.status_code == 200
+    try:
+        time.sleep(0.55)
+        st = client.get("/api/status").json()
+        assert st["active"] is True
+        assert "DEMO_TOPDOWN" in st["resolved_source"]
+        assert st["fps"] > 0.0
+        assert st["robot_name"] == "DexArm5"
+    finally:
+        client.post("/api/camera/stop")
+
+    # 2. Kiểm thử xuất LeRobotDataset v2.1 chuẩn 22-DOF gốc cho DexArm5
+    r_exp = client.post("/api/export/lerobot", json={"robot_filter": "DexArm5"})
+    assert r_exp.status_code == 200
+    data = r_exp.json()
+    assert data["action_dim"] == 22
+    assert data["total_episodes"] >= 4
+    assert data["total_frames"] >= 500
+    assert data["zip_url"] == "/api/files/lerobot_dexarm22.zip"
+
+
+def test_v4_deliverables_conciseness_and_zero_rubric_labels() -> None:
+    import re
+    from pptx import Presentation
+
+    # 1. Kiểm tra bộ 12 Slide Keynote không còn nhãn chấm điểm học sinh
+    pptx_path = ROOT / "proposal_round1" / "Slide_V-Mimic_Studio_VNPT_AI_2026.pptx"
+    assert pptx_path.exists()
+    prs = Presentation(str(pptx_path))
+    assert len(prs.slides) == 12, f"Expected 12 Keynote slides, got {len(prs.slides)}"
+    for idx, sl in enumerate(prs.slides, 1):
+        txt = " ".join(sh.text_frame.text for sh in sl.shapes if sh.has_text_frame)
+        assert not re.search(r"Tiêu chí\s+\d", txt, re.IGNORECASE), f"Slide {idx} still contains rubric label!"
+        assert not re.search(r"\(\d+đ\)", txt), f"Slide {idx} still contains '(Xđ)' exam label!"
+
+    # 2. Kiểm tra Proposal Markdown súc tích (<= 4,200 từ) và không còn nhãn điểm thi
+    prop_md = (ROOT / "proposal_round1" / "proposal_v_mimic_full.md").read_text(encoding="utf-8")
+    words = len(re.findall(r"\S+", prop_md))
+    assert words <= 4200, f"Proposal too verbose ({words} words > 4200)"
+    assert not re.search(r"\(\d+\s*ĐIỂM\)", prop_md), "Proposal still contains '(X ĐIỂM)' header tag!"
+    assert not re.search(r"\(\d+đ\)", prop_md), "Proposal still contains '(Xđ)' header tag!"

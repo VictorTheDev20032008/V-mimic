@@ -1,20 +1,15 @@
-[CẬP NHẬT TIẾN ĐỘ DỰ ÁN V-MIMIC STUDIO v3.0 — VNPT AI HACKATHON 2026]
-Chào cả team, hệ thống vừa hoàn thành đợt nâng cấp lớn phiên bản v3.0 cho toàn bộ gói nộp Vòng 1 (hạn chót 26/12/2026). Tóm tắt những gì ĐÃ XONG:
+[CẬP NHẬT V-MIMIC STUDIO v4.0 — ĐẠI TU THẨM MỸ BGK & NÂNG CẤP SẢN PHẨM]
+Chào cả team, bộ hồ sơ nộp Vòng 1 (hạn 26/12) vừa được rà soát theo góc nhìn Ban Giám Khảo & GVHD và nâng cấp lên bản v4.0 hoàn chỉnh:
 
-1. Nâng cấp cốt lõi v3.0 chạy thật trên máy (0 USD phần cứng):
-   - Cánh tay công nghiệp 5 ngón 22-DOF (V-Mimic DexArm-22): đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp sau kiểm định thả tay và lắng ổn định (ColorSort phân loại 3 màu 5/5, KittingPack 3 hình khối Power/Tripod/Pinch 5/5, PrecisionStack xếp chồng 2 tầng 5/5, PushAlign đẩy phẳng 4 ngón 5/5; sai số IK 0,40-0,53 mm, lực êm ~20 N, chạy live 48 FPS trên CPU!).
-   - Hình học Camera Top-Down đặt thẳng đứng trên mặt bàn: tay gần camera/màn hình = cao xa bàn; tay xa camera/màn hình = sát bàn, suy trực tiếp tọa độ (X, Y, Z) + góc xoay cổ tay Wrist Yaw + hiệu chuẩn nhanh 2 nút ngay trên web.
-   - Real-Time Web Studio 30 FPS (FastAPI): kết nối trực tiếp DroidCam iPhone (Wi-Fi/USB) không giật lag + Kéo-thả Video MP4/MOV tự xuất CSV/JSON/NPZ/LeRobot .ZIP.
-   - Giữ vững toàn bộ benchmark nền: Đa robot Panda/UR5e 8/10 PASS, PickPlaceCan 5/5 PASS (100%), Ablation vòng kín 12 bố cục Unseen tăng từ 0% -> 91,7% (Q-Score 95,8%), OOD T0-T3 đạt 82,5% (33/40 tập).
+1. Nâng cấp thẩm mỹ & kể chuyện:
+   - Bộ 12 Slide chuẩn Keynote (Slide_V-Mimic_Studio_VNPT_AI_2026.pptx): cắt giảm mạnh chữ thừa, bỏ sạch nhãn điểm số, thêm 4 hình minh họa độc quyền + 4 ảnh 3D Studio DexArm-22, đã kiểm duyệt trực quan 0 lỗi đè chữ / tràn khung.
+   - Video PoC Full HD 1080p kể chuyện 7 hồi (V-Mimic_PoC_Highlight.mp4): khớp thoại từng hồi, nhạc nền công nghệ nhẹ, chuyển cảnh mượt, biểu đồ cột chạy động nền tối.
+   - Proposal Word trắng đen rút gọn sắc bén (~3.400 từ) & Thư mời GVHD rút gọn ~330 từ (đọc trong 30 giây, gọn 1 trang A4).
 
-2. Bộ sản phẩm v3.0 đã đồng bộ 100% sẵn sàng nộp Vòng 1:
-   - Proposal Word thuần trắng đen (nhúng đủ 5 biểu đồ 300 DPI mới nhất): proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx
-   - Bộ 14 Slide PowerPoint 16:9: proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx
-   - Video PoC Highlight HD có lồng giọng thuyết minh tiếng Việt: proposal_round1/V-Mimic_PoC_Highlight.mp4
-   - Website Showcase tương tác (9 video thật gồm 4 kỹ năng 5 ngón + Máy tính ROI): web_showcase/index.html
-   - Bộ tài liệu GVHD, Thành viên & Cẩm nang bàn giao A-Z cho Lead (Word trắng đen): team_docs/01..05_*.docx
+2. Nâng cấp sản phẩm cốt lõi:
+   - DexArm-22 (5 ngón 22-DOF): nâng đồ họa bàn công nghiệp 960x720 + video quay 360° Turntable; đạt 20/20 PASS (4 kỹ năng), 12/12 PASS OOD Gauntlet (ma sát -25%, khối lượng +25%, nhiễu 3mm) và xuất bộ LeRobotDataset v2.1 (22-DOF, 1.134 frames).
+   - Real-Time Studio 30 FPS: thêm nút 1-Click "Chạy Demo Top-Down (0 Cam)" để BGK xem live ngay lập tức không cần cắm webcam/iPhone.
+   - Website Showcase (web_showcase/index.html): đồng bộ đủ 10 video thật.
 
-3. Việc CẢ TEAM cần chốt ngay:
-   - Kiểm tra tất cả thành viên đều ĐỦ 18 TUỔI (điều kiện bắt buộc của BTC).
-   - Gửi Tên đội + Họ tên/MSSV từng bạn + phân vai trong file 03 để chạy 1 lệnh finalize_submission.py điền đồng bộ.
-   - Đặt điện thoại quay Top-Down 15 giây thao tác tay trên bàn, kéo thả web_showcase lên Netlify Drop (30 giây) lấy link HTTPS gắn mã QR vào Proposal & nộp sớm trước hạn 26/12!
+3. Việc chốt ngay hôm nay:
+   - Gửi Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo thả web_showcase lên Netlify Drop để chạy 1 lệnh finalize_submission.py chèn Mã QR & nộp sớm trước hạn 26/12!

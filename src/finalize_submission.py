@@ -2,7 +2,7 @@
 Công cụ chốt đồng bộ 1-lệnh trước khi nộp bài Vòng 1 (`finalize_submission.py`):
   1. Tạo Mã QR thuần trắng đen 300 DPI trỏ tới Website Showcase của đội.
   2. Tự động điền Tên đội, Trưởng nhóm, Link Website vào Proposal Markdown.
-  3. Xuất lại sạch sẽ Proposal Word thuần trắng đen (kèm Mã QR), 14 Slide `.pptx` và các file team!
+  3. Xuất lại sạch sẽ Proposal Word thuần trắng đen (kèm Mã QR), 12 Slide Keynote `.pptx` và các file team!
 
 Ví dụ chạy:
   .\.venv\Scripts\python.exe src\finalize_submission.py ^

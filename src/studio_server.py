@@ -1997,6 +1997,12 @@ if _def_manifest.exists():
 if UI_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(UI_DIR)), name="static")
 
+try:
+    from src.vmimic_v10.studio_v10_router import create_v10_router
+    app.include_router(create_v10_router(adapter))
+except Exception as _v10_exc:
+    print(f"[V-Mimic v10] Router load warning: {_v10_exc}")
+
 
 def _collect_shadow_demos() -> dict[str, Any]:
     bench_path = OUTPUT_ROOT / "shadow_dexterous" / "shadow_benchmark.json"
@@ -2103,7 +2109,7 @@ class CameraStartReq(BaseModel):
 def health_check():
     with engine._lock:
         ready = bool(engine.telemetry.get("robot_ready", False))
-    return {"status": "ok", "version": "9.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
+    return {"status": "ok", "version": "9.0", "v10_engine": "10.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
 
 
 @app.post("/api/camera/start")

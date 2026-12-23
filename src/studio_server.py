@@ -207,6 +207,8 @@ class RealTimeStudioEngine:
             "right_detected": False,
             "left_gesture": "REST",
             "right_gesture": "REST",
+            "palm_orientation": "PALM UP · NGỬA",
+            "palm_roll_deg": 0.0,
             "handedness": "Right",
             "mirror": True,
             "gripper_closed": False,
@@ -980,8 +982,8 @@ class RealTimeStudioEngine:
             static_image_mode=False,
             max_num_hands=2,     # Tự động nhận diện đồng thời 1 tay hoặc 2 tay (Bimanual 48-DOF)!
             model_complexity=1,  # Full 3D world_landmarks chuẩn xác cao (giữ 25-30 FPS ở khung 560px!)
-            min_detection_confidence=0.45,
-            min_tracking_confidence=0.45,
+            min_detection_confidence=0.38,  # Nhạy cả tay úp lẫn tay ngửa khi quay từ trên xuống (Top-Down) lẫn Front!
+            min_tracking_confidence=0.38,
         ) as hands, mp_face_det.FaceDetection(
             model_selection=0,
             min_detection_confidence=0.38,
@@ -1038,6 +1040,8 @@ class RealTimeStudioEngine:
                     right_detected = False
                     left_gesture = str(self.telemetry.get("left_gesture", "REST"))
                     right_gesture = str(self.telemetry.get("right_gesture", "REST"))
+                    palm_orientation = str(self.telemetry.get("palm_orientation", "PALM UP · NGỬA"))
+                    palm_roll_deg = float(self.telemetry.get("palm_roll_deg", 0.0))
                     geometric_hand = str(self.telemetry.get("handedness", "Right"))
                     gripper_closed = False
                     wrist_xyz = [0.0, 0.0, 0.0]
@@ -1129,30 +1133,34 @@ class RealTimeStudioEngine:
                                 )
                                 tot_ik += float(r_out["solve_ms"])
                                 min_p_all = min(min_p_all, float(r_out["min_pinch_mm"]))
-                                wa = r_out["wrist_angles"]  # [side_tilt, flex_tilt, forearm_roll]
+                                wa = r_out["wrist_angles"]  # [side_tilt, flex_tilt, roll_up, roll_down]
+                                roll_up = float(r_out.get("forearm_roll_up", wa[2]))
+                                roll_down = float(r_out.get("forearm_roll_down", wa[2]))
+                                palm_orientation = str(r_out.get("palm_orientation", "PALM UP · NGỬA"))
+                                palm_roll_deg = float(r_out.get("palm_roll_deg", 0.0))
 
                                 # Khi chỉ giơ 1 tay: lấy tâm màn hình (0.50) để quét trọn trái↔phải dễ dàng!
                                 cx_ref = 0.50 if hands_count == 1 else (0.30 if slot == "left" else 0.70)
 
                                 if self.mount_mode == "fixed_bench":
-                                    # Ray bàn cố định: trượt mượt Trái↔Phải (±18cm), Lên↕Xuống (-7..+18cm), Gần↔Xa & xoay cổ tay!
+                                    # Ray bàn cố định: trượt mượt Trái↔Phải, Lên↕Xuống, Gần↔Xa & xoay tròn đủ ±180° Tay Ngửa↔Úp!
                                     if self.camera_view == "front":
                                         ax = float(np.clip((ps_k - 0.18) * 0.65, -0.09, 0.12))
                                         ay = float(np.clip((cx_ref - cx_k) * 0.48, -0.18, 0.18))
-                                        az = float(np.clip((0.56 - cy_k) * 0.42 * z_sens + 0.03, -0.07, 0.18))
+                                        az = float(np.clip((0.56 - cy_k) * 0.42 * z_sens + 0.03, -0.07, 0.14))
                                     else:
                                         h_r = float(np.clip(0.50 + (float(td_k["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
                                         ax = float(np.clip(td_k["table_xyz"][0] * 0.55, -0.09, 0.12))
                                         ay = float(np.clip(td_k["table_xyz"][1] * 0.65, -0.18, 0.18))
-                                        az = float(np.clip((h_r - 0.45) * 0.28, -0.07, 0.18))
+                                        az = float(np.clip((h_r - 0.45) * 0.28, -0.07, 0.14))
                                     target_arm = np.array([
                                         ax, ay, az,
-                                        float(np.clip(wa[0] * 0.42, -0.60, 0.60)),
-                                        float(np.clip(wa[1] * 0.42, -0.45, 0.45)),
-                                        float(np.clip(-wa[2] * 0.62, -0.70, 0.70)),
+                                        float(np.clip(wa[0] * 0.45, -0.85, 0.85)),
+                                        float(np.clip(wa[1] * 0.45, -0.65, 0.65)),
+                                        float(np.clip(-roll_up, -3.38, 3.38)),
                                     ], dtype=np.float32)
                                 else:
-                                    # 2 cánh tay vươn rộng trên toàn mặt bàn (gắp bóng / xoay van / bấm nút)
+                                    # 2 cánh tay vươn rộng trên toàn mặt bàn + xoay đủ ±180° (0° = Tay Úp gắp vật, ±180° = Tay Ngửa!)
                                     if self.camera_view == "front":
                                         ax = float(np.clip((ps_k - 0.17) * 1.25, -0.14, 0.30))
                                         ay = float(np.clip((cx_ref - cx_k) * 0.86, -0.32, 0.32))
@@ -1165,9 +1173,9 @@ class RealTimeStudioEngine:
                                         az = float(np.clip((h_r - 0.50) * 0.42, -0.16, 0.22))
                                     target_arm = np.array([
                                         ax, ay, az,
-                                        float(np.clip(wa[2] * 0.55, -0.95, 0.95)),
-                                        float(np.clip(wa[1] * 0.45, -0.65, 0.65)),
-                                        float(np.clip(wa[0] * 0.45, -0.75, 0.75)),
+                                        float(np.clip(roll_down, -3.38, 3.38)),
+                                        float(np.clip(wa[1] * 0.50, -0.80, 0.80)),
+                                        float(np.clip(wa[0] * 0.50, -0.95, 0.95)),
                                     ], dtype=np.float32)
 
                                 if slot == "left":
@@ -1280,6 +1288,8 @@ class RealTimeStudioEngine:
                                 shadow_ctrl_20 = sret["ctrl_20"].tolist()
                                 shadow_wrist_rpy = [float(a) for a in sret["wrist_rpy"]]
                                 wrist_rpy_deg = [round(float(np.degrees(a)), 1) for a in shadow_wrist_rpy]
+                                palm_orientation = str(sret.get("palm_orientation", "PALM UP · NGỬA"))
+                                palm_roll_deg = float(sret.get("palm_roll_deg", 0.0))
                                 min_pinch_mm = float(sret["min_pinch_mm"])
                                 gesture_label = str(sret["gesture_label"])
                                 ik_ms = float(sret["solve_ms"])
@@ -1350,14 +1360,15 @@ class RealTimeStudioEngine:
                     else:
                         cur_fps = self.telemetry["fps"]
 
-                    # HUD siêu gọn góc trên video
+                    # HUD siêu gọn góc trên video (kèm trạng thái Tay Úp / Ngửa!)
                     badge_col = (16, 185, 129) if gripper_closed else (59, 130, 246)
+                    ori_short = "PALM-UP" if "UP" in palm_orientation else ("PALM-DN" if "DOWN" in palm_orientation else "SIDE")
                     if self.robot_name == "BimanualShadow48":
-                        hud_text = f"{cur_fps:4.1f} FPS | {hands_count} HAND(S) | {gesture_label[:30]}"
+                        hud_text = f"{cur_fps:4.1f} FPS | {hands_count}H | {ori_short} | {gesture_label[:24]}"
                     elif self.camera_view == "top_down":
-                        hud_text = f"{cur_fps:4.1f} FPS | TOP-DOWN | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
+                        hud_text = f"{cur_fps:4.1f} FPS | TOP-DOWN | {ori_short} | {gesture_label[:18]}"
                     else:
-                        hud_text = f"{cur_fps:4.1f} FPS | FRONT | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
+                        hud_text = f"{cur_fps:4.1f} FPS | FRONT | {ori_short} | {gesture_label[:18]}"
                     box_w = min(w_img - 16, 18 + len(hud_text) * 9)
                     cv2.rectangle(bgr, (10, 10), (box_w, 38), (15, 23, 42), -1)
                     cv2.putText(
@@ -1385,6 +1396,8 @@ class RealTimeStudioEngine:
                             "right_detected": right_detected,
                             "left_gesture": left_gesture,
                             "right_gesture": right_gesture,
+                            "palm_orientation": palm_orientation,
+                            "palm_roll_deg": round(palm_roll_deg, 1),
                             "handedness": geometric_hand,
                             "gripper_closed": gripper_closed,
                             "faces_masked": len(cached_faces),
@@ -1960,7 +1973,7 @@ class CameraStartReq(BaseModel):
 def health_check():
     with engine._lock:
         ready = bool(engine.telemetry.get("robot_ready", False))
-    return {"status": "ok", "version": "7.3", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
+    return {"status": "ok", "version": "8.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
 
 
 @app.post("/api/camera/start")

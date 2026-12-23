@@ -25,6 +25,7 @@ from pptx.util import Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 FIG_DIR = ROOT / "proposal_round1" / "figures_color"
 ART_DIR = ROOT / "proposal_round1" / "artworks"
+PLATES_DIR = ROOT / "proposal_round1" / "visual_plates"
 
 # Hệ màu nhận diện thống nhất (Midnight Navy + VNPT Blue + Sovereign Emerald)
 MIDNIGHT = RGBColor(0x0B, 0x12, 0x21)
@@ -288,43 +289,16 @@ def build_deck(out_path: Path, bench: dict) -> None:
     )
 
     # ==================================================================
-    # SLIDE 03: GIẢI PHÁP — CAMERA TOP-DOWN 0 USD (VISUAL HERO)
+    # SLIDE 03: CƠ CHẾ HOẠT ĐỘNG END-TO-END (PLATE 02 — VISUAL FIRST!)
     # ==================================================================
     s3 = prs.slides.add_slide(blank)
-    _set_bg(s3, OFF_WHITE)
-    _add_header(s3, "02 · Giải pháp đột phá", "V-Mimic Studio: Camera Đặt Thẳng Đứng — 0 USD Phần Cứng", 3)
-
-    # Trái: Hình minh họa Apple-style Top-Down Overhead!
-    _rect(s3, 0.65, 1.32, 7.25, 5.55, WHITE, border_rgb=BORDER)
-    _add_pic_fit(s3, ART_DIR / "topdown_overhead_setup.png", 0.72, 1.38, 7.11, 4.68)
-    _rect(s3, 0.65, 6.14, 7.25, 0.73, MIDNIGHT)
-    _textbox(
-        s3, 0.80, 6.26, 6.95, 0.50,
-        "Top-Down Inverse-Depth:  Tay gần camera = Cao  ·  Tay xa camera = Sát bàn  ·  30 FPS",
-        size=11.5, bold=True, color=MINT, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE,
-    )
-
-    # Phải: 3 bước quy trình tối giản, có số tròn nổi bật
-    steps_s3 = [
-        ("1", "Quay 15 giây & Nói tiếng Việt", "Đặt iPhone (DroidCam) hoặc Camera AI quay thẳng trên bàn kèm lời nhắc lực (Think-Aloud).", ELECTRIC),
-        ("2", "Tự suy 21 khớp 3D & Độ cao Z", "Ẩn danh mặt NĐ 13 tức thì; đọc trọn 5 ngón, tọa độ (X, Y, Z) và góc xoay cổ tay Wrist Yaw.", EMERALD),
-        ("3", "Nhân bản & Kiểm định Vật lý", "1 video sinh 100+ quỹ đạo đa robot (5 ngón & 2 ngón), lọc sạch 100% lỗi qua MuJoCo Gate.", VNPT_BLUE),
-    ]
-    for i, (num, st_t, st_d, col) in enumerate(steps_s3):
-        cy = 1.32 + i * 1.92
-        _rect(s3, 8.15, cy, 4.53, 1.72, WHITE, border_rgb=BORDER)
-        badge = s3.shapes.add_shape(MSO_SHAPE.OVAL, Inches(8.38), Inches(cy + 0.25), Inches(0.50), Inches(0.50))
-        badge.fill.solid()
-        badge.fill.fore_color.rgb = col
-        badge.line.fill.background()
-        tf_b = badge.text_frame
-        tf_b.vertical_anchor = MSO_ANCHOR.MIDDLE
-        pb = tf_b.paragraphs[0]
-        pb.alignment = PP_ALIGN.CENTER
-        _run(pb, num, 16, bold=True, color=WHITE)
-
-        _textbox(s3, 9.02, cy + 0.20, 3.50, 0.38, st_t, size=14, bold=True, color=INK)
-        _textbox(s3, 9.02, cy + 0.62, 3.50, 0.95, st_d, size=11.5, color=MUTED)
+    _set_bg(s3, RGBColor(0x06, 0x06, 0x09))
+    _add_header(s3, "02 · Cơ chế hoạt động", "Từ 1 Video Tay Người (0 USD) → Chuyển Động Robot 48-DOF → Dữ Liệu AI", 3, dark=True)
+    p2_img = PLATES_DIR / "plate_02_video_to_motion_mechanism.png"
+    if p2_img.exists():
+        _add_pic_fit(s3, p2_img, 0.35, 1.18, 12.63, 6.12)
+    else:
+        _add_pic_fit(s3, ART_DIR / "topdown_overhead_setup.png", 0.65, 1.32, 12.03, 5.55)
 
     # ==================================================================
     # SLIDE 04: HAI MIỀN ỨNG DỤNG & CHỦ QUYỀN DỮ LIỆU (SOVEREIGN AI)
@@ -409,59 +383,47 @@ def build_deck(out_path: Path, bench: dict) -> None:
     )
 
     # ==================================================================
-    # SLIDE 06: KIẾN TRÚC 5 TẦNG & REAL-TIME STUDIO 30 FPS
+    # SLIDE 06: MÔ HÌNH CƠ KHÍ TAY ROBOT THẬT SHADOW HAND E3M5 (PLATE 01!)
     # ==================================================================
     s6 = prs.slides.add_slide(blank)
-    _set_bg(s6, OFF_WHITE)
-    _add_header(s6, "03 · Kiến trúc hệ thống", "Kiến Trúc 5 Tầng End-to-End & Real-Time Studio 30 FPS", 6)
-
-    _rect(s6, 0.65, 1.24, 12.03, 4.92, WHITE, border_rgb=BORDER)
-    _add_pic_fit(s6, FIG_DIR / "fig1_architecture.png", 0.78, 1.32, 11.77, 4.76)
-
-    foot_pills = [
-        ("DexPilot + AnyTeleop IK", "MediaPipe 3D + One-Euro Filter (9–12 ms)", VNPT_BLUE),
-        ("FastAPI 30 FPS · Twin 30 Hz", "ShadowHand-24, DroidCam & 10 nút cử chỉ 1-Click", EMERALD),
-        ("Chuẩn Mở LeRobot v2.1", "Xuất 26-DOF + 6 xúc giác, 22-DOF & 7-DOF", ELECTRIC),
-    ]
-    for i, (t, d, col) in enumerate(foot_pills):
-        px = 0.65 + i * 4.11
-        _rect(s6, px, 6.32, 3.81, 0.76, WHITE, border_rgb=BORDER)
-        _rect(s6, px, 6.32, 0.08, 0.76, col)
-        _textbox(s6, px + 0.20, 6.38, 3.50, 0.30, t, size=11.5, bold=True, color=INK)
-        _textbox(s6, px + 0.20, 6.68, 3.50, 0.32, d, size=10, color=MUTED)
+    _set_bg(s6, RGBColor(0x06, 0x06, 0x09))
+    _add_header(s6, "03 · Thiết kế Cơ khí Thực tế", "Mô Hình Tay Robot 5 Ngón Thật — Shadow Dexterous Hand E3M5 (CAD STL)", 6, dark=True)
+    p1_img = PLATES_DIR / "plate_01_shadow_hand_cad_blueprint.png"
+    if p1_img.exists():
+        _add_pic_fit(s6, p1_img, 0.35, 1.18, 12.63, 6.12)
+    else:
+        _add_pic_fit(s6, FIG_DIR / "fig1_architecture.png", 0.78, 1.32, 11.77, 4.76)
 
     # ==================================================================
-    # SLIDE 07: ĐỘT PHÁ BÀN TAY 24-DOF SHADOW HAND CAD (DARK HERO SHOWCASE)
+    # SLIDE 07: KIỂM CHỨNG LẬT TAY 180° ÚP↔NGỬA & 5 BẢN ĐỒ CÔNG NGHIỆP (PLATES 03 & 04!)
     # ==================================================================
     s7 = prs.slides.add_slide(blank)
-    _set_bg(s7, MIDNIGHT)
-    _add_header(s7, "04 · Bằng chứng 3D Robotics", "Bàn Tay 24-DOF Shadow Hand CAD & DexPilot IK: 4 Kỹ Năng Tinh Xảo", 7, dark=True)
+    _set_bg(s7, RGBColor(0x06, 0x06, 0x09))
+    _add_header(s7, "04 · Bằng chứng Vật lý 3D", "Kiểm Chứng Tay Ngửa ↔ Úp 180°, Khớp Từng Đốt & 5 Map Công Nghiệp", 7, dark=True)
 
-    # Lưới 2x2 ảnh sạch từ 4 kỹ năng tiếp xúc phức tạp trên Shadow Hand 24-DOF
-    sh_tiles = [
-        ("InHandCubeRotate · Lật 124,6° (5/5)", ART_DIR / "shadow_inhandcuberotate.png"),
-        ("ValveDialTurn · Vặn van 107,2° (4/5)", ART_DIR / "shadow_valvedialturn.png"),
-        ("MicroPinchInsert · Kẹp 18mm (5/5)", ART_DIR / "shadow_micropinchinsert.png"),
-        ("BottleTiltPour · Rót 3/3 bi (4/5)", ART_DIR / "shadow_bottletiltpour.png"),
-    ]
-    for i, (lbl, imgp) in enumerate(sh_tiles):
-        r_i, c_i = divmod(i, 2)
-        tx = 0.65 + c_i * 4.02
-        ty = 1.28 + r_i * 2.94
-        _rect(s7, tx, ty, 3.84, 2.78, DARK_CARD, border_rgb=DARK_BORDER)
-        _add_pic_fit(s7, imgp, tx + 0.04, ty + 0.04, 3.76, 2.34)
-        _rect(s7, tx, ty + 2.40, 3.84, 0.38, RGBColor(0x0F, 0x17, 0x2A))
-        _textbox(s7, tx + 0.10, ty + 2.45, 3.64, 0.28, lbl, size=10.8, bold=True, color=MINT, align=PP_ALIGN.CENTER)
+    p3_img = PLATES_DIR / "plate_03_palm_flip_and_phalanx_proof.png"
+    p4_img = PLATES_DIR / "plate_04_bimanual_5maps_industrial.png"
+    if p3_img.exists() and p4_img.exists():
+        _rect(s7, 0.45, 1.24, 6.12, 4.46, DARK_CARD, border_rgb=DARK_BORDER)
+        _add_pic_fit(s7, p3_img, 0.50, 1.29, 6.02, 3.84)
+        _textbox(s7, 0.55, 5.20, 5.92, 0.42, "Lật tay Ngửa (0°) ↔ Nghiêng (90°) ↔ Úp (180°) trên Front & Top-Down + MCP/PIP độc lập", size=10.5, bold=True, color=MINT, align=PP_ALIGN.CENTER)
 
-    # Cột phải: 3 chỉ số đo thật + LeRobot 26-DOF + 6 Tactile
-    sh_pass = f"{sh.get('total_passed', 18)} / {sh.get('total_trials', 20)}"
-    sh_ood_str = f"{sh_ood.get('total_passed', 11)} / {sh_ood.get('total_trials', 12)}"
-    _add_kpi_tile(s7, 8.88, 1.28, 3.80, 1.48, sh_pass, "PASS 4 kỹ năng phức tạp (90%)\n0 khóa ảo · Kiểm định sau thả tay", MINT, dark=True, val_pt=30)
-    _add_kpi_tile(s7, 8.88, 2.94, 3.80, 1.48, "9–12 ms", "DexPilot + AnyTeleop 24-DOF IK\nOne-Euro Filter · 6 vùng xúc giác (N)", ELECTRIC, dark=True, val_pt=28)
-    _add_kpi_tile(s7, 8.88, 4.60, 3.80, 1.48, sh_ood_str, "Shadow OOD T1–T3 (91,7%)\nSong hành DexArm-22 (20/20 PASS)", MINT, dark=True, val_pt=28)
+        _rect(s7, 6.76, 1.24, 6.12, 4.46, DARK_CARD, border_rgb=DARK_BORDER)
+        _add_pic_fit(s7, p4_img, 6.81, 1.29, 6.02, 3.84)
+        _textbox(s7, 6.86, 5.20, 5.92, 0.42, "5 Map 3D Zero-Code Skill Factory · Sắp xếp bóng, Đóng bộ, Bảng van, Rót mẫu, Bàn tự do", size=10.5, bold=True, color=ELECTRIC, align=PP_ALIGN.CENTER)
 
-    _rect(s7, 8.88, 6.26, 3.80, 0.74, EMERALD)
-    _textbox(s7, 8.98, 6.36, 3.60, 0.56, "LeRobotDataset v2.1 (26-DOF + 6 Tactile)\nTài sản Apache-2.0 DeepMind · 0 USD phần cứng", size=10.8, bold=True, color=WHITE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+        sh_pass = f"{sh.get('total_passed', 18)}/{sh.get('total_trials', 20)}"
+        sh_ood_str = f"{sh_ood.get('total_passed', 11)}/{sh_ood.get('total_trials', 12)}"
+        k7 = [
+            ("±180°", "Phân biệt Tay Úp ↔ Ngửa\nFront & Top-Down Cam", MINT),
+            ("22 / 30", "Bimanual 48-DOF PASS\nĐiểm 98,4/100 · 1.410 frames", ELECTRIC),
+            (sh_pass, "Shadow-24 Tinh xảo (90%)\n+ DexArm-22 (20/20 PASS)", MINT),
+            (sh_ood_str, "OOD Gauntlet T1–T3 (91,7%)\nXuất thẳng LeRobot v2.1", AMBER),
+        ]
+        for i, (kv, kl, kc) in enumerate(k7):
+            _add_kpi_tile(s7, 0.45 + i * 3.16, 5.88, 2.96, 1.26, kv, kl, accent=kc, dark=True, val_pt=23)
+    else:
+        _add_pic_fit(s7, ART_DIR / "shadow_inhandcuberotate.png", 0.65, 1.28, 12.0, 5.5)
 
     # ==================================================================
     # SLIDE 08: KẾT QUẢ THỰC NGHIỆM ABLATION & OOD

@@ -769,6 +769,20 @@
       if ($("telIkMs")) $("telIkMs").textContent = `${(t.ik_ms ?? 0).toFixed(1)} ms`;
       if ($("telPinchMm")) $("telPinchMm").textContent = `${(t.min_pinch_mm ?? 85).toFixed(1)} mm`;
       if ($("telHands")) $("telHands").textContent = `${t.hands_count ?? (t.hand_detected ? 1 : 0)} / 2`;
+      if ($("palmOriBadge")) {
+        const ori = t.palm_orientation || "PALM UP · NGỬA";
+        const deg = Math.round(t.palm_roll_deg ?? 0);
+        if (ori.includes("DOWN")) {
+          $("palmOriBadge").textContent = `ÚP · ${deg}°`;
+          $("palmOriBadge").className = "vp-badge ori-down";
+        } else if (ori.includes("SIDE")) {
+          $("palmOriBadge").textContent = `NGHIÊNG · ${deg}°`;
+          $("palmOriBadge").className = "vp-badge ori-side";
+        } else {
+          $("palmOriBadge").textContent = `NGỬA · ${deg}°`;
+          $("palmOriBadge").className = "vp-badge ori-up";
+        }
+      }
       if (t.orbit_cam) updateOrbitReadout(t.orbit_cam);
 
       const gLabel = t.gesture_label || "READY · 3D LIVE";

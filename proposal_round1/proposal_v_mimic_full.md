@@ -129,25 +129,29 @@ Toàn bộ kết quả dưới đây đo trực tiếp trên MuJoCo (vật lý t
 | **6. Ablation Vòng kín (12 bố cục Unseen)** | Common Random Numbers: 2 mẫu gốc vs. 25 mẫu chưa lọc vs. V-Mimic | **0,0%** -> **41,7%** -> **91,7% (Q-Score 95,8%)** | Chứng minh Physics Gate đóng góp **+50,0%** hiệu năng học |
 | **7. Policy OOD Suite (40 tập Unseen T0-T3)** | T0 chuẩn (80%), T1 ma sát -25% (70%), T2 nhiễu 3mm (100%), T3 kết hợp (80%) | **33/40 PASS (82,5%)** · Stage Q-Score **88,75%** | Mạng neural bền vững trước điều kiện trơn trượt & nhiễu |
 
-[FIGURE:fig4_ablation_and_metrics.png|Hình 3: Thực nghiệm Ablation vòng kín 12 bố cục Unseen (trái) và Kiểm chứng Đa hình thái gồm Shadow Hand 24-DOF (90% & OOD 91,7%), DexArm-22 (100%) và Cobots (phải).]
+[FIGURE:plate_01_shadow_hand_cad_blueprint.png|Hình 3: Bản vẽ CAD cơ khí thật từ tệp STL của Shadow Dexterous Hand E3M5 trong MuJoCo (4 góc nhìn: Lòng bàn tay 6 vùng xúc giác, Cơ khí sau 20 động cơ cáp gân, Kẹp DexPilot 12,8 mm và Bàn thao tác 2 tay cố định 48-DOF).]
 
-[FIGURE:fig5_multitask_mujoco_proof.png|Hình 4: Khung hình mô phỏng 3D Studio chạy thật trên MuJoCo: (1-4) 4 kỹ năng tiếp xúc tinh xảo trên Shadow Hand 24-DOF, (5) DexArm-22 ColorSort và (6) Neural Policy tự hành Unseen.]
+[FIGURE:plate_03_palm_flip_and_phalanx_proof.png|Hình 4: Kiểm chứng vật lý thật khả năng nhận diện & xoay đủ ±180 độ Tay Ngửa (0°) <-> Tay Nghiêng (90°) <-> Tay Úp (180°) trên cả Front Cam lẫn Top-Down Cam, cùng tách bạch khớp đốt gốc MCP (90/0/0) và đốt giữa PIP (5/90/70).]
+
+[FIGURE:fig4_ablation_and_metrics.png|Hình 5: Thực nghiệm Ablation vòng kín 12 bố cục Unseen (trái) và Kiểm chứng Đa hình thái gồm Shadow Hand 24-DOF (90% & OOD 91,7%), DexArm-22 (100%) và Cobots (phải).]
 
 ---
 
 ## PHẦN 5: THIẾT KẾ HỆ THỐNG, KIẾN TRÚC & PHẠM VI MVP VÒNG 2
 
-### 5.1. Luồng Nghiệp vụ trên Real-Time Web Studio v7.0 (`src/studio_server.py`)
+### 5.1. Luồng Nghiệp vụ trên Real-Time Web Studio v8.0 (`src/studio_server.py`)
 
-Giao diện sản xuất FastAPI tinh gọn còn **3 tab cốt lõi** (`Studio Capture` · `Thư viện Simulation` · `Báo cáo & Benchmarks`), khởi động nhẹ không nạp `robosuite` lúc boot và chạy **Always-On 3D Digital Twin** (30 FPS Live / 20 Hz Preview, xoay 3D Orbit trực tiếp bằng chuột) qua quy trình Zero-Code 3 bước: (1) **Chọn Tay & Map 3D tức thì** (`2 Tay Shadow 48-DOF` kèm `Khóa cẳng tay` / `2 Tay vươn gắp` hoặc `1 Tay Cận 24-DOF`; **5 Map vật lý thật**: *Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do* + Camera Webcam/DroidCam/Video + ẩn danh BlazeFace NĐ 13); (2) **Record Tự Do & AI Skill Factory** (hợp nhất giải phẫu 2D+3D thời gian thực 1.0×, tự suy luận mục tiêu kèm `VNPT V Swift`, nhân bản song song 30/100/300 lượt qua MuJoCo Physics Gate); (3) **Thư viện Simulation & Xuất Chuẩn Thị Trường** phát Video HD lượt đạt điểm cao nhất, tải 1-click **`LeRobotDataset v2.1 (.zip)`** mang tên khớp chuẩn `Shadow E3M5` (`lh_*/rh_*` + bảng ánh xạ sang `Inspire RH56DFX/Unitree G1` & `LEAP Hand`) và copy lệnh huấn luyện `lerobot-train`.
+Giao diện sản xuất FastAPI tinh gọn còn **3 tab cốt lõi** (`Studio Capture` · `Thư viện Simulation` · `Báo cáo & Benchmarks`), hỗ trợ **Webcam Trình duyệt qua WebSocket (`/ws/camera`)** lẫn Camera cục bộ, và chạy **Always-On 3D Digital Twin** (30 FPS Live / 20 Hz Preview, xoay 3D Orbit trực tiếp bằng chuột) qua quy trình Zero-Code 3 bước: (1) **Chọn Tay & Map 3D tức thì** (`2 Tay Shadow 48-DOF` trượt mượt trên ray bàn hoặc `2 Tay vươn gắp`, hỗ trợ xoay **Tay Ngửa↔Úp đủ ±180°** trên cả Front & Top-Down; **5 Map vật lý thật**: *Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do* + ẩn danh BlazeFace NĐ 13); (2) **Record Tự Do & AI Skill Factory** (hợp nhất giải phẫu 2D+3D thời gian thực 1.0×, tự suy luận mục tiêu kèm `VNPT V Swift`, nhân bản song song 30/100/300 lượt qua MuJoCo Physics Gate); (3) **Thư viện Simulation & Xuất Chuẩn Thị Trường** phát Video HD lượt đạt điểm cao nhất, tải 1-click **`LeRobotDataset v2.1 (.zip)`** mang tên khớp chuẩn `Shadow E3M5` (`lh_*/rh_*` + bảng ánh xạ sang `Inspire RH56DFX/Unitree G1` & `LEAP Hand`) và copy lệnh huấn luyện `lerobot-train`.
 
-### 5.2. Kiến trúc 5 Tầng Tổng thể
+### 5.2. Cơ chế Hoạt động 5 Tầng & 5 Bản đồ Công nghiệp 3D
 
-[FIGURE:fig1_architecture.png|Hình 5: Kiến trúc 5 tầng V-Mimic Studio trong vùng chủ quyền VNPT Cloud, tích hợp 4 dịch vụ VNPT AI, MediaPipe 2D+3D Phalanx Fusion, Bimanual Shadow Hand 48-DOF và vòng lặp kiểm định vật lý.]
+[FIGURE:plate_02_video_to_motion_mechanism.png|Hình 6: Cơ chế hoạt động 5 tầng khép kín từ 1 video tay người (0 USD) qua khung tọa độ SO(3) & Phalanx IK, mô phỏng MuJoCo 48-DOF, nhân bản x300 & Physics Gate tới gói dữ liệu LeRobotDataset v2.1.]
+
+[FIGURE:plate_04_bimanual_5maps_industrial.png|Hình 7: Bàn thao tác 2 tay cố định 48-DOF và 5 bản đồ tác vụ công nghiệp 3D (Sắp xếp bóng, Đóng bộ linh kiện, Bảng van & nút bấm, Rót mẫu thí nghiệm Lab, Bàn tự do).]
 
 ### 5.3. Phạm vi MVP Vòng 2 (*Hack It Up*: 29/12 - 02/01/2027)
 
-Đội đã hoàn thiện trước **~95% phần lõi kỹ thuật ngay ở Vòng 1** (13 mô-đun Python, Bimanual Shadow Hand 48-DOF CAD Apache-2.0, Zero-Code Skill Factory, Web Studio 3 tab Always-On 3D, `Dockerfile`, bộ kiểm thử `pytest` **17/17 PASS**, Showcase **15 video** và Video PoC 1080p):
+Đội đã hoàn thiện trước **~95% phần lõi kỹ thuật ngay ở Vòng 1** (14 mô-đun Python, Bimanual Shadow Hand 48-DOF CAD Apache-2.0, phân biệt Tay Ngửa↔Úp 180°, Zero-Code Skill Factory, Web Studio 3 tab Always-On 3D + Browser Webcam WebSocket, `Dockerfile` + `render.yaml` + Colab Launcher, bộ kiểm thử `pytest` **20/20 PASS**, Showcase Obsidian **15 video** và Video PoC 1080p):
 
 * **Cam kết hoàn thành 100% trong Vòng 2 (In-Scope):** (1) Cắm **Live 100% API Key chính thức của BTC** cho 4 dịch vụ VNPT AI qua `VNPTAIAdapter`; (2) Mở rộng lô `LeRobotDataset v2.1` lên **100 episodes** và huấn luyện đầy đủ mạng **`ACT` Policy** trên ảnh camera bằng GPU T4 (Colab / VNPT Cloud); (3) Kiểm thử toàn trình E2E 10 lượt 0 lỗi và đóng gói Docker bàn giao sớm trước 02/01/2027.
 * **Lộ trình sau cuộc thi (Out-of-Scope MVP):** Mô phỏng vật liệu mềm biến dạng (`flexcomp` vải/dây cáp) và triển khai Sim-to-Real thực địa trên bàn tay mở **LEAP Hand** / cánh tay **SO-101** tại đối tác KCN Bắc Ninh/Bình Dương.

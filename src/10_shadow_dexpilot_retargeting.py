@@ -319,9 +319,9 @@ def build_shadow_hand_spec(
       <joint name="base_jx" type="slide" axis="1 0 0" range="-0.48 0.48" damping="8.0" armature="0.05"/>
       <joint name="base_jy" type="slide" axis="0 1 0" range="-0.48 0.48" damping="8.0" armature="0.05"/>
       <joint name="base_jz" type="slide" axis="0 0 1" range="-0.48 0.48" damping="8.0" armature="0.05"/>
-      <joint name="base_jroll" type="hinge" axis="1 0 0" range="-3.14 3.14" damping="3.0" armature="0.02"/>
+      <joint name="base_jroll" type="hinge" axis="1 0 0" range="-3.45 3.45" damping="3.0" armature="0.02"/>
       <joint name="base_jpitch" type="hinge" axis="0 1 0" range="-2.35 2.35" damping="3.0" armature="0.02"/>
-      <joint name="base_jyaw" type="hinge" axis="0 0 1" range="-3.14 3.14" damping="3.0" armature="0.02"/>
+      <joint name="base_jyaw" type="hinge" axis="0 0 1" range="-3.45 3.45" damping="3.0" armature="0.02"/>
       <body name="hand_orient_mount" pos="{base_init_pos}" euler="{mount_euler}" gravcomp="1">
         <frame name="shadow_attach_frame"/>
       </body>
@@ -332,9 +332,9 @@ def build_shadow_hand_spec(
     <position name="base_a_x" joint="base_jx" kp="560" kv="48" ctrlrange="-0.48 0.48" forcerange="-90 90"/>
     <position name="base_a_y" joint="base_jy" kp="560" kv="48" ctrlrange="-0.48 0.48" forcerange="-90 90"/>
     <position name="base_a_z" joint="base_jz" kp="620" kv="52" ctrlrange="-0.48 0.48" forcerange="-100 100"/>
-    <position name="base_a_roll" joint="base_jroll" kp="110" kv="14" ctrlrange="-3.14 3.14" forcerange="-35 35"/>
-    <position name="base_a_pitch" joint="base_jpitch" kp="110" kv="14" ctrlrange="-2.35 2.35" forcerange="-35 35"/>
-    <position name="base_a_yaw" joint="base_jyaw" kp="110" kv="14" ctrlrange="-3.14 3.14" forcerange="-35 35"/>
+    <position name="base_a_roll" joint="base_jroll" kp="140" kv="16" ctrlrange="-3.45 3.45" forcerange="-45 45"/>
+    <position name="base_a_pitch" joint="base_jpitch" kp="140" kv="16" ctrlrange="-2.35 2.35" forcerange="-45 45"/>
+    <position name="base_a_yaw" joint="base_jyaw" kp="140" kv="16" ctrlrange="-3.45 3.45" forcerange="-45 45"/>
   </actuator>
 </mujoco>
 """
@@ -735,11 +735,24 @@ class ShadowDexPilotRetargeter:
         if self.filter_enabled:
             pts = self.lm_filter(pts, t=timestamp)
 
-        local_m, _R_palm, wrist_rpy = extract_palm_frame_and_local_landmarks(
+        local_m, R_palm, wrist_rpy = extract_palm_frame_and_local_landmarks(
             pts, geometric_hand=geometric_hand, camera_view=camera_view
         )
+        # Mở rộng liên tục góc Euler quanh ±180° (chống giật khi lật tay Úp ↔ Ngửa 180°!)
+        prev_rpy = getattr(self, "_prev_rpy", None)
+        if prev_rpy is not None:
+            unwrapped = wrist_rpy.copy()
+            for ai in (0, 2):
+                diff = (wrist_rpy[ai] - prev_rpy[ai] + math.pi) % (2.0 * math.pi) - math.pi
+                cand = prev_rpy[ai] + diff
+                unwrapped[ai] = cand if abs(cand) <= 3.40 else wrist_rpy[ai]
+            wrist_rpy = unwrapped
+        self._prev_rpy = wrist_rpy.copy()
         if self.filter_enabled:
             wrist_rpy = self.rpy_filter(wrist_rpy, t=timestamp)
+        yd_z = float(R_palm[2, 1])
+        palm_ori = "PALM UP · NGỬA" if yd_z > 0.32 else ("PALM DOWN · ÚP" if yd_z < -0.32 else "SIDE · NGHIÊNG")
+        palm_roll_deg = round(float(math.degrees(np.arctan2(R_palm[0, 1], R_palm[2, 1]))), 1)
 
         # Bước 1: Khởi tạo giải phẫu chính xác 18 khớp ngón tay (kèm bù 2D webcam nếu có)
         u_anat, info = self._anatomical_warmstart(local_m, lm_2d=lm_2d, aspect=aspect)
@@ -818,6 +831,8 @@ class ShadowDexPilotRetargeter:
         return {
             "ctrl_20": ctrl_20,
             "wrist_rpy": [round(float(a), 4) for a in wrist_rpy],
+            "palm_orientation": palm_ori,
+            "palm_roll_deg": palm_roll_deg,
             "solve_ms": round(solve_ms, 2),
             "tip_error_mm": round(tip_err_mm, 2),
             "robot_pinch_mm": robot_pinch_mm,

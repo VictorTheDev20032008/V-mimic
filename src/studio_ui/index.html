@@ -4,10 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>V-Mimic Studio · Sovereign Physical AI</title>
-  <link rel="stylesheet" href="/static/styles.css?v=7.3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css?v=8.0" />
 </head>
 <body>
-  <!-- TOP NAVIGATION BAR (3 CLEAN TABS) -->
+  <!-- TOP NAVIGATION BAR (OBSIDIAN FLOATING PILL NAV) -->
   <header class="topbar">
     <div class="topbar-left">
       <div class="logo-mark">VM</div>
@@ -37,7 +40,10 @@
             <div class="viewport-card">
               <div class="vp-head">
                 <span class="vp-title">Human Vision · 2-Hand 48-DOF &amp; NĐ 13</span>
-                <span class="vp-badge" id="camStateBadge">STANDBY</span>
+                <div class="vp-head-actions">
+                  <span class="vp-badge ori-up" id="palmOriBadge">NGỬA · 0°</span>
+                  <span class="vp-badge" id="camStateBadge">STANDBY</span>
+                </div>
               </div>
               <div class="vp-body">
                 <img id="camFeed" src="/api/stream/camera" alt="Live Camera Feed" />
@@ -423,6 +429,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=7.3"></script>
+  <script src="/static/app.js?v=8.0"></script>
 </body>
 </html>

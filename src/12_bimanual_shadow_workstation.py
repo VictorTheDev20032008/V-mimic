@@ -491,15 +491,15 @@ def build_bimanual_workstation_spec(
 
     if mm == "fixed_bench":
         # 2 cẳng tay gắn trên cụm ray bàn tinh chỉnh (neo vững vào mặt bàn, không bay lung tung,
-        # đồng thời trượt mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau & xoay cổ tay theo đúng tay người!)
+        # trượt mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau & xoay tròn đủ ±180° Úp↔Ngửa theo tay người!)
         mount_l_pos = "-0.12 0.175 0.025"
         mount_r_pos = "-0.12 -0.175 0.025"
         mount_l_euler = "0.0 -1.24 -0.10"
         mount_r_euler = "0.0 -1.24 0.10"
         slide_lim = "0.20"
-        roll_lim = "0.85"
-        pitch_lim = "0.60"
-        yaw_lim = "0.75"
+        roll_lim = "1.20"
+        pitch_lim = "0.85"
+        yaw_lim = "3.45"
         pedestal_xml = """
     <!-- Ray trượt dẫn hướng titan gắn cố định trên mặt bàn cho 2 cẳng tay -->
     <geom name="bench_rail_bar" type="capsule" fromto="-0.12 -0.36 0.014 -0.12 0.36 0.014" size="0.012" material="mat_metal" contype="0" conaffinity="0"/>
@@ -509,15 +509,15 @@ def build_bimanual_workstation_spec(
     <geom name="clamp_r_ring" type="cylinder" pos="-0.12 -0.175 0.036" size="0.036 0.008" material="mat_accent_r" contype="0" conaffinity="0"/>
 """
     else:
-        # 2 cánh tay gắn đế cố định ở 2 góc mép sau bàn vươn chéo nhẹ VÀO TRONG vùng thao tác -> vừa thoáng tầm nhìn vừa vươn trọn mặt bàn!
+        # 2 cánh tay gắn đế cố định ở 2 góc mép sau bàn vươn chéo nhẹ VÀO TRONG vùng thao tác + xoay trọn ±180° Tay Úp↔Ngửa!
         mount_l_pos = "-0.26 0.28 0.14"
         mount_r_pos = "-0.26 -0.28 0.14"
         mount_l_euler = "3.14159 0.22 0.28"
         mount_r_euler = "3.14159 0.22 -0.28"
         slide_lim = "0.36"
-        roll_lim = "1.35"
-        pitch_lim = "0.85"
-        yaw_lim = "1.15"
+        roll_lim = "3.45"
+        pitch_lim = "1.05"
+        yaw_lim = "1.35"
         pedestal_xml = """
     <!-- 2 Trụ ray cố định gắn chặt vào 2 góc mép sau mặt bàn (kiểu ALOHA 2 / Bimanual Desk Rig) -->
     <geom name="rail_base_l" type="box" pos="-0.33 0.32 0.10" size="0.036 0.036 0.10" material="mat_dark" contype="0" conaffinity="0"/>
@@ -728,12 +728,16 @@ class SingleHandPhalanxRetargeter:
         self._jacp = np.zeros((3, self.model.nv), dtype=np.float64)
 
         self.prev_u = np.zeros(18, dtype=np.float64)
+        self._prev_roll_up: float | None = None
+        self._prev_roll_down: float | None = None
         # Bộ lọc One-Euro phản hồi nhanh tức thì (<35 ms độ trễ, 0 rung khi giữ tay yên!)
         self.ctrl_filter = sh10.OneEuroFilter(min_cutoff=6.0, beta=0.55, d_cutoff=2.0)
         self.wrist_filter = sh10.OneEuroFilter(min_cutoff=4.5, beta=0.35, d_cutoff=1.8)
 
     def reset(self) -> None:
         self.prev_u[:] = 0.0
+        self._prev_roll_up = None
+        self._prev_roll_down = None
         self.ctrl_filter.reset()
         self.wrist_filter.reset()
 
@@ -798,16 +802,32 @@ class SingleHandPhalanxRetargeter:
         scale = self._palm_scale / human_palm
         local_m = local * scale
 
-        # Trích xuất góc cổ tay mềm mại cho 2 khớp vật lý (WRJ2 nghiêng ngang, WRJ1 gập trước/sau) + forearm roll
-        # Trong MediaPipe Front (+X phải, +Y xuống, +Z sâu):
-        #   - Nghiêng ngang cổ tay: z_axis[0] (đầu ngón nghiêng trái/phải)
-        #   - Gập trước/sau: z_axis[2] (ngón tay chĩa về camera hay xa camera)
-        #   - Xoay cẳng tay (forearm roll): góc của y_dorsal trong mặt phẳng X-Z
+        # Trích xuất góc cổ tay + xoay sấp/ngửa cẳng tay TOÀN DẢI ±180° (Pronation/Supination)!
+        # Trong MediaPipe (+X phải, +Y xuống, +Z sâu vào màn hình):
+        #   - y_dorsal[2] > 0  -> mu bàn tay quay ra xa camera -> LÒNG BÀN TAY HƯỚNG CAMERA (TAY NGỬA!)
+        #   - y_dorsal[2] < 0  -> mu bàn tay quay về camera   -> MU BÀN TAY HƯỚNG CAMERA (TAY ÚP!)
         side_tilt = float(np.clip(np.arctan2(z_axis[0], max(abs(-z_axis[1]), 0.25)), -0.95, 0.95))
         flex_tilt = float(np.clip(np.arctan2(-z_axis[2], max(abs(-z_axis[1]), 0.25)), -0.85, 0.85))
-        # Góc xoay quanh trục cẳng tay: 0 khi lòng bàn tay hướng camera (y_dorsal ≈ +Z), ±pi/2 khi nghiêng cạnh tay
-        forearm_roll = float(np.clip(np.arctan2(y_dorsal[0], y_dorsal[2]), -1.15, 1.15))
-        return local_m, np.array([side_tilt, flex_tilt, forearm_roll], dtype=np.float64), y_dorsal
+        # Góc xoay liên tục [-pi, +pi]:
+        #   - roll_up  : 0° khi TAY NGỬA (lòng bàn tay hướng cam), ±180° khi TAY ÚP (dùng cho fixed_bench!)
+        #   - roll_down: 0° khi TAY ÚP (mu bàn tay hướng cam), ±180° khi TAY NGỬA (dùng cho anchored_reach trên bàn!)
+        raw_roll_up = float(np.arctan2(y_dorsal[0], y_dorsal[2]))
+        raw_roll_down = float(np.arctan2(y_dorsal[0], -y_dorsal[2]))
+
+        def _unwrap(raw_a: float, prev_a: float | None) -> float:
+            if prev_a is None:
+                return raw_a
+            diff = (raw_a - prev_a + math.pi) % (2.0 * math.pi) - math.pi
+            cand = prev_a + diff
+            if abs(cand) > 3.35:
+                return raw_a
+            return cand
+
+        roll_up = _unwrap(raw_roll_up, self._prev_roll_up)
+        roll_down = _unwrap(raw_roll_down, self._prev_roll_down)
+        self._prev_roll_up = roll_up
+        self._prev_roll_down = roll_down
+        return local_m, np.array([side_tilt, flex_tilt, roll_up, roll_down], dtype=np.float64), y_dorsal
 
     def _phalanx_warmstart(
         self,
@@ -1101,10 +1121,24 @@ class SingleHandPhalanxRetargeter:
         ctrl_20[1] = float(np.clip(wrist_smooth[1] * 0.72, -0.66, 0.46))               # WRJ1 (flex/ext)
         ctrl_20[2:20] = u_out.astype(np.float32)
 
+        # Phân loại hướng lòng bàn tay trực quan (Ngửa / Úp / Nghiêng)
+        yd_z = float(y_dorsal[2])
+        if yd_z > 0.32:
+            palm_ori = "PALM UP · NGỬA"
+        elif yd_z < -0.32:
+            palm_ori = "PALM DOWN · ÚP"
+        else:
+            palm_ori = "SIDE · NGHIÊNG"
+
         return {
             "side": self.side,
             "ctrl_20": ctrl_20,
             "wrist_angles": [round(float(v), 4) for v in wrist_smooth],
+            "forearm_roll_up": round(float(wrist_smooth[2]), 4),
+            "forearm_roll_down": round(float(wrist_smooth[3]), 4),
+            "palm_orientation": palm_ori,
+            "palm_roll_deg": round(float(math.degrees(wrist_smooth[2])), 1),
+            "palm_dorsal_z": round(yd_z, 3),
             "solve_ms": round((time.perf_counter() - t0) * 1000.0, 2),
             "tip_error_mm": round(tip_err_mm, 2),
             "robot_pinch_mm": robot_pinch_mm,
@@ -1280,40 +1314,40 @@ class BimanualWorkstationSimulator:
         h_r = np.asarray(hand_r_20, dtype=np.float64).reshape(20)
 
         if self.mount_mode == "fixed_bench":
-            # Cẳng tay trượt êm trên ray titan cố định trên bàn -> theo mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau (0 va chéo nhau & 0 cắt khung hình!)
+            # Cẳng tay trượt êm trên ray titan cố định trên bàn -> theo mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau & xoay tròn ±180° Úp↔Ngửa!
             a_l = np.array([
                 np.clip(a_l[0], -0.10, 0.14),
                 np.clip(a_l[1], -0.11, 0.18),
                 np.clip(a_l[2], -0.07, 0.14),
-                np.clip(a_l[3], -0.75, 0.75),
-                np.clip(a_l[4], -0.52, 0.52),
-                np.clip(a_l[5], -0.72, 0.72),
+                np.clip(a_l[3], -1.10, 1.10),
+                np.clip(a_l[4], -0.75, 0.75),
+                np.clip(a_l[5], -3.40, 3.40),
             ])
             a_r = np.array([
                 np.clip(a_r[0], -0.10, 0.14),
                 np.clip(a_r[1], -0.18, 0.11),
                 np.clip(a_r[2], -0.07, 0.14),
-                np.clip(a_r[3], -0.75, 0.75),
-                np.clip(a_r[4], -0.52, 0.52),
-                np.clip(a_r[5], -0.72, 0.72),
+                np.clip(a_r[3], -1.10, 1.10),
+                np.clip(a_r[4], -0.75, 0.75),
+                np.clip(a_r[5], -3.40, 3.40),
             ])
         else:
-            # Ràng buộc mềm vùng thao tác rộng cho 1 hoặc 2 tay vươn trọn mặt bàn mượt mà!
+            # Ràng buộc mềm vùng thao tác rộng cho 1 hoặc 2 tay vươn trọn mặt bàn + xoay tròn ±180° Tay Úp↔Ngửa!
             a_l = np.array([
                 np.clip(a_l[0], -0.16, 0.32),
                 np.clip(a_l[1], -0.34, 0.24),
                 np.clip(a_l[2], -0.18, 0.22),
-                np.clip(a_l[3], -1.15, 1.15),
-                np.clip(a_l[4], -0.75, 0.75),
-                np.clip(a_l[5], -0.95, 0.95),
+                np.clip(a_l[3], -3.40, 3.40),
+                np.clip(a_l[4], -0.95, 0.95),
+                np.clip(a_l[5], -1.25, 1.25),
             ])
             a_r = np.array([
                 np.clip(a_r[0], -0.16, 0.32),
                 np.clip(a_r[1], -0.24, 0.34),
                 np.clip(a_r[2], -0.18, 0.22),
-                np.clip(a_r[3], -1.15, 1.15),
-                np.clip(a_r[4], -0.75, 0.75),
-                np.clip(a_r[5], -0.95, 0.95),
+                np.clip(a_r[3], -3.40, 3.40),
+                np.clip(a_r[4], -0.95, 0.95),
+                np.clip(a_r[5], -1.25, 1.25),
             ])
 
         for ids, vals in (

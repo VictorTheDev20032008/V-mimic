@@ -182,7 +182,7 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     r_idx = client.get("/")
     assert r_idx.status_code == 200
     assert "no-store" in r_idx.headers.get("cache-control", "")
-    assert "?v=7.3" in r_idx.text
+    assert "?v=8.0" in r_idx.text
     assert "Trình duyệt (Cloud)" in r_idx.text
     assert "2 Tay 48-DOF" in r_idx.text
     assert "1 Tay Cận 24-DOF" in r_idx.text
@@ -657,7 +657,7 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
         assert r_health.status_code == 200
         hdata = r_health.json()
         assert hdata["status"] == "ok"
-        assert hdata["version"] == "7.3"
+        assert hdata["version"] == "8.0"
         assert hdata["cloud_lite"] is False
 
         os.environ["VMIMIC_CLOUD_LITE"] = "1"
@@ -765,3 +765,69 @@ def test_v73_live_left_right_up_down_and_mirrored_right_hand_fingers() -> None:
         assert (z_up - z_down) > 0.13, f"Up-Down lift too small in fixed_bench: {z_up:.3f} vs {z_down:.3f}"
     finally:
         sim.close()
+
+
+def test_v80_full_180_palm_up_palm_down_and_engineering_plates() -> None:
+    import math
+    ws = _load("12_bimanual_shadow_workstation.py", "test_ws_v80")
+    sh = _load("10_shadow_dexpilot_retargeting.py", "test_sh_v80")
+
+    ret = ws.BimanualShadowRetargeter(filter_enabled=False)
+
+    def _rot_right(angle_deg: float) -> np.ndarray:
+        lm = sh.generate_synthetic_human_hand_3d(
+            finger_flex={"index": (0.04, 0.04, 0.04), "middle": (0.04, 0.04, 0.04), "ring": (0.04, 0.04, 0.04), "pinky": (0.04, 0.04, 0.04)},
+            thumb_opp=-0.25, thumb_abd=0.20, thumb_flex=(0.05, 0.05),
+        )
+        lm[:, 0] *= -1.0  # Mirrored Right Hand -> geom_h = "Left"
+        th = math.radians(angle_deg)
+        c, s = math.cos(th), math.sin(th)
+        Ry = np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]], dtype=np.float64)
+        return (lm - lm[0]) @ Ry.T + lm[0]
+
+    # 1. Xác minh nhận diện phân biệt rạch ròi Tay Ngửa (0°) <-> Nghiêng (90°) <-> Tay Úp (180°) cho cả fixed_bench & anchored_reach!
+    r_up = ret.right.retarget(_rot_right(0.0), n_iters=2, geometric_hand="Left")
+    assert "UP" in r_up["palm_orientation"]
+    assert abs(r_up["forearm_roll_up"]) < 0.25
+    assert abs(r_up["forearm_roll_down"]) > 2.85  # Trên bàn anchored_reach (mặc định úp), tay ngửa phải xoay ~180°!
+
+    ret.reset()
+    r_side = ret.right.retarget(_rot_right(90.0), n_iters=2, geometric_hand="Left")
+    assert "SIDE" in r_side["palm_orientation"]
+    assert 1.25 < abs(r_side["forearm_roll_up"]) < 1.90
+
+    ret.reset()
+    r_down = ret.right.retarget(_rot_right(178.0), n_iters=2, geometric_hand="Left")
+    assert "DOWN" in r_down["palm_orientation"]
+    assert abs(r_down["forearm_roll_up"]) > 2.85    # Trên fixed_bench (mặc định ngửa), tay úp phải xoay ~180°!
+    assert abs(r_down["forearm_roll_down"]) < 0.25  # Trên anchored_reach (mặc định úp), tay úp giữ 0° chuẩn gắp vật!
+
+    # 2. Xác minh vật lý MuJoCo thực sự xoay đủ > 150° trên cả fixed_bench lẫn anchored_reach!
+    for mm, act_idx in (("fixed_bench", 5), ("anchored_reach", 3)):
+        sim = ws.BimanualWorkstationSimulator(map_id="ball_sorting", mount_mode=mm, headless=True)
+        try:
+            a0 = np.zeros(6)
+            a1 = np.zeros(6)
+            a1[act_idx] = 3.10
+            for _ in range(18):
+                sim.step(np.zeros(6), sim.IDLE_HAND_20, a0, sim.IDLE_HAND_20, substeps=10, render=False)
+            n0 = sim.data.xmat[sim.palm_r_id].reshape(3, 3)[:, 1].copy()
+            for _ in range(28):
+                sim.step(np.zeros(6), sim.IDLE_HAND_20, a1, sim.IDLE_HAND_20, substeps=10, render=False)
+            n1 = sim.data.xmat[sim.palm_r_id].reshape(3, 3)[:, 1].copy()
+            dot_flip = float(np.dot(n0, n1))
+            assert dot_flip < -0.75, f"{mm} failed 180-deg palm flip in MuJoCo: dot={dot_flip:.3f}"
+        finally:
+            sim.close()
+
+    # 3. Xác minh 4 bản vẽ CAD & Cơ chế độ phân giải cao đã xuất đồng bộ cho Slide, Proposal & Showcase!
+    plates = [
+        "plate_01_shadow_hand_cad_blueprint.png",
+        "plate_02_video_to_motion_mechanism.png",
+        "plate_03_palm_flip_and_phalanx_proof.png",
+        "plate_04_bimanual_5maps_industrial.png",
+    ]
+    for fn in plates:
+        assert (ROOT / "proposal_round1" / "visual_plates" / fn).exists(), f"Missing visual plate {fn}"
+        assert (ROOT / "proposal_round1" / "figures_bw" / fn).exists(), f"Missing B&W plate {fn}"
+        assert (ROOT / "web_showcase" / "assets" / "plates" / fn).exists(), f"Missing web plate {fn}"

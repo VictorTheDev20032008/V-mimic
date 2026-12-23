@@ -5,6 +5,21 @@
 
 ---
 
+## Phiên bản v8.0 (23/12/2026) — Phân Biệt Tay Ngửa ↔ Úp Đủ ±180°, Giao Diện Obsidian Minimalist & 4 Bản Vẽ CAD / Cơ Chế Trực Quan
+* **Khắc phục triệt để lỗi không phân biệt được Tay Úp ↔ Tay Ngửa (cả Front Cam lẫn Top-Down Cam):**
+  * Mở rộng biên xoay cẳng tay (`arm_l/r_jyaw` ở `fixed_bench`, `arm_l/r_jroll` ở `anchored_reach`, `base_jroll/jyaw` ở `ShadowHand24`) từ `±40°` lên toàn dải **`±195°` (`±3.40 rad`)** kèm giải gói góc liên tục (`_unwrap`) tránh giật qua biên `±180°`.
+  * Tách đúng 2 góc tham chiếu `forearm_roll_up` (0° = Tay Ngửa trên `fixed_bench`) và `forearm_roll_down` (0° = Tay Úp gắp vật trên bàn `anchored_reach`, ±180° = Lật ngửa hoàn toàn!), giảm ngưỡng MediaPipe xuống `0.38` giúp quay từ trên xuống nhận tốt cả tay úp lẫn tay ngửa, đồng thời hiển thị badge trực tiếp **`NGỬA · 0°` ↔ `NGHIÊNG · 90°` ↔ `ÚP · 180°`** trên Studio Capture!
+* **Thiết kế lại toàn diện UI/UX theo phong cách Obsidian Minimalist hiện đại (đồng bộ phong cách Portfolio Robotics):**
+  * Thiết kế lại **`web_showcase/`** nền đen Obsidian `#030305` kèm nền bokeh starfield, thanh điều hướng Floating Pill căn giữa có chấm trắng active, bảng thông số hairline Key-Value, 4 bản vẽ kỹ thuật có phóng to Lightbox toàn màn hình.
+  * Nâng cấp **`src/studio_ui/`** đồng nhất phong cách Obsidian + JetBrains Mono + Floating Pill Tabs + badge hướng tay Ngửa/Úp thời gian thực.
+* **Bộ 4 Bản vẽ CAD Tay Robot Thật & Cơ chế Hoạt động độ phân giải cao (`1920×1080`, `src/generate_engineering_plates.py`):**
+  * `plate_01_shadow_hand_cad_blueprint.png`: Bản vẽ 4 góc nhìn CAD STL thật của Shadow Hand E3M5 kèm chú thích khớp & xúc giác.
+  * `plate_02_video_to_motion_mechanism.png`: Sơ đồ trực quan 5 tầng từ Video 0 USD → SO(3) IK → MuJoCo 48-DOF → Nhân bản ×300 & Physics Gate → LeRobot v2.1.
+  * `plate_03_palm_flip_and_phalanx_proof.png`: Kiểm chứng vật lý thật lật tay Ngửa ↔ Úp 180° (Front & Top-Down) + MCP/PIP độc lập.
+  * `plate_04_bimanual_5maps_industrial.png`: 5 bản đồ tác vụ công nghiệp 3D của Zero-Code Skill Factory.
+  * Nhúng trực tiếp vào **12 Slide Keynote (`Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`)**, **Proposal Word trắng đen (`Proposal_V-Mimic_Studio_VNPT_AI_2026.docx`)** và **Website Showcase** (hạn chế chữ, tối đa trực quan cho BGK).
+* **Kiểm thử tự động mở rộng lên 20/20 PASS (`tests/test_pipeline.py`)** (thêm bài test `test_v80_full_180_palm_up_palm_down_and_engineering_plates`).
+
 ## Phiên bản v7.3 (23/12/2026) — Sửa Triệt Để Theo Dõi Trái↔Phải, Lên↕Xuống & Khớp Ngón Tay Trên Webcam Thật
 * **Khắc phục triệt để lỗi bàn tay robot không di chuyển Trái↔Phải / Lên↕Xuống (`src/12_bimanual_shadow_workstation.py` + `src/studio_server.py`):**
   * Nâng cấp chế độ mặc định **`Khóa cẳng tay (fixed_bench)`** từ khóa cứng `5 mm` thành **Ray trượt titan cố định trên bàn** cho phép trượt mượt **Trái↔Phải**, **Lên↕Xuống**, **Gần↔Xa** & xoay cổ tay trực tiếp theo vị trí bàn tay trên Webcam mà vẫn giữ 2 tay gọn gàng trong khung hình, không bay lung tung hay va chéo nhau!

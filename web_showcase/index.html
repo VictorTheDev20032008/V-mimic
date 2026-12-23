@@ -3,222 +3,298 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>V-Mimic Studio — Sovereign Physical AI Data Factory | VNPT AI Hackathon 2026</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>V-Mimic Studio — Sovereign Physical AI Data Factory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8.0" />
 </head>
 <body>
+  <!-- Subtle Deep-Space Bokeh Starfield (matching Obsidian Robotics Portfolio aesthetic) -->
+  <canvas id="bgStars" aria-hidden="true"></canvas>
+
+  <!-- Floating Minimalist Pill Topbar -->
   <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-mark">VM</span>
-        <div>
-          <div class="brand-name">V-Mimic Studio</div>
-          <div class="brand-sub">VNPT AI Hackathon 2026 · Track 1: The Dreamer · Physical AI</div>
-        </div>
-      </div>
-      <nav class="nav-links">
-        <a href="#videos">Mô phỏng Thực tế</a>
-        <a href="#pipeline">Kiến trúc VNPT AI</a>
-        <a href="#ablation">Benchmarks</a>
-        <a href="#roi">ROI Nhà máy</a>
-        <a href="#rubric">Chuẩn triển khai</a>
+    <div class="topbar-inner">
+      <a href="#overview" class="brand-cluster" title="V-Mimic Studio">
+        <span class="brand-box">VM</span>
+        <span class="brand-play">▶</span>
+      </a>
+
+      <nav class="pill-nav" id="pillNav" aria-label="Điều hướng chính">
+        <span class="pill-icon" aria-hidden="true">⬡</span>
+        <a href="#overview" class="pill-link active" data-sec="overview">Overview</a>
+        <a href="#hardware" class="pill-link" data-sec="hardware">Mô hình Tay</a>
+        <a href="#mechanism" class="pill-link" data-sec="mechanism">Cơ chế</a>
+        <a href="#videos" class="pill-link" data-sec="videos">Mô phỏng</a>
+        <a href="#benchmarks" class="pill-link" data-sec="benchmarks">Benchmarks</a>
+        <a href="#roi" class="pill-link" data-sec="roi">ROI</a>
       </nav>
+
+      <div class="topbar-actions">
+        <a class="rect-btn rect-btn-bright" id="btnOpenLiveStudioTop" href="#videos">+ LIVE STUDIO 3D</a>
+        <a class="mono-link" href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">COLAB ↗</a>
+      </div>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <div class="pill-row">
-          <span class="pill pill-teal">Sovereign Intelligence, NOW!</span>
-          <span class="pill pill-blue">Đề bài 05: Physical AI</span>
-          <span class="pill pill-outline">Tuân thủ NĐ 13/2023/NĐ-CP</span>
-        </div>
-        <h1>Biến mọi video thao tác con người thành dữ liệu huấn luyện Robot AI</h1>
-        <p class="hero-lead">
-          Nền tảng <strong>Nhà máy Dữ liệu Physical AI có chủ quyền</strong> đầu tiên tại Việt Nam:
-          kết hợp <strong>MediaPipe 2D+3D Phalanx Fusion (1.0× Real-Time)</strong>, <strong>VNPT SmartVision, SmartVoice, V Swift, V Flash</strong>
-          cùng mô phỏng <strong>MuJoCo Multi-Embodiment</strong> (từ <strong>Bàn thao tác 2 Tay Cố Định Shadow Hand E3M5 48-DOF · 5 Map 3D · Zero-Code Skill Factory</strong>,
-          <strong>Shadow Hand 24-DOF</strong>, <strong>DexArm-22</strong> đến <strong>Panda / UR5e</strong>) — <strong>0 USD phần cứng thu dữ liệu</strong>,
-          kiểm định vật lý cứng và xuất chuẩn <strong>Hugging Face LeRobotDataset v2.1</strong> dùng thẳng cho tay robot thương mại.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" id="btnOpenLiveStudio" href="#videos">⚡ Mở Live Studio 3D (48-DOF)</a>
-          <a class="btn btn-secondary" href="#videos">Xem 15 Video Mô phỏng</a>
-          <a class="btn btn-secondary" href="#roi">Máy tính ROI</a>
-        </div>
-      </div>
-      <div class="hero-metrics" id="heroMetrics">
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpiCost">0 USD</div>
-          <div class="kpi-lbl">Phần cứng thu dữ liệu (chỉ dùng Camera/Webcam sẵn có)</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpiAblation">+91.7%</div>
-          <div class="kpi-lbl">Tỷ lệ thành công Unseen nhờ nhân bản &amp; Physics Gate</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpiValidity">38/40</div>
-          <div class="kpi-lbl">ShadowHand-24 (18/20) + DexArm-22 (20/20) qua 8 kỹ năng phức tạp</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpiSavings">&gt;95%</div>
-          <div class="kpi-lbl">Tiết kiệm chi phí dữ liệu ($200/giờ Teleop → &lt;$5/giờ Sim)</div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <main>
+    <!-- ================================================================== -->
+    <!-- 01. OVERVIEW — EDITORIAL OBSIDIAN HERO & SPEC TABLE                -->
+    <!-- ================================================================== -->
+    <section id="overview" class="section hero-section">
+      <div class="container">
+        <div class="hero-layout">
+          <div class="hero-col-main">
+            <div class="eyebrow">OVERVIEW  ·  VNPT AI HACKATHON 2026  ·  PHYSICAL AI</div>
+            <h1 class="display-title">V-Mimic Studio</h1>
+            <div class="sub-tracked">SOVEREIGN PHYSICAL AI DATA FACTORY  ·  ZERO-HARDWARE</div>
+            <p class="hero-desc">
+              Chuyển đổi <strong>1 video bàn tay người (0 USD phần cứng)</strong> thành hàng trăm quỹ đạo huấn luyện robot 5 ngón <strong>Shadow Hand E3M5 (48-DOF)</strong> có kiểm định vật lý MuJoCo và xuất chuẩn <strong>Hugging Face LeRobotDataset v2.1</strong> — khép kín trên hệ sinh thái <strong>VNPT AI</strong>.
+            </p>
 
-  <!-- SECTION 1: MULTI-ROBOT & MULTI-TASK REAL VIDEOS -->
-  <section id="videos" class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2>1. Bằng Chứng Thực Thi Trên MuJoCo / robosuite</h2>
-        <p>
-          Kết quả mô phỏng đa hình thái robot (Cross-Embodiment), đóng gói chia ngăn, lọc lỗi vật lý và điều khiển vòng kín trên bố cục mới.
-        </p>
-      </div>
-
-      <div class="video-grid" id="videoGrid">
-        <!-- Populated dynamically from data.js -->
-      </div>
-
-      <div class="failure-box" id="failureBox">
-        <!-- Populated dynamically from VNPT V Swift Failure Reasoner -->
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION 2: INTERACTIVE 5-STAGE PIPELINE & LIVE VNPT AI JSON INSPECTOR -->
-  <section id="pipeline" class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <h2>2. Trình Khám Phá Kiến Trúc 5 Tầng & Tích Hợp Hệ Sinh Thái VNPT AI</h2>
-        <p>Bấm vào từng tầng để xem luồng xử lý, vai trò của các API VNPT AI và bản ghi JSON chuẩn Pydantic thực tế.</p>
-      </div>
-
-      <div class="stage-tabs" id="stageTabs"></div>
-      <div class="stage-detail-grid">
-        <div class="stage-card" id="stageInfo"></div>
-        <div class="code-card">
-          <div class="code-head">
-            <span id="jsonTitle">Output Schema (Pydantic Validated JSON)</span>
-            <span class="tag-verified">Schema Verified</span>
-          </div>
-          <pre id="stageJson"></pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION 3: REAL ABLATION STUDY & BENCHMARK CHARTS -->
-  <section id="ablation" class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2>3. Kết Quả Thực Nghiệm Ablation Vòng Kín (12 Bố Cục Unseen)</h2>
-        <p>
-          Đánh giá bằng giao thức <strong>Common Random Numbers</strong> trên 12 vị trí vật thể hoàn toàn mới trong MuJoCo,
-          chứng minh định lượng cả giá trị của <strong>Nhân bản Dữ liệu</strong> lẫn <strong>MuJoCo Physics Verification Gate</strong>.
-        </p>
-      </div>
-
-      <div class="bench-grid">
-        <div class="panel">
-          <h3>So sánh Hiệu năng 3 Chế độ Huấn luyện (Closed-Loop Unseen)</h3>
-          <div id="ablationBars" class="bar-chart"></div>
-          <p class="panel-note" id="ablationNote"></p>
-        </div>
-        <div class="panel">
-          <h3>Kiểm chứng Đa tác vụ & Đa hình thái (Cross-Embodiment)</h3>
-          <div id="multitaskTableWrap"></div>
-          <div class="sovereign-banner">
-            <strong>Chuẩn đầu ra công nghiệp:</strong> Đóng gói tự động sang <code>Hugging Face LeRobotDataset v2.1</code>
-            (<code>Parquet + MP4 + meta/info.json</code>) sẵn sàng nạp thẳng vào Google Colab / VNPT Cloud GPU để huấn luyện ACT / SmolVLA.
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SECTION 4: INTERACTIVE FACTORY ROI CALCULATOR -->
-  <section id="roi" class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <h2>4. Máy Tính ROI & Tiết Kiệm Chi Phí Cho Doanh Nghiệp Việt Nam</h2>
-        <p>
-          Mô phỏng trực tiếp hiệu quả kinh tế dựa trên dữ liệu thực tế năm 2026 tại Bắc Ninh & Bình Dương
-          (thưởng tuyển dụng 3–8 triệu VNĐ/người, lương tối thiểu tăng +7,2% theo NĐ 293/2025/NĐ-CP, chi phí teleop ~$200/giờ).
-        </p>
-      </div>
-
-      <div class="roi-grid">
-        <div class="panel">
-          <div class="slider-group">
-            <label>Số công đoạn / trạm thao tác lặp lại cần tự động hóa: <strong id="lblStations">3 trạm</strong></label>
-            <input type="range" id="inStations" min="1" max="15" value="3" />
-          </div>
-          <div class="slider-group">
-            <label>Số lần thay đổi mẫu mã sản phẩm mỗi năm: <strong id="lblChanges">4 lần/năm</strong></label>
-            <input type="range" id="inChanges" min="1" max="12" value="4" />
-          </div>
-          <div class="slider-group">
-            <label>Số giờ thu dữ liệu Teleop cần cho mỗi mẫu mới: <strong id="lblHours">25 giờ</strong></label>
-            <input type="range" id="inHours" min="10" max="80" step="5" value="25" />
-          </div>
-          <div class="slider-group">
-            <label>Chi phí nhân công & thưởng tuyển dụng tiết kiệm / trạm / tháng: <strong id="lblLabor">22 triệu VNĐ</strong></label>
-            <input type="range" id="inLabor" min="10" max="50" step="2" value="22" />
-          </div>
-        </div>
-
-        <div class="panel roi-output">
-          <h3>Ước tính Hiệu quả Tài chính 12 Tháng</h3>
-          <div class="roi-kpis">
-            <div class="roi-box">
-              <div class="roi-num" id="roiOldCost">$0</div>
-              <div class="roi-desc">Tổng chi phí phương pháp cũ / năm</div>
+            <!-- Editorial Hairline Key-Value Spec Table -->
+            <div class="spec-table">
+              <div class="spec-row">
+                <span class="spec-k">EMBODIMENT</span>
+                <span class="spec-v">Bimanual Shadow Hand E3M5 (48-DOF) · Shadow 24-DOF · DexArm-22 · Panda / UR5e</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-k">KINEMATICS</span>
+                <span class="spec-v">2D+3D Phalanx Fusion · Full ±180° Tay Ngửa↔Úp · DexPilot Pinch (&lt; 3 ms)</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-k">VNPT AI STACK</span>
+                <span class="spec-v">SmartVision (Ẩn danh NĐ 13) · SmartVoice STT · V Swift (120B) · V Flash (35B)</span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-k">VERIFIED KPI</span>
+                <span class="spec-v">
+                  <strong class="v-em" id="kpiCost">0 USD</strong> Hardware ·
+                  <strong class="v-em" id="kpiAblation">+91.7%</strong> Unseen Success ·
+                  <strong class="v-em" id="kpiValidity">38/40 (95%)</strong> 8 Complex Skills ·
+                  <strong class="v-em" id="kpiSavings">&gt;95%</strong> Cost Cut
+                </span>
+              </div>
+              <div class="spec-row">
+                <span class="spec-k">CHANNELS</span>
+                <span class="spec-v spec-links">
+                  <a href="https://github.com/VictorTheDev20032008/V-mimic" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+                  <a href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">COLAB 12.7GB ↗</a>
+                  <a href="#hardware">CAD BLUEPRINT ↘</a>
+                  <a href="#mechanism">MECHANISM ↘</a>
+                </span>
+              </div>
             </div>
-            <div class="roi-box roi-box-highlight">
-              <div class="roi-num" id="roiNewCost">$0</div>
-              <div class="roi-desc">Chi phí gói V-Mimic Studio / năm</div>
+
+            <div class="hero-cta-row">
+              <a class="rect-btn rect-btn-primary" id="btnOpenLiveStudio" href="#videos">⚡ MỞ LIVE STUDIO 3D (48-DOF)</a>
+              <a class="rect-btn" href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">▶ CHẠY 1-CLICK GOOGLE COLAB</a>
+              <a class="rect-btn" href="#hardware">XEM BẢN VẼ CƠ KHÍ ↓</a>
             </div>
-            <div class="roi-box">
-              <div class="roi-num" id="roiSavedVnd">0 tỷ VNĐ</div>
-              <div class="roi-desc">Tiết kiệm ròng năm đầu tiên</div>
-            </div>
-            <div class="roi-box roi-box-highlight">
-              <div class="roi-num" id="roiPayback">0 tháng</div>
-              <div class="roi-desc">Thời gian hoàn vốn dự kiến (ROI)</div>
-            </div>
+            <div id="liveStudioNoticeSlot"></div>
           </div>
-          <p class="panel-note">
-            Tỷ giá quy đổi tham chiếu: 25.500 VNĐ/USD · Đã bao gồm gói triển khai V-Mimic Pro trên VNPT Cloud + chi phí điện toán mô phỏng.
-          </p>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- SECTION 5: 18-CRITERION RUBRIC TRACEABILITY -->
-  <section id="rubric" class="section">
-    <div class="container">
-      <div class="section-head">
-        <h2>5. Năng Lực Nền Tảng &amp; Chuẩn Triển Khai Công Nghiệp</h2>
-        <p>Tổng hợp các trụ cột kỹ thuật, kinh tế và tuân thủ pháp lý cốt lõi của V-Mimic Studio.</p>
+    <!-- ================================================================== -->
+    <!-- 02. REAL ROBOT HAND CAD BLUEPRINT & 180° FLIP PROOF                -->
+    <!-- ================================================================== -->
+    <section id="hardware" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">01 · REAL HARDWARE MODEL &amp; KINEMATICS</div>
+          <h2>Mô Hình Cơ Khí Tay Robot Thật &amp; Khớp Từng Đốt</h2>
+          <p>Render trực tiếp từ tệp CAD STL chính hãng <strong>Shadow Dexterous Hand E3M5</strong> trong MuJoCo — bấm vào từng bản vẽ để phóng to toàn màn hình.</p>
+        </div>
+
+        <div class="plates-grid">
+          <figure class="plate-card" data-zoom="assets/plates/plate_01_shadow_hand_cad_blueprint.png" data-cap="Bản vẽ CAD thật Shadow Hand E3M5 (24-DOF/tay · 48-DOF hai tay · 12 kênh cảm biến xúc giác)">
+            <div class="plate-meta">
+              <span class="mono-tag tag-em">PLATE 01 · CAD BLUEPRINT</span>
+              <span class="zoom-hint">PHÓNG TO ↗</span>
+            </div>
+            <img src="assets/plates/plate_01_shadow_hand_cad_blueprint.png" alt="Mô hình cơ khí tay robot Shadow Hand E3M5 4 góc nhìn CAD thật" loading="lazy" />
+            <figcaption>4 góc nhìn CAD thật (Lòng bàn tay · Cơ khí sau · DexPilot Pinch 3/4 · Bàn 2 tay 48-DOF) kèm 20 động cơ cáp gân &amp; 12 cảm biến xúc giác.</figcaption>
+          </figure>
+
+          <figure class="plate-card" data-zoom="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" data-cap="Kiểm chứng vật lý thật: Lật tay Ngửa ↔ Úp đủ ±180° (Front & Top-Down) + Khớp độc lập MCP vs PIP">
+            <div class="plate-meta">
+              <span class="mono-tag tag-cy">PLATE 03 · 180° PALM FLIP &amp; PHALANX</span>
+              <span class="zoom-hint">PHÓNG TO ↗</span>
+            </div>
+            <img src="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" alt="Kiểm chứng vật lý thật lật tay úp ngửa 180 độ và khớp từng đốt ngón" loading="lazy" />
+            <figcaption>Phân biệt tức thì <strong>Tay Ngửa (0°) · Nghiêng (90°) · Tay Úp (180°)</strong> cho cả Front Cam lẫn Top-Down Cam + tách bạch đốt MCP (90/0/0) vs PIP (5/90/70).</figcaption>
+          </figure>
+        </div>
       </div>
-      <div id="rubricTableWrap" class="panel"></div>
-    </div>
-  </section>
+    </section>
 
+    <!-- ================================================================== -->
+    <!-- 03. END-TO-END VIDEO-TO-MOTION MECHANISM & 5 INDUSTRIAL MAPS       -->
+    <!-- ================================================================== -->
+    <section id="mechanism" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">02 · SYSTEM MECHANISM &amp; VNPT AI PIPELINE</div>
+          <h2>Cơ Chế Chuyển Đổi: Video → Chuyển Động Robot → Dữ Liệu AI</h2>
+          <p>Trực quan hóa toàn bộ luồng dữ liệu khép kín 5 tầng và 5 bản đồ thực nghiệm Zero-Code Skill Factory.</p>
+        </div>
+
+        <div class="plates-grid">
+          <figure class="plate-card" data-zoom="assets/plates/plate_02_video_to_motion_mechanism.png" data-cap="Cơ chế hoạt động 5 tầng: Video 0 USD -> SO(3) IK -> MuJoCo 48-DOF -> Nhân bản ×300 & Physics Gate -> LeRobot v2.1">
+            <div class="plate-meta">
+              <span class="mono-tag tag-em">PLATE 02 · 5-STAGE MECHANISM</span>
+              <span class="zoom-hint">PHÓNG TO ↗</span>
+            </div>
+            <img src="assets/plates/plate_02_video_to_motion_mechanism.png" alt="Sơ đồ cơ chế hoạt động 5 tầng từ video tay người sang dữ liệu huấn luyện robot AI" loading="lazy" />
+            <figcaption>Từ 1 video bàn tay (0 USD) → trích xuất SO(3) &amp; Phalanx IK → nhân bản ×300 lượt vật lý → lọc lỗi cứng → xuất chuẩn thương mại <strong>LeRobot v2.1</strong>.</figcaption>
+          </figure>
+
+          <figure class="plate-card" data-zoom="assets/plates/plate_04_bimanual_5maps_industrial.png" data-cap="Bàn thao tác 2 tay cố định 48-DOF & 5 Bản đồ tác vụ sản xuất 3D (Skill Factory Zero-Code)">
+            <div class="plate-meta">
+              <span class="mono-tag tag-am">PLATE 04 · 5 INDUSTRIAL MAPS</span>
+              <span class="zoom-hint">PHÓNG TO ↗</span>
+            </div>
+            <img src="assets/plates/plate_04_bimanual_5maps_industrial.png" alt="5 bản đồ tác vụ công nghiệp 3D cho bàn thao tác 2 tay 48-DOF" loading="lazy" />
+            <figcaption>5 bản đồ tác vụ 3D sẵn sàng quay tự do không cần code: <em>Sắp xếp bóng · Đóng bộ linh kiện · Bảng van &amp; nút bấm · Rót mẫu Lab · Bàn tự do</em>.</figcaption>
+          </figure>
+        </div>
+
+        <!-- Interactive 5-Stage Telemetry Inspector -->
+        <div class="explorer-box">
+          <div class="stage-tabs" id="stageTabs"></div>
+          <div class="stage-body">
+            <div id="stageInfo" class="stage-info"></div>
+            <pre id="stageJson" class="stage-json"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 04. REAL MUJOCO SIMULATION VIDEOS                                  -->
+    <!-- ================================================================== -->
+    <section id="videos" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">03 · EXECUTABLE PHYSICS EVIDENCE</div>
+          <h2>Video Mô Phỏng Vật Lý Thực Thi (MuJoCo / robosuite)</h2>
+          <p>Toàn bộ 15 video ghi trực tiếp từ mô phỏng vật lý thực — không dựng kỹ xảo.</p>
+        </div>
+        <div class="video-grid" id="videoGrid"></div>
+        <div class="failure-box" id="failureBox"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 05. QUANTITATIVE BENCHMARKS & OOD GAUNTLET                         -->
+    <!-- ================================================================== -->
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">04 · QUANTITATIVE BENCHMARKS</div>
+          <h2>Kiểm Chứng Vòng Kín &amp; Bền Vững Nhiễu OOD</h2>
+          <p>Đo trực tiếp trên vị trí chưa từng thấy (Unseen) và 3 tầng nhiễu ma sát / khối lượng / cảm biến.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="obsidian-panel">
+            <div class="panel-eyebrow">CLOSED-LOOP ABLATION (12 UNSEEN POSITIONS)</div>
+            <div id="ablationBars" class="bars"></div>
+            <p class="panel-note" id="ablationNote"></p>
+          </div>
+
+          <div class="obsidian-panel">
+            <div class="panel-eyebrow">MULTI-EMBODIMENT &amp; OOD STRESS MATRIX</div>
+            <div id="multitaskTableWrap"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- 06. INTERACTIVE FACTORY ROI CALCULATOR                             -->
+    <!-- ================================================================== -->
+    <section id="roi" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">05 · INDUSTRIAL ECONOMICS</div>
+          <h2>Máy Tính Hiệu Quả Đầu Tư (ROI) Nhà Máy</h2>
+          <p>Ước lượng chi phí tiết kiệm khi chuyển từ Teleoperation / SI thủ công sang V-Mimic Studio.</p>
+        </div>
+
+        <div class="two-col">
+          <div class="obsidian-panel">
+            <div class="slider-group">
+              <label>Số dây chuyền / trạm thao tác tinh xảo: <strong id="lblStations">3 trạm</strong></label>
+              <input type="range" id="inStations" min="1" max="15" value="3" />
+            </div>
+            <div class="slider-group">
+              <label>Số lần đổi mẫu mã sản phẩm / năm: <strong id="lblChanges">12 lần/năm</strong></label>
+              <input type="range" id="inChanges" min="2" max="24" value="12" />
+            </div>
+            <div class="slider-group">
+              <label>Giờ thu dữ liệu / lần đổi mẫu (kiểu cũ): <strong id="lblHours">20 giờ</strong></label>
+              <input type="range" id="inHours" min="5" max="60" value="20" />
+            </div>
+            <div class="slider-group">
+              <label>Chi phí nhân công / trạm (triệu VNĐ/tháng): <strong id="lblLabor">16 triệu VNĐ</strong></label>
+              <input type="range" id="inLabor" min="10" max="30" value="16" />
+            </div>
+          </div>
+
+          <div class="obsidian-panel">
+            <div class="roi-grid">
+              <div class="roi-cell">
+                <div class="roi-k">CHI PHÍ KIỂU CŨ / NĂM</div>
+                <div class="roi-v" id="roiOldCost">$0</div>
+              </div>
+              <div class="roi-cell">
+                <div class="roi-k">CHI PHÍ V-MIMIC PRO / NĂM</div>
+                <div class="roi-v v-em" id="roiNewCost">$0</div>
+              </div>
+              <div class="roi-cell">
+                <div class="roi-k">TIẾT KIỆM RÒNG / NĂM</div>
+                <div class="roi-v v-em" id="roiSavedVnd">0 tỷ VNĐ</div>
+              </div>
+              <div class="roi-cell">
+                <div class="roi-k">THỜI GIAN HOÀN VỐN</div>
+                <div class="roi-v" id="roiPayback">0 tháng</div>
+              </div>
+            </div>
+            <p class="panel-note">Tỷ giá tham chiếu 25.500 VNĐ/USD · Đã tính chi phí điện toán mô phỏng trên VNPT Cloud.</p>
+          </div>
+        </div>
+
+        <div class="obsidian-panel" style="margin-top:20px;">
+          <div class="panel-eyebrow">SOVEREIGN DEPLOYMENT &amp; COMPLIANCE MATRIX</div>
+          <div id="rubricTableWrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Minimalist Monochrome Footer matching reference -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div><strong>V-Mimic Studio</strong> — Sovereign Physical AI Data Factory · VNPT AI Hackathon 2026</div>
-      <div>Track 1: The Dreamer · Đề bài 05: Physical AI · 100% Zero-Hardware Verified</div>
+    <div class="container footer-row">
+      <a href="#overview">V-MIMIC STUDIO v8.0</a>
+      <a href="https://github.com/VictorTheDev20032008/V-mimic" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+      <a href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">GOOGLE COLAB ↗</a>
+      <span>VNPT AI HACKATHON 2026 · TRACK 1: THE DREAMER · PHYSICAL AI</span>
     </div>
   </footer>
 
+  <!-- Full-Screen Engineering Blueprint Lightbox -->
+  <div id="plateLightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <button type="button" class="lb-close" id="lbClose" aria-label="Đóng">✕ ESC</button>
+    <img id="lbImg" src="" alt="Phóng to bản vẽ kỹ thuật" />
+    <div id="lbCap" class="lb-cap"></div>
+  </div>
+
   <script src="studio_config.js"></script>
   <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=8.0"></script>
 </body>
 </html>

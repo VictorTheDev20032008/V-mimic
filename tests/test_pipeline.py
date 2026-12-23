@@ -181,9 +181,15 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     client = TestClient(srv.app)
     r_idx = client.get("/")
     assert r_idx.status_code == 200
-    assert "Shadow Hand 24-DOF" in r_idx.text
-    assert "DexArm 5-Finger (22-DOF)" in r_idx.text
+    assert "no-store" in r_idx.headers.get("cache-control", "")
+    assert "?v=7.0" in r_idx.text
+    assert "2 Tay 48-DOF" in r_idx.text
+    assert "1 Tay Cận 24-DOF" in r_idx.text
+    assert "Khóa cẳng tay" in r_idx.text
+    assert "Sắp xếp bóng" in r_idx.text
     assert "Top-Down" in r_idx.text
+    # Đảm bảo đã dọn bỏ prototype Streamlit cũ
+    assert not (ROOT / "src" / "app_studio.py").exists()
 
     st = client.get("/api/status").json()
     assert st["robot_name"] == "BimanualShadow48"
@@ -569,3 +575,67 @@ def test_v60_studio_workstation_api_record_and_library() -> None:
         client.post("/api/camera/stop")
         if created_skill_id:
             client.delete(f"/api/library/{created_skill_id}")
+
+
+def test_v70_always_on_map_mount_hand_switch_and_webcam_2d_fusion() -> None:
+    import time
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+    try:
+        # 1. Always-On 3D Digital Twin: Đổi Map, Chế độ khóa/vươn & Tay robot PHẢI re-render tức thì KỂ CẢ KHI CHƯA BẬT CAM!
+        switches = [
+            {"robot": "BimanualShadow48", "map_id": "ball_sorting",  "mount_mode": "fixed_bench",    "sim_camera": "laptop_front"},
+            {"robot": "BimanualShadow48", "map_id": "control_panel", "mount_mode": "anchored_reach", "sim_camera": "laptop_front"},
+            {"robot": "BimanualShadow48", "map_id": "pour_lab",      "mount_mode": "anchored_reach", "sim_camera": "hero_cam"},
+            {"robot": "ShadowHand24",     "sim_camera": "closeup_cam"},
+        ]
+        frames = []
+        for sw in switches:
+            r = client.post("/api/camera/settings", json=sw)
+            assert r.status_code == 200
+            for _ in range(35):
+                st = client.get("/api/status").json()
+                ok_r = st.get("active_robot") == sw["robot"]
+                ok_m = True if "map_id" not in sw else (st.get("active_map_id") == sw["map_id"])
+                ok_mm = True if "mount_mode" not in sw else (st.get("active_mount_mode") == sw["mount_mode"])
+                if st.get("robot_ready") and ok_r and ok_m and ok_mm:
+                    break
+                time.sleep(0.10)
+            time.sleep(0.18)
+            assert st["active"] is False, "Always-on 3D switching must work without connecting camera!"
+            assert st["robot_ready"] is True
+            with srv.engine._lock:
+                frames.append(bytes(srv.engine._latest_robot_jpeg))
+        assert len(set(frames)) == len(switches), "Each 3D Map/Mount/Hand switch must render a distinct live frame!"
+
+        # 2. Webcam 70% Flattened-Z 2D+3D Phalanx Fusion + 1.0x Real-Time 4-Frame (128ms) Step Response!
+        ws = srv.ws_mod
+        sh = srv.shadow_mod
+        ret = ws.BimanualShadowRetargeter(filter_enabled=False)
+        fist_3d = sh.generate_synthetic_human_hand_3d(
+            finger_flex={"index": (1.40, 1.45, 1.0), "middle": (1.42, 1.48, 1.0), "ring": (1.42, 1.48, 1.0), "pinky": (1.40, 1.45, 1.0)},
+            thumb_opp=0.65, thumb_abd=0.58, thumb_flex=(0.65, 0.70),
+        )
+        lm2d = np.column_stack([0.5 + fist_3d[:, 0] * 1.6, 0.65 + fist_3d[:, 1] * 2.2, fist_3d[:, 2]])
+        flat_3d = fist_3d.copy()
+        flat_3d[:, 2] *= 0.30
+        out = ret.right.retarget(flat_3d, geometric_hand="Right", lm_2d=lm2d, aspect=1.45)
+        assert out["gesture_label"] == "FIST / GRASP"
+        assert out["ctrl_20"][8] > 1.35 and out["ctrl_20"][9] > 2.65
+
+        sim = ws.BimanualWorkstationSimulator(map_id="ball_sorting", mount_mode="fixed_bench", headless=True)
+        sim.step(np.zeros(6), np.zeros(20), np.zeros(6), np.zeros(20), substeps=12, render=False)
+        for _ in range(4):
+            sim.step(np.zeros(6), out["ctrl_20"], np.zeros(6), out["ctrl_20"], substeps=8, render=False)
+        q_ffj3 = float(sim.data.qpos[sim.q_r_adrs[3]])
+        q_ffj0 = float(sim.data.qpos[sim.q_r_adrs[4]] + sim.data.qpos[sim.q_r_adrs[5]])
+        sim.close()
+        assert q_ffj3 > 1.15 and q_ffj0 > 2.50, f"128ms 1.0x physics response too slow: FFJ3={q_ffj3:.2f}, FFJ0={q_ffj0:.2f}"
+    finally:
+        client.post(
+            "/api/camera/settings",
+            json={"robot": "BimanualShadow48", "map_id": "ball_sorting", "mount_mode": "fixed_bench", "sim_camera": "laptop_front"},
+        )
+        srv.engine.shutdown()

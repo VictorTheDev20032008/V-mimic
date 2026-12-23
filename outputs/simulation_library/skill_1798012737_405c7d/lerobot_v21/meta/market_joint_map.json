@@ -1,0 +1,31 @@
+{
+  "native_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual Left + Right · 48-DOF · Apache-2.0)",
+  "lerobot_format": "v2.1 (Apache Arrow Parquet + H.264 MP4 + meta/info.json)",
+  "compatible_market_hands": {
+    "shadow_e3m5": {
+      "dof_per_hand": 24,
+      "actuators_per_hand": 20,
+      "mapping": "1:1 native joint names (lh_WRJ2..lh_THJ1, rh_WRJ2..rh_THJ1)",
+      "deploy_sdk": "sr_interface / ROS2 shadow_robot / MuJoCo Menagerie"
+    },
+    "inspire_rh56dfx_unitree_g1": {
+      "dof_per_hand": 12,
+      "actuators_per_hand": 6,
+      "mapping": {
+        "thumb_base_joint": "THJ5 (linear scale 0.65)",
+        "thumb_flex_joint_1": "0.5 * THJ4 + 0.5 * THJ1",
+        "index_joint_1": "0.55 * FFJ3 + 0.45 * (FFJ0 / 2)",
+        "middle_joint_1": "0.55 * MFJ3 + 0.45 * (MFJ0 / 2)",
+        "ring_joint_1": "0.55 * RFJ3 + 0.45 * (RFJ0 / 2)",
+        "pinky_joint_1": "0.55 * LFJ3 + 0.45 * (LFJ0 / 2)"
+      },
+      "deploy_sdk": "unitree_sdk2 (rt/inspire/cmd) / dex-retargeting"
+    },
+    "leap_hand_cmu": {
+      "dof_per_hand": 16,
+      "actuators_per_hand": 16,
+      "mapping": "Direct 4-finger transfer (THJ5..1 -> thumb_0..3, FF/MF/RF -> index/middle/ring MCP+PIP+DIP+Splay)",
+      "deploy_sdk": "LEAP_Hand_API (Dynamixel) / MuJoCo Playground"
+    }
+  }
+}

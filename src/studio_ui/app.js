@@ -1,30 +1,61 @@
 (function () {
   const $ = (id) => document.getElementById(id);
 
-  let currentSource = "webcam";   // webcam | droidcam | video
-  let dcSubMode = "wifi";         // wifi | usb
+  const MAP_LABELS = {
+    ball_sorting: "Sắp xếp bóng",
+    kitting_bench: "Đóng bộ",
+    control_panel: "Van & Nút",
+    pour_lab: "Rót mẫu Lab",
+    free_sandbox: "Bàn tự do",
+  };
+
+  let currentSource = "webcam";            // webcam | droidcam | video
+  let dcSubMode = "wifi";                  // wifi | usb
   let currentRotate = 0;
   let currentCamView = "front";
   let currentSimCam = "laptop_front";
+  let currentRobot = "BimanualShadow48";   // BimanualShadow48 | ShadowHand24
   let currentMapId = "ball_sorting";
-  let currentMountMode = "fixed_bench";
+  let currentMountMode = "fixed_bench";    // fixed_bench | anchored_reach
   let currentZSens = 1.2;
   let selectedRollouts = 30;
   let lastRecordingId = null;
   let selectedFile = null;
-  let currentSubtasks = [];
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = $("captureToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+  }
+
+  function setError(msg) {
+    const el = $("captureError");
+    if (!el) return;
+    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function updateViewportTitle() {
+    if (!$("robotVpTitle")) return;
+    if (currentRobot === "BimanualShadow48") {
+      const mLabel = MAP_LABELS[currentMapId] || currentMapId;
+      const modeLbl = currentMountMode === "fixed_bench" ? "Khóa cẳng tay" : "2 Tay vươn gắp";
+      $("robotVpTitle").textContent = `MuJoCo 3D · 2 Tay 48-DOF · ${mLabel} (${modeLbl})`;
+    } else {
+      $("robotVpTitle").textContent = "MuJoCo 3D · Shadow Hand 24-DOF (1 Tay Cận Cảnh)";
+    }
+  }
 
   function syncCamViewUI(view) {
     currentCamView = view;
     document.querySelectorAll("#camViewGroup .cam-view-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.view === view);
     });
-    if ($("zDepthTitle")) {
-      $("zDepthTitle").textContent = view === "front" ? "Front Z-Axis (Lên / Xuống)" : "Top-Down Z-Depth";
-    }
-    if ($("calBtnRow")) {
-      $("calBtnRow").classList.toggle("hidden", view === "front");
-    }
   }
 
   function syncSimCamUI(cam) {
@@ -34,15 +65,25 @@
     });
   }
 
-  function syncRobotModeUI(rVal) {
-    const isBi = rVal === "BimanualShadow48";
-    const isSingleShadow = rVal === "ShadowHand24";
+  function syncHandAndMapUI() {
+    const isBi = currentRobot === "BimanualShadow48";
+    document.querySelectorAll("#handTypeGroup .hand-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.robot === currentRobot);
+    });
+    document.querySelectorAll("#mountModeGroup .mount-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mount === currentMountMode);
+    });
+    document.querySelectorAll("#mapGroup .map-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.map === currentMapId);
+    });
     if ($("bimanualMountWrap")) $("bimanualMountWrap").classList.toggle("hidden", !isBi);
     if ($("bimanualMapWrap")) $("bimanualMapWrap").classList.toggle("hidden", !isBi);
     if ($("btnResetMap")) $("btnResetMap").classList.toggle("hidden", !isBi);
-    if ($("legacyTaskWrap")) $("legacyTaskWrap").classList.toggle("hidden", isBi);
-    if ($("poseBar")) $("poseBar").classList.toggle("hidden", !isSingleShadow || currentSource === "video");
-    $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName(rVal)}`;
+    if ($("zSensWrap")) $("zSensWrap").classList.toggle("hidden", isBi && currentMountMode === "fixed_bench");
+    if ($("btnDemoLive")) {
+      $("btnDemoLive").textContent = isBi ? "▶ Chạy Demo 2 Tay 48-DOF (0 Cam)" : "▶ Chạy Demo 1 Tay 24-DOF (0 Cam)";
+    }
+    updateViewportTitle();
   }
 
   function updateOrbitReadout(cam) {
@@ -53,23 +94,32 @@
     $("orbitReadout").textContent = `${az}° · ${el}° · ${d}m`;
   }
 
-  function robotDisplayName(val) {
-    if (val === "BimanualShadow48") return "Shadow Hand 48-DOF (2 Tay Cố Định)";
-    if (val === "ShadowHand24") return "Shadow Hand 24-DOF (DexPilot IK)";
-    if (val === "DexArm5") return "DexArm-22 (5-Finger)";
-    if (val === "DexHand5") return "DexHand-16 (5-Finger)";
-    return val;
+  async function postSettings(payload, feedbackMsg) {
+    try {
+      if ($("robotStateBadge") && (payload.map_id || payload.mount_mode || payload.robot)) {
+        $("robotStateBadge").textContent = "LOADING 3D...";
+      }
+      const r = await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json();
+      if (d.orbit_cam) updateOrbitReadout(d.orbit_cam);
+      if (feedbackMsg) showToast(feedbackMsg);
+    } catch (err) {
+      setError("Không thể cập nhật cấu hình 3D: " + err.message);
+    }
   }
 
   // ------------------------------------------------------------------
-  // 1. TOP NAVIGATION TABS
+  // 1. TOP NAVIGATION TABS (3 CLEAN TABS)
   // ------------------------------------------------------------------
   function switchTab(viewName) {
     document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + viewName));
-    if (viewName === "subtasks") loadSubtasks();
-    if (viewName === "simulation") { loadUserLibrary(); loadSimulation(); }
-    if (viewName === "export") { loadSimulation(); loadBenchmarks(); }
+    if (viewName === "simulation") { loadUserLibrary(); loadShadowDemos(); }
+    if (viewName === "export") { loadBenchmarks(); }
   }
 
   document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -77,50 +127,32 @@
   });
 
   // ------------------------------------------------------------------
-  // 2. SOURCE SWITCHING (DROIDCAM / VIDEO / WEBCAM)
+  // 2. CAMERA SOURCE SWITCHING (WEBCAM / DROIDCAM / VIDEO)
   // ------------------------------------------------------------------
-  function setError(msg) {
-    const el = $("captureError");
-    if (!msg) { el.classList.add("hidden"); el.textContent = ""; return; }
-    el.textContent = msg;
-    el.classList.remove("hidden");
-  }
-
   document.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentSource = btn.dataset.src;
       document.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      ["droidcam", "video", "webcam"].forEach((k) => {
+      ["webcam", "droidcam", "video"].forEach((k) => {
         $("panel-" + k).classList.toggle("hidden", k !== currentSource);
       });
       const isVideo = currentSource === "video";
       $("liveStage").classList.toggle("hidden", isVideo);
-      if ($("poseBar")) $("poseBar").classList.toggle("hidden", isVideo || $("selRobot").value !== "ShadowHand24");
       $("videoStage").classList.toggle("hidden", !isVideo);
       $("liveActions").classList.toggle("hidden", isVideo);
       $("liveExtras").classList.toggle("hidden", isVideo);
       $("videoActions").classList.toggle("hidden", !isVideo);
-      // Tự động tối ưu góc camera, lật gương & góc nhìn 3D thuận mắt theo loại camera:
-      // - Webcam Laptop -> Front + Mirror ON + góc nhìn 3D `laptop_front` (nhìn thuận mắt 2 tay đặt trước bàn!)
-      // - DroidCam iPhone -> Top-Down + Mirror OFF + góc nhìn `top_down_cam`
+
       if (currentSource === "webcam") {
         syncCamViewUI("front");
         syncSimCamUI("laptop_front");
         if ($("chkCamMirror")) $("chkCamMirror").checked = true;
-        fetch("/api/camera/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ camera_view: "front", mirror: true, sim_camera: "laptop_front" }),
-        }).catch(() => {});
+        postSettings({ camera_view: "front", mirror: true, sim_camera: "laptop_front" });
       } else if (currentSource === "droidcam") {
         syncCamViewUI("top_down");
         syncSimCamUI(currentMountMode === "anchored_reach" ? "top_down_cam" : "hero_cam");
         if ($("chkCamMirror")) $("chkCamMirror").checked = false;
-        fetch("/api/camera/settings", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ camera_view: "top_down", mirror: false, sim_camera: currentSimCam }),
-        }).catch(() => {});
+        postSettings({ camera_view: "top_down", mirror: false, sim_camera: currentSimCam });
       }
       setError("");
     });
@@ -135,63 +167,45 @@
     });
   });
 
-  document.querySelectorAll("#rotGroup .rot-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      currentRotate = Number(btn.dataset.rot);
-      document.querySelectorAll("#rotGroup .rot-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rotate_deg: currentRotate }),
-      }).catch(() => {});
+  // ------------------------------------------------------------------
+  // 2B. HAND SELECTION, MOUNT LOCK MODE, 5 MAPS & CAMERA VIEW (INSTANT LIVE 3D!)
+  // ------------------------------------------------------------------
+  document.querySelectorAll("#handTypeGroup .hand-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentRobot = btn.dataset.robot;
+      syncHandAndMapUI();
+      const lbl = currentRobot === "BimanualShadow48" ? "2 Tay Shadow 48-DOF" : "1 Tay Cận 24-DOF";
+      postSettings({ robot: currentRobot }, `Đã chuyển sang ${lbl}`);
     });
   });
 
-  $("chkRobotMirror").addEventListener("change", async () => {
-    await fetch("/api/camera/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ robot_mirror: $("chkRobotMirror").checked }),
-    }).catch(() => {});
+  document.querySelectorAll("#mountModeGroup .mount-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentMountMode = btn.dataset.mount;
+      syncHandAndMapUI();
+      const lbl = currentMountMode === "fixed_bench" ? "Khóa cứng cẳng tay (Đốt ngón)" : "2 Tay vươn gắp trên Map";
+      postSettings({ mount_mode: currentMountMode }, `Chế độ tay: ${lbl}`);
+    });
   });
 
-  if ($("chkCamMirror")) {
-    $("chkCamMirror").addEventListener("change", async () => {
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mirror: $("chkCamMirror").checked }),
-      }).catch(() => {});
+  document.querySelectorAll("#mapGroup .map-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentMapId = btn.dataset.map;
+      syncHandAndMapUI();
+      postSettings({ map_id: currentMapId }, `Đã nạp Map 3D: ${MAP_LABELS[currentMapId] || currentMapId}`);
+    });
+  });
+
+  if ($("btnResetMap")) {
+    $("btnResetMap").addEventListener("click", async () => {
+      await fetch("/api/map/reset", { method: "POST" }).catch(() => {});
+      showToast("Đã đặt lại toàn bộ vật thể trên Map");
     });
   }
-
-  if ($("inZSens")) {
-    $("inZSens").addEventListener("input", () => {
-      currentZSens = Number($("inZSens").value);
-      $("lblZSens").textContent = `${currentZSens.toFixed(1)}x`;
-      fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ z_sensitivity: currentZSens }),
-      }).catch(() => {});
-    });
-  }
-
-  document.querySelectorAll("#camViewGroup .cam-view-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      syncCamViewUI(btn.dataset.view);
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ camera_view: currentCamView }),
-      }).catch(() => {});
-    });
-  });
 
   document.querySelectorAll("#simCamGroup .sim-cam-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      currentSimCam = btn.dataset.simcam;
-      document.querySelectorAll("#simCamGroup .sim-cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      syncSimCamUI(btn.dataset.simcam);
       try {
         const r = await fetch("/api/camera/orbit", {
           method: "POST",
@@ -204,8 +218,59 @@
     });
   });
 
+  document.querySelectorAll("#camViewGroup .cam-view-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      syncCamViewUI(btn.dataset.view);
+      postSettings({ camera_view: currentCamView });
+    });
+  });
+
+  document.querySelectorAll("#rotGroup .rot-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      currentRotate = Number(btn.dataset.rot);
+      document.querySelectorAll("#rotGroup .rot-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      postSettings({ rotate_deg: currentRotate });
+    });
+  });
+
+  $("chkRobotMirror").addEventListener("change", () => {
+    postSettings({ robot_mirror: $("chkRobotMirror").checked });
+  });
+
+  $("chkCamMirror").addEventListener("change", () => {
+    postSettings({ mirror: $("chkCamMirror").checked });
+  });
+
+  $("inZSens").addEventListener("input", () => {
+    currentZSens = Number($("inZSens").value);
+    $("lblZSens").textContent = `${currentZSens.toFixed(1)}x`;
+    postSettings({ z_sensitivity: currentZSens });
+  });
+
+  $("inMaxSec").addEventListener("input", () => {
+    $("lblMaxSec").textContent = `${$("inMaxSec").value}s`;
+  });
+
+  async function scanCameras(selectId) {
+    const sel = $(selectId);
+    sel.innerHTML = `<option>Đang quét...</option>`;
+    try {
+      const r = await fetch("/api/cameras");
+      const data = await r.json();
+      if (!data.cameras.length) {
+        sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
+        return;
+      }
+      sel.innerHTML = data.cameras.map((c) => `<option value="${c.index}">${c.label}</option>`).join("");
+    } catch {
+      sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
+    }
+  }
+  $("btnScanCams").addEventListener("click", () => scanCameras("dcCamSelect"));
+  $("btnScanWb").addEventListener("click", () => scanCameras("wbCamSelect"));
+
   // ------------------------------------------------------------------
-  // 2B. INTERACTIVE 3D ORBIT / ZOOM / PAN ON MUJOCO DIGITAL TWIN
+  // 2C. INTERACTIVE 3D ORBIT / ZOOM / PAN (WORKS IMMEDIATELY ON LOAD!)
   // ------------------------------------------------------------------
   (function initDigitalTwinOrbit() {
     const vp = $("robotViewport");
@@ -218,7 +283,6 @@
     let activePointers = new Map();
     let prevPinchDist = null;
 
-    // Bộ gom delta thông minh gửi tối đa ~30 Hz (0 nghẽn request, xoay 3D cực mượt!)
     const pending = { d_az: 0, d_el: 0, d_dist: 0, d_pan_x: 0, d_pan_y: 0 };
     let flushing = false;
     let flushTimer = null;
@@ -259,9 +323,7 @@
     }
 
     function scheduleFlush() {
-      if (!flushTimer && !flushing) {
-        flushTimer = setTimeout(flushOrbit, 28);
-      }
+      if (!flushTimer && !flushing) flushTimer = setTimeout(flushOrbit, 28);
     }
 
     function queueOrbit(dAz, dEl, dDist, dPanX, dPanY) {
@@ -299,8 +361,7 @@
         const pts = [...activePointers.values()];
         const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (prevPinchDist && prevPinchDist > 4) {
-          const deltaScale = (prevPinchDist - curDist) / 180.0;
-          queueOrbit(0, 0, deltaScale, 0, 0);
+          queueOrbit(0, 0, (prevPinchDist - curDist) / 180.0, 0, 0);
         }
         prevPinchDist = curDist;
         return;
@@ -314,7 +375,6 @@
         const rect = vp.getBoundingClientRect();
         queueOrbit(0, 0, 0, dx / Math.max(120, rect.width), dy / Math.max(120, rect.height));
       } else {
-        // Kéo sang phải -> xoay Digital Twin sang phải; kéo xuống -> nhìn từ trên cao xuống!
         queueOrbit(-dx * 0.50, -dy * 0.42, 0, 0, 0);
       }
     });
@@ -332,8 +392,7 @@
 
     vp.addEventListener("wheel", (e) => {
       e.preventDefault();
-      const step = Math.sign(e.deltaY) * 0.11;
-      queueOrbit(0, 0, step, 0, 0);
+      queueOrbit(0, 0, Math.sign(e.deltaY) * 0.11, 0, 0);
     }, { passive: false });
 
     async function resetOrbit() {
@@ -352,120 +411,13 @@
       if (e.target.closest(".orbit-hud")) return;
       resetOrbit();
     });
-
     if ($("btnOrbitIn")) $("btnOrbitIn").addEventListener("click", () => queueOrbit(0, 0, -0.14, 0, 0));
     if ($("btnOrbitOut")) $("btnOrbitOut").addEventListener("click", () => queueOrbit(0, 0, 0.16, 0, 0));
     if ($("btnOrbitReset")) $("btnOrbitReset").addEventListener("click", resetOrbit);
   })();
 
-  document.querySelectorAll("#poseBar .pose-pill").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const pid = btn.dataset.pose;
-      document.querySelectorAll("#poseBar .pose-pill").forEach((b) => b.classList.toggle("active", b === btn));
-      await fetch("/api/camera/demo_pose", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pose_id: pid }),
-      }).catch(() => {});
-      if ($("btnDisconnect").classList.contains("hidden")) {
-        $("selRobot").value = "ShadowHand24";
-        syncRobotModeUI("ShadowHand24");
-        startLiveStream("demo_sim");
-      }
-    });
-  });
-
-  // 2C. CHỌN KIỂU GẮN 2 TAY TRÊN BÀN + 5 MAP 3D TƯƠNG TÁC + RESET MAP
-  document.querySelectorAll("#mountModeGroup .mount-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      currentMountMode = btn.dataset.mount;
-      document.querySelectorAll("#mountModeGroup .mount-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mount_mode: currentMountMode }),
-      }).catch(() => {});
-    });
-  });
-
-  document.querySelectorAll("#mapGroup .map-btn").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      currentMapId = btn.dataset.map;
-      document.querySelectorAll("#mapGroup .map-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ map_id: currentMapId }),
-      }).catch(() => {});
-    });
-  });
-
-  if ($("btnResetMap")) {
-    $("btnResetMap").addEventListener("click", async () => {
-      await fetch("/api/map/reset", { method: "POST" }).catch(() => {});
-    });
-  }
-
-  $("selRobot").addEventListener("change", async () => {
-    const rVal = $("selRobot").value;
-    syncRobotModeUI(rVal);
-    await fetch("/api/camera/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ robot: rVal }),
-    }).catch(() => {});
-  });
-
-  $("selTask").addEventListener("change", async () => {
-    await fetch("/api/camera/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task: $("selTask").value }),
-    }).catch(() => {});
-  });
-
-  async function calibrateZ(point) {
-    setError("");
-    try {
-      const r = await fetch("/api/camera/calibrate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ point }),
-      });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.detail || "Không thể hiệu chuẩn");
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-  $("btnCalTable").addEventListener("click", () => calibrateZ("table"));
-  $("btnCalHigh").addEventListener("click", () => calibrateZ("high"));
-  $("btnCalReset").addEventListener("click", () => calibrateZ("reset"));
-
-  $("inMaxSec").addEventListener("input", () => {
-    $("lblMaxSec").textContent = `${$("inMaxSec").value}s`;
-  });
-
-  async function scanCameras(selectId) {
-    const sel = $(selectId);
-    sel.innerHTML = `<option>Đang quét...</option>`;
-    try {
-      const r = await fetch("/api/cameras");
-      const data = await r.json();
-      if (!data.cameras.length) {
-        sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
-        return;
-      }
-      sel.innerHTML = data.cameras.map((c) => `<option value="${c.index}">${c.label}</option>`).join("");
-    } catch {
-      sel.innerHTML = `<option value="0">Camera 0</option><option value="1">Camera 1</option>`;
-    }
-  }
-  $("btnScanCams").addEventListener("click", () => scanCameras("dcCamSelect"));
-  $("btnScanWb").addEventListener("click", () => scanCameras("wbCamSelect"));
-
   // ------------------------------------------------------------------
-  // 3. REAL-TIME LIVE STREAM & RECORDING (30 FPS MJPEG)
+  // 3. LIVE CAMERA STREAM & FREE-FORM RECORDING
   // ------------------------------------------------------------------
   async function startLiveStream(overrideMode) {
     setError("");
@@ -479,9 +431,9 @@
       droidcam_ip: $("dcIpInput").value.trim(),
       camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
       rotate_deg: currentRotate,
-      mirror: !isDemo && ($("chkCamMirror") ? $("chkCamMirror").checked : (currentSource === "webcam")),
-      robot: $("selRobot").value,
-      task: $("selTask").value,
+      mirror: !isDemo && $("chkCamMirror").checked,
+      robot: currentRobot,
+      task: "InHandCubeRotate",
       map_id: currentMapId,
       mount_mode: currentMountMode,
       camera_view: currentCamView,
@@ -499,12 +451,11 @@
       if (!r.ok) throw new Error(data.detail || "Không thể kết nối nguồn camera");
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
-      $("robotFeed").src = `/api/stream/robot?t=${ts}`;
-      $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName($("selRobot").value)}`;
       $("btnConnect").classList.add("hidden");
       $("btnDemoLive").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
       $("btnRecord").disabled = false;
+      showToast(isDemo ? "Đang chạy Demo 0 Cam (30 FPS)" : "Đã kết nối Camera Live!");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -524,6 +475,7 @@
     $("btnRecord").disabled = true;
     $("btnRecord").classList.remove("hidden");
     $("btnStopRecord").classList.add("hidden");
+    showToast("Đã ngắt Camera · 3D Twin vẫn sẵn sàng đổi Map & Tay");
   });
 
   $("btnRecord").addEventListener("click", async () => {
@@ -543,22 +495,14 @@
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || "Lỗi xuất dữ liệu");
       renderExtractionResult(data);
-      // Nếu vừa quay bản thao tác 2 tay -> mở ngay bảng Zero-Code Skill Factory để đặt tên & nhân bản 30/100/300 lượt!
       if (data.recording_id && $("skillFactoryPanel")) {
         lastRecordingId = data.recording_id;
         $("skillFactoryPanel").classList.remove("hidden");
         $("sfProgressWrap").classList.add("hidden");
         $("sfDoneBar").classList.add("hidden");
-        $("sfRecMeta").textContent = `Đã ghi ${data.total_frames} khung (${data.duration_sec}s) trên Map "${data.map_id}" (${data.mount_mode}) — đặt tên skill để AI nhân bản song song!`;
+        $("sfRecMeta").textContent = `Đã ghi ${data.total_frames} khung (${data.duration_sec}s) trên Map "${MAP_LABELS[data.map_id] || data.map_id}" — đặt tên skill để AI nhân bản song song!`;
         if (!$("inSkillName").value.trim()) {
-          const mapNames = {
-            ball_sorting: "Sắp xếp bóng màu",
-            kitting_bench: "Đóng bộ linh kiện",
-            control_panel: "Thao tác van & nút bấm",
-            pour_lab: "Rót mẫu phòng Lab",
-            free_sandbox: "Kỹ năng tự do 2 tay",
-          };
-          $("inSkillName").value = `${mapNames[data.map_id] || "Kỹ năng tùy chỉnh"} (${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`;
+          $("inSkillName").value = `${MAP_LABELS[data.map_id] || "Kỹ năng tùy chỉnh"} (${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`;
         }
         $("skillFactoryPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -573,7 +517,7 @@
   });
 
   // ------------------------------------------------------------------
-  // 3B. ZERO-CODE SKILL FACTORY (NAME -> 30/100/300 PARALLEL ROLLOUTS -> LIBRARY)
+  // 3B. ZERO-CODE SKILL FACTORY
   // ------------------------------------------------------------------
   document.querySelectorAll("#rolloutTierGroup .pose-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -582,12 +526,8 @@
     });
   });
 
-  if ($("btnCloseFactory")) {
-    $("btnCloseFactory").addEventListener("click", () => $("skillFactoryPanel").classList.add("hidden"));
-  }
-  if ($("btnSfOpenLib")) {
-    $("btnSfOpenLib").addEventListener("click", () => switchTab("simulation"));
-  }
+  if ($("btnCloseFactory")) $("btnCloseFactory").addEventListener("click", () => $("skillFactoryPanel").classList.add("hidden"));
+  if ($("btnSfOpenLib")) $("btnSfOpenLib").addEventListener("click", () => switchTab("simulation"));
 
   if ($("btnRunSkillFactory")) {
     $("btnRunSkillFactory").addEventListener("click", async () => {
@@ -647,41 +587,61 @@
     });
   }
 
-  // Lightweight 10 Hz live telemetry poller (zero DOM thrashing)
+  // ------------------------------------------------------------------
+  // 4. TELEMETRY POLLER (~8 Hz, ZERO DOM THRASHING)
+  // ------------------------------------------------------------------
+  let firstStatusSynced = false;
   async function pollTelemetry() {
     try {
       const r = await fetch("/api/status");
       const t = await r.json();
+
+      // Đồng bộ UI theo trạng thái thực từ server ở lần tải trang đầu tiên
+      if (!firstStatusSynced) {
+        firstStatusSynced = true;
+        if (t.robot_name === "BimanualShadow48" || t.robot_name === "ShadowHand24") {
+          currentRobot = t.robot_name;
+        }
+        if (t.map_id && MAP_LABELS[t.map_id]) currentMapId = t.map_id;
+        if (t.mount_mode === "fixed_bench" || t.mount_mode === "anchored_reach") currentMountMode = t.mount_mode;
+        if (t.camera_view) syncCamViewUI(t.camera_view);
+        if (t.sim_camera) syncSimCamUI(t.sim_camera);
+        if ($("chkCamMirror") && typeof t.mirror === "boolean") $("chkCamMirror").checked = t.mirror;
+        syncHandAndMapUI();
+      }
+
       if (t.active) {
         $("hdrFps").classList.remove("hidden");
-        $("hdrFps").textContent = `${t.fps.toFixed(1)} FPS`;
+        $("hdrFps").textContent = `${(t.fps || 0).toFixed(1)} FPS`;
         $("camStateBadge").textContent = t.recording ? `REC ${t.recorded_sec}s` : "LIVE";
         $("camStateBadge").className = t.recording ? "vp-badge rec" : "vp-badge live";
-        $("robotStateBadge").textContent = t.robot_mirror ? `${t.robot_fps.toFixed(0)} Hz` : "OFF";
-        $("robotStateBadge").className = t.robot_mirror ? "vp-badge live" : "vp-badge";
       } else {
         $("hdrFps").classList.add("hidden");
         $("camStateBadge").textContent = "STANDBY";
         $("camStateBadge").className = "vp-badge";
-        $("robotStateBadge").textContent = "IDLE";
+      }
+
+      // 3D Twin luôn hoạt động (kể cả khi chưa kết nối camera!)
+      if (!t.robot_mirror) {
+        $("robotStateBadge").textContent = "OFF";
+        $("robotStateBadge").className = "vp-badge";
+      } else if (t.robot_ready) {
+        const hz = Math.round(t.robot_fps || 0);
+        $("robotStateBadge").textContent = t.active ? `LIVE · ${hz} Hz` : `3D PREVIEW · ${hz} Hz`;
+        $("robotStateBadge").className = "vp-badge live";
+      } else {
+        $("robotStateBadge").textContent = "LOADING 3D...";
         $("robotStateBadge").className = "vp-badge";
       }
-      const txyz = t.table_xyz || [0.06, 0.0, 0.16];
-      $("telXY").textContent = `${(txyz[0] ?? 0).toFixed(2)}, ${(txyz[1] ?? 0).toFixed(2)}`;
-      $("telZ").textContent = `${((txyz[2] ?? 0.16) * 100).toFixed(1)} cm`;
-      $("telYaw").textContent = `${Math.round(((t.wrist_yaw ?? 0) * 180) / Math.PI)}°`;
-      $("telScale").textContent = `s = ${(t.palm_scale ?? 0).toFixed(3)}`;
-      $("barHeightZ").style.width = `${Math.round((t.height_ratio ?? 0.5) * 100)}%`;
 
       if ($("telIkMs")) $("telIkMs").textContent = `${(t.ik_ms ?? 0).toFixed(1)} ms`;
       if ($("telPinchMm")) $("telPinchMm").textContent = `${(t.min_pinch_mm ?? 85).toFixed(1)} mm`;
-      const rpy = t.wrist_rpy_deg || [0, 0, 0];
-      if ($("telRpy")) $("telRpy").textContent = `${Math.round(rpy[0] || 0)}°/${Math.round(rpy[1] || 0)}°/${Math.round(rpy[2] || 0)}°`;
+      if ($("telHands")) $("telHands").textContent = `${t.hands_count ?? (t.hand_detected ? 1 : 0)} / 2`;
       if (t.orbit_cam) updateOrbitReadout(t.orbit_cam);
 
-      const gLabel = t.gesture_label || (t.gripper_closed ? "GRASP" : "OPEN");
+      const gLabel = t.gesture_label || "READY · 3D LIVE";
       $("telGrip").textContent = gLabel;
-      $("telGrip").className = (t.gripper_closed || gLabel.includes("PINCH") || gLabel.includes("TRIPOD")) ? "grip-tag closed" : "grip-tag";
+      $("telGrip").className = (t.gripper_closed || gLabel.includes("PINCH") || gLabel.includes("FIST")) ? "grip-tag closed" : "grip-tag";
 
       const c = t.curls || {};
       $("barThumb").style.width = `${Math.round((c.thumb || 0) * 100)}%`;
@@ -709,14 +669,13 @@
         }
       });
       if ($("telTacMax")) $("telTacMax").textContent = `${maxTac.toFixed(1)} N`;
-    } catch {
-      // ignore transient poll errors
-    }
+    } catch {}
   }
-  setInterval(pollTelemetry, 120);
+  pollTelemetry();
+  setInterval(pollTelemetry, 140);
 
   // ------------------------------------------------------------------
-  // 4. DRAG & DROP VIDEO AUTO-EXTRACTION
+  // 5. DRAG & DROP VIDEO UPLOAD EXTRACTION
   // ------------------------------------------------------------------
   const dz = $("dropzone");
   const fileIn = $("videoFileInput");
@@ -750,13 +709,13 @@
 
     const fd = new FormData();
     fd.append("file", selectedFile);
-    fd.append("task", $("selTask").value);
-    fd.append("robot", $("selRobot").value);
+    fd.append("task", "InHandCubeRotate");
+    fd.append("robot", currentRobot);
     fd.append("camera_view", currentCamView);
     fd.append("rotate_deg", String(currentRotate));
     fd.append("max_seconds", $("inMaxSec").value);
     fd.append("voice_note", $("inVoiceNote").value.trim());
-    fd.append("auto_factory", String($("chkAutoFactory").checked));
+    fd.append("auto_factory", "false");
 
     try {
       const r = await fetch("/api/extract/video", { method: "POST", body: fd });
@@ -787,7 +746,7 @@
   function renderExtractionResult(res) {
     if (!res) return;
     $("extractResultPanel").classList.remove("hidden");
-    $("resSource").textContent = `${res.source} · ${res.robot} (${res.task})`;
+    $("resSource").textContent = `${res.source} · ${res.robot}`;
     $("rkFrames").textContent = `${res.total_frames} (${res.duration_sec}s)`;
     $("rkDetect").textContent = `${res.hand_detection_rate_pct}%`;
     $("rkGrasps").textContent = res.grasp_events_detected;
@@ -816,7 +775,6 @@
       a.textContent = `↓ ${label}`;
       dl.appendChild(a);
     });
-
     drawTrajectoryChart(res.frames_telemetry || []);
   }
 
@@ -826,22 +784,16 @@
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0, 0, W, H);
     if (!rows.length) return;
-
-    // Subtle grid
     ctx.strokeStyle = "#1e293b";
     ctx.lineWidth = 1;
     for (let i = 1; i < 4; i++) {
       const y = (H / 4) * i;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
-
-    const hasZ = rows[0] && rows[0].est_z_m !== undefined;
     const series = [
       { key: "wrist_x", color: "#3b82f6", label: "Wrist X", scale: 1.0 },
       { key: "wrist_y", color: "#10b981", label: "Wrist Y", scale: 1.0 },
-      hasZ
-        ? { key: "est_z_m", color: "#38bdf8", label: "Height Z", scale: 3.4 }
-        : { key: "pinch_dist", color: "#f59e0b", label: "Pinch x4", scale: 4.0 },
+      { key: "pinch_dist", color: "#f59e0b", label: "Pinch x4", scale: 4.0 },
     ];
     series.forEach((s, si) => {
       ctx.strokeStyle = s.color;
@@ -861,65 +813,7 @@
   }
 
   // ------------------------------------------------------------------
-  // 5. SUBTASKS (HITL)
-  // ------------------------------------------------------------------
-  async function loadSubtasks() {
-    const r = await fetch("/api/subtasks");
-    const data = await r.json();
-    if (data.transcript?.full_text_vi) {
-      $("voiceTranscriptInput").value = data.transcript.full_text_vi;
-    }
-    const seg = data.segmentation;
-    if (!seg) return;
-    $("subProvider").textContent = `${data.transcript?.provider || "VNPT SmartVoice"} · ${seg.provider}`;
-    currentSubtasks = seg.subtasks || [];
-    renderSubtaskTable();
-  }
-
-  function renderSubtaskTable() {
-    $("subtaskBody").innerHTML = currentSubtasks.map((s, i) => `
-      <tr>
-        <td>${s.step_id}</td>
-        <td><code>${s.skill_name}</code></td>
-        <td><input type="text" data-i="${i}" data-k="instruction_vi" value="${s.instruction_vi}" /></td>
-        <td><input type="text" data-i="${i}" data-k="instruction_en" value="${s.instruction_en}" /></td>
-        <td style="width:95px"><input type="number" min="1" max="60" step="1" data-i="${i}" data-k="compliance_force_limit_n" value="${s.compliance_force_limit_n}" /></td>
-        <td>${s.verified_by_human ? '<span class="tag-pass">APPROVED</span>' : '<span class="vp-badge">PENDING</span>'}</td>
-      </tr>
-    `).join("");
-
-    $("subtaskBody").querySelectorAll("input").forEach((inp) => {
-      inp.addEventListener("change", () => {
-        const i = Number(inp.dataset.i), k = inp.dataset.k;
-        currentSubtasks[i][k] = inp.type === "number" ? Number(inp.value) : inp.value;
-      });
-    });
-  }
-
-  $("btnAnalyzeVoice").addEventListener("click", async () => {
-    const r = await fetch("/api/subtasks/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ task: $("selTask").value, text_vi: $("voiceTranscriptInput").value }),
-    });
-    const data = await r.json();
-    currentSubtasks = data.segmentation?.subtasks || [];
-    renderSubtaskTable();
-  });
-
-  $("btnApproveHitl").addEventListener("click", async () => {
-    const r = await fetch("/api/subtasks/approve", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subtasks: currentSubtasks }),
-    });
-    const data = await r.json();
-    currentSubtasks = data.segmentation?.subtasks || [];
-    renderSubtaskTable();
-  });
-
-  // ------------------------------------------------------------------
-  // 6. THƯ VIỆN SIMULATION OUTPUT & PHYSICS GATE
+  // 6. THƯ VIỆN SIMULATION OUTPUT & SHADOW 24-DOF BENCHMARK DEMOS
   // ------------------------------------------------------------------
   async function loadUserLibrary() {
     const grid = $("userLibraryGrid");
@@ -933,7 +827,7 @@
         $("libCountBadge").classList.toggle("hidden", skills.length === 0);
       }
       if (!skills.length) {
-        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;">Chưa có Skill tùy chỉnh nào. Hãy sang tab <strong>Capture</strong> → chọn Map 3D → bấm <strong>● Record Thao Tác Tự Do</strong> để tạo bộ dữ liệu chuẩn tay thật đầu tiên!</div>`;
+        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;">Chưa có Skill tùy chỉnh nào. Hãy sang tab <strong>Studio Capture</strong> → chọn Map 3D → bấm <strong>● Record Thao Tác Tự Do</strong> để tạo bộ dữ liệu chuẩn tay thật đầu tiên!</div>`;
         return;
       }
       grid.innerHTML = skills.map((s) => {
@@ -989,139 +883,29 @@
 
   if ($("btnRefreshLibrary")) $("btnRefreshLibrary").addEventListener("click", loadUserLibrary);
 
-  async function loadSimulation() {
-    const r = await fetch("/api/simulation");
-    const data = await r.json();
-    renderShadowGrid(data.shadow);
-    renderDexArmGrid(data.dexarm);
-    if (!data.manifest) return;
-    renderSimulation(data.manifest, data.run_prefix, data.dexhand_preview_video);
-  }
-
-  function renderShadowGrid(shadow) {
-    if (!shadow || !shadow.demos || !shadow.demos.length || !$("shadowSkillGrid")) return;
-    const bm = shadow.benchmark;
-    const ood = shadow.ood;
-    if (bm && bm.total_trials && $("shadowPassBadge")) {
-      const oodStr = ood && ood.overall_pass_rate_pct ? ` · OOD ${ood.overall_pass_rate_pct}%` : "";
-      $("shadowPassBadge").textContent = `${bm.total_passed}/${bm.total_trials} PASS (${bm.overall_pass_rate_pct}%)${oodStr}`;
-    }
-    $("shadowSkillGrid").innerHTML = shadow.demos.map((d) => `
-      <div class="vid-card">
-        <div class="vid-card-h">
-          <span>${d.skill}</span>
-          <span class="tag-pass">${d.pass_rate_pct}% · ${d.mean_peak_tactile_n}N</span>
-        </div>
-        <video controls muted loop playsinline src="/api/files/${d.video}"></video>
-      </div>
-    `).join("");
-  }
-
-  function renderDexArmGrid(dexarm) {
-    if (!dexarm || !dexarm.demos || !dexarm.demos.length) return;
-    const bm = dexarm.benchmark;
-    if (bm && bm.total_trials && $("dexarmPassBadge")) {
-      $("dexarmPassBadge").textContent = `${bm.total_passed}/${bm.total_trials} PASS (${bm.overall_pass_rate_pct}%)`;
-    }
-    $("dexarmSkillGrid").innerHTML = dexarm.demos.map((d) => `
-      <div class="vid-card">
-        <div class="vid-card-h">
-          <span>${d.skill}</span>
-          <span class="tag-pass">${d.pass_rate_pct}% · IK ${d.mean_ik_error_mm}mm</span>
-        </div>
-        <video controls muted loop playsinline src="/api/files/${d.video}"></video>
-      </div>
-    `).join("");
-  }
-
-  function renderSimulation(m, prefix, dexhandVid) {
-    const qa = m.qa_report || {};
-    $("skTotal").textContent = qa.total_generated ?? "-";
-    $("skPass").textContent = `${qa.passed_physics_gate ?? "-"} (${qa.physical_validity_rate_pct ?? 0}%)`;
-    $("skReject").textContent = qa.rejected_physics_gate ?? "-";
-    $("skSaved").textContent = `$${qa.estimated_teleop_cost_saved_usd ?? 0}`;
-    $("qaSummary").textContent = qa.executive_summary_vi || "";
-
-    const vids = (m.episodes || []).filter((e) => e.video_file).slice(0, 5);
-    const cardsHtml = vids.map((ep) => `
-      <div class="vid-card">
-        <div class="vid-card-h">
-          <span>Ep #${ep.episode_id} · ${ep.robot}</span>
-          <span class="${ep.status === "PASS" ? "tag-pass" : "tag-reject"}">${ep.status}</span>
-        </div>
-        <video controls muted loop playsinline src="/api/files/${prefix}/${ep.video_file}"></video>
-      </div>
-    `);
-    if (dexhandVid) {
-      cardsHtml.push(`
+  async function loadShadowDemos() {
+    try {
+      const r = await fetch("/api/simulation");
+      const data = await r.json();
+      const shadow = data.shadow;
+      if (!shadow || !shadow.demos || !shadow.demos.length || !$("shadowSkillGrid")) return;
+      const bm = shadow.benchmark;
+      const ood = shadow.ood;
+      if (bm && bm.total_trials && $("shadowPassBadge")) {
+        const oodStr = ood && ood.overall_pass_rate_pct ? ` · OOD ${ood.overall_pass_rate_pct}%` : "";
+        $("shadowPassBadge").textContent = `${bm.total_passed}/${bm.total_trials} PASS (${bm.overall_pass_rate_pct}%)${oodStr}`;
+      }
+      $("shadowSkillGrid").innerHTML = shadow.demos.map((d) => `
         <div class="vid-card">
           <div class="vid-card-h">
-            <span>DexHand 5-Finger · 16-DoF</span>
-            <span class="tag-pass">16-DOF</span>
+            <span>${d.skill}</span>
+            <span class="tag-pass">${d.pass_rate_pct}% · ${d.mean_peak_tactile_n}N</span>
           </div>
-          <video controls muted loop playsinline src="/api/files/${dexhandVid}"></video>
+          <video controls muted loop playsinline src="/api/files/${d.video}"></video>
         </div>
-      `);
-    }
-    $("simVideoGrid").innerHTML = cardsHtml.join("");
-
-    $("simAuditBody").innerHTML = (m.episodes || []).map((ep) => `
-      <tr>
-        <td>#${ep.episode_id}</td>
-        <td>${ep.robot}</td>
-        <td><span class="${ep.status === "PASS" ? "tag-pass" : "tag-reject"}">${ep.status}</span></td>
-        <td>${ep.mean_tracking_error_mm}</td>
-        <td>${ep.peak_contact_force_n}</td>
-        <td class="muted">${ep.reject_reason || "—"}</td>
-      </tr>
-    `).join("");
-
-    const diags = m.failure_diagnoses || [];
-    $("failureList").innerHTML = diags.length ? diags.map((d) => `
-      <div class="fail-item">
-        <strong>Ep #${d.episode_id} · ${d.failure_category}</strong>
-        <p style="margin:4px 0;">${d.root_cause_vi}</p>
-        <p class="muted">${d.recommended_fix_vi}</p>
-        <code>${JSON.stringify(d.suggested_param_patch)}</code>
-      </div>
-    `).join("") : `<div class="muted">Không có mẫu lỗi trong phiên này.</div>`;
+      `).join("");
+    } catch {}
   }
-
-  $("btnRunSim").addEventListener("click", async () => {
-    const robots = Array.from(document.querySelectorAll(".simRobotChk:checked")).map((c) => c.value);
-    if (!robots.length) return;
-    $("btnRunSim").disabled = true;
-    $("btnRunSim").textContent = "Đang chạy MuJoCo...";
-    try {
-      const r = await fetch("/api/simulation/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          task: $("simTask").value,
-          robots,
-          n_episodes_per_robot: Number($("simCount").value),
-        }),
-      });
-      const { job_id } = await r.json();
-      const poll = setInterval(async () => {
-        const jr = await fetch(`/api/jobs/${job_id}`);
-        const job = await jr.json();
-        if (job.status === "done") {
-          clearInterval(poll);
-          $("btnRunSim").disabled = false;
-          $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
-          renderSimulation(job.result.manifest, job.result.run_prefix);
-        } else if (job.status === "error") {
-          clearInterval(poll);
-          $("btnRunSim").disabled = false;
-          $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
-        }
-      }, 600);
-    } catch {
-      $("btnRunSim").disabled = false;
-      $("btnRunSim").textContent = "Chạy Nhân bản & Physics Gate";
-    }
-  });
 
   // ------------------------------------------------------------------
   // 7. EXPORT LEROBOT & BENCHMARKS
@@ -1182,17 +966,6 @@
         })
         .join("");
     }
-    const dex = b.dexarm_22dof_multiskill;
-    if (dex && dex.skills && $("dexBenchBody")) {
-      const skOrder = ["ColorSort", "KittingPack", "PrecisionStack", "PushAlign"];
-      $("dexBenchBody").innerHTML = skOrder
-        .filter((k) => dex.skills[k])
-        .map((k) => {
-          const s = dex.skills[k];
-          return `<tr><td><strong>${k}</strong></td><td><span class="tag-pass">${s.passed}/${s.trials} (${s.pass_rate_pct}%)</span></td><td>${s.mean_ik_error_mm}</td><td>${s.mean_peak_force_n}</td></tr>`;
-        })
-        .join("");
-    }
     const ood = b.ood_robustness_t0_t3;
     if (ood) {
       const items = [
@@ -1207,8 +980,8 @@
     }
   }
 
-  // Khởi tạo giao diện v6.0 mặc định (Webcam Laptop Front + 2 Tay Shadow 48-DOF + tải sẵn Thư viện Simulation)
+  // Khởi tạo giao diện v7.0 (Always-On Live 3D Twin + Thư viện Simulation)
   syncCamViewUI("front");
-  syncRobotModeUI($("selRobot") ? $("selRobot").value : "BimanualShadow48");
+  syncHandAndMapUI();
   loadUserLibrary();
 })();

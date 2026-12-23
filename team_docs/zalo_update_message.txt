@@ -1,18 +1,16 @@
-[CẬP NHẬT V-MIMIC STUDIO v5.0 — BÀN TAY GIỐNG NGƯỜI 24-DOF SHADOW HAND CAD & DEXPILOT IK]
-Chào cả team, hệ thống V-Mimic Studio vừa nâng cấp vượt bậc lên v5.0 — giải quyết triệt để tình trạng robot "đơ / chỉ đóng-mở" bằng công nghệ ngang tầm quốc tế:
+[CẬP NHẬT V-MIMIC STUDIO v7.0 — 3D LUÔN SỐNG (ALWAYS-ON), NGÓN TAY 1.0x THỜI GIAN THỰC & TINH GỌN SẢN PHẨM]
+Chào cả team, hệ thống V-Mimic Studio vừa nâng cấp toàn diện lên v7.0 — sửa dứt điểm lỗi đổi Map/Tay/Khóa cẳng tay, loại bỏ hoàn toàn cảm giác ngón tay "đơ" trên webcam thật và tinh gọn sản phẩm nhẹ mượt chuẩn thi đấu:
 
-1. Nâng cấp cốt lõi Bàn tay 24-DOF giống người thật:
-   - Tích hợp chính thức Shadow Dexterous Hand E3M5 (Google DeepMind MuJoCo Menagerie, Apache-2.0, 14 mesh CAD thật) + Cổ tay 6-DOF + 6 cảm biến xúc giác thật (ngón cái, trỏ, giữa, áp út, út, lòng bàn tay).
-   - Bộ giải Retargeting SOTA mới (src/10_shadow_dexpilot_retargeting.py): dùng MediaPipe 3D World Landmarks + lọc thích nghi One-Euro Filter + AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection (giải 24-DOF trong 9-12 ms/khung). Tái tạo chính xác kẹp OK, Tripod, Peace V tách ngón, vòm lòng bàn tay ngón út LFJ5, lướt phím Piano và nghiêng cổ tay 3D!
+1. Khắc phục triệt để đổi Map, chọn Tay & Khóa cẳng tay (Always-On 3D Digital Twin):
+   - Mở trang web lên là khung 3D MuJoCo chạy sống ngay lập tức (~20 Hz Preview / 30 Hz Live) — bấm chọn 2 Tay 48-DOF / 1 Tay 24-DOF, Khóa cẳng tay / 2 Tay vươn gắp, 5 Map 3D (Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do) hoặc kéo xoay 3D Orbit đều đổi cảnh tức thì <0,35 giây ngay cả trước khi kết nối camera!
+   - Thêm Cache-Control: no-store + ?v=7.0 chống trình duyệt lưu bản cũ.
 
-2. Kiểm định 4 kỹ năng tiếp xúc phức tạp thật 100% (0 khóa ảo — src/11_shadow_dexterous_skills.py):
-   - InHandCubeRotate (lật khối lập phương 6 màu 124,6 độ ngay trong lòng bàn tay): 5/5 PASS (100%)
-   - ValveDialTurn (dạng 5 ngón vặn van công nghiệp 3 chấu 107,2 độ): 4/5 PASS (80%)
-   - MicroPinchInsert (kẹp chốt vi mạch 18mm riêng ngón Cái-Trỏ, 3 ngón sau co gọn): 5/5 PASS (100%)
-   - BottleTiltPour (ôm cốc rỗng 5 ngón & xoay cổ tay rót 3/3 bi vào khay xanh): 4/5 PASS (80%)
-   - Tổng 18/20 PASS (90%), OOD Gauntlet 11/12 (91,7%) & xuất LeRobotDataset v2.1 (26-DOF + 6 xúc giác).
+2. Bắt chước từng đốt ngón 1.0x thời gian thực & bù nén chiều sâu Webcam 2D+3D:
+   - Nâng tốc độ vật lý lên đúng 1.0x thời gian thực (dt=0.004 x 8 substeps, servo kp=8.5/kv=0.35, OneEuroFilter 4.8) -> nắm chặt toàn bộ 5 ngón chỉ trong 128 ms (4 khung hình), 0 rung lắc!
+   - Hợp nhất 3D + 2D bù nén chiều sâu webcam đơn kính: dù trục Z bị bẹt vẫn phân biệt sắc nét Peace V, OK Pinch, MCP Hook (90/0/0), PIP Claw (5/90/70), Thumbs Up, Rock On & Full Fist.
+   - Bài mẫu Zero-Code Sắp xếp Bóng Đỏ 2 Tay 48-DOF nhảy vọt lên 22/30 PASS (73,3%) · Điểm 98,4/100 · 1.410 frames LeRobot v2.1 tên khớp chuẩn thị trường (lh_*/rh_*).
 
-3. Web Studio 30 FPS & Đồng bộ trọn bộ bài nộp Vòng 1:
-   - Web Studio đặt Shadow Hand 24-DOF làm mặc định kèm 10 nút bấm cử chỉ 1-Click, 4 góc nhìn 3D và 6 ô đo lực xúc giác trực tiếp.
-   - Đã đồng bộ lên Website Showcase (14 video), 12 Slide Keynote, Video PoC 1080p 7 hồi và 6 tệp Word thuần trắng đen!
-   - Việc còn lại duy nhất: gửi Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo thả web_showcase lên Netlify Drop để chốt Mã QR bằng 1 lệnh finalize_submission.py và nộp sớm trước hạn 26/12!
+3. Tinh gọn sản phẩm & Đồng bộ toàn bộ hồ sơ (17/17 pytest PASS):
+   - Xóa hẳn bản Streamlit cũ (app_studio.py), lazy-load robosuite lúc boot, rút Web Studio từ 4 tab xuống 3 tab tinh gọn (Studio Capture · Thư viện Simulation · Báo cáo & Benchmarks).
+   - Đã đồng bộ Proposal Word trắng đen, Tài liệu Team/GVHD (01..05), Cẩm nang A-Z, Dockerfile và Website Showcase (15 video)!
+   - Việc còn lại của team: điền Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo web_showcase lên Netlify Drop lấy link chạy finalize_submission.py và nộp sớm trước hạn 26/12!

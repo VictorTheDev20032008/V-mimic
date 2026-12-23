@@ -1,5 +1,36 @@
 [
   {
+    "skill_id": "skill_1798014629_b1ceab",
+    "skill_name": "Sắp xếp Bóng Đỏ vào Rổ Trái (2 Tay 48-DOF)",
+    "skill_notes": "Dùng tay trái Shadow E3M5 ôm gọn bóng đỏ và đưa ổn định vào khay phân loại màu đỏ.",
+    "created_at": "2026-12-23 15:30:39",
+    "map_id": "ball_sorting",
+    "map_title_vi": "Sắp xếp bóng màu",
+    "mount_mode": "anchored_reach",
+    "robot_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual 48-DOF)",
+    "market_compatible": [
+      "Shadow Hand E3M5",
+      "Inspire RH56DFX (Unitree G1)",
+      "LEAP Hand 16-DOF"
+    ],
+    "num_rollouts": 30,
+    "passed_rollouts": 22,
+    "pass_rate_pct": 73.3,
+    "best_quality_score": 98.4,
+    "elapsed_sec": 18.69,
+    "goal_summary_vi": "Di chuyển vật 'ball_red_1' (11.4 cm)",
+    "jitter_reduction_pct": 0.0,
+    "lerobot_episodes": 22,
+    "lerobot_frames": 1410,
+    "train_cmd": "lerobot-train \\\n  --dataset.repo_id=vmimic/sap_xep_bong_do_vao_ro_trai_2_tay_48_dof \\\n  --dataset.root=./lerobot_v21 \\\n  --policy.type=act \\\n  --output_dir=./outputs/act_sap_xep_bong_do_vao_ro_trai_2_tay_48_dof \\\n  --steps=20000 --batch_size=16",
+    "files": {
+      "best_video": "simulation_library/skill_1798014629_b1ceab/best_rollout.mp4",
+      "thumbnail": "simulation_library/skill_1798014629_b1ceab/thumbnail.jpg",
+      "lerobot_zip": "simulation_library/skill_1798014629_b1ceab/lerobot_v21.zip",
+      "audit_json": "simulation_library/skill_1798014629_b1ceab/audit_report.json"
+    }
+  },
+  {
     "skill_id": "skill_1798012737_405c7d",
     "skill_name": "Sắp xếp bóng đỏ vào khay trái (2 Tay Shadow 48-DOF)",
     "skill_notes": "Dùng bàn tay trái ôm lùa bóng đỏ trên bàn vào đúng rổ đỏ, thả nhẹ nhàng.",

@@ -1,10 +1,11 @@
 r"""
-V-Mimic Studio — Real-Time Production Server (FastAPI + 30 FPS MJPEG + Decoupled MuJoCo Twin)
----------------------------------------------------------------------------------------------
-Kiến trúc đa luồng chống giật lag hoàn toàn cho Live DroidCam iPhone, Webcam & Drag-Drop Video:
-  - Thread 1 (Camera Reader) : Liên tục đọc khung hình mới nhất từ DroidCam Wi-Fi / USB / Webcam (0 độ trễ hàng đợi).
-  - Thread 2 (Vision 30 FPS) : MediaPipe Hands Lite (model_complexity=0) + NĐ 13 Auto-Blur cache hộp mặt -> MJPEG stream.
-  - Thread 3 (MuJoCo Twin)   : Chạy song song 20 Hz độc lập để mô phỏng Franka Panda / UR5e theo tay người theo thời gian thực.
+V-Mimic Studio v7.0 — Real-Time Production Server (Always-On 3D MuJoCo Twin + 1.0x Snappy 48-DOF IK)
+-----------------------------------------------------------------------------------------------------
+Kiến trúc đa luồng nhẹ & phản hồi tức thì cho Live Webcam Laptop, DroidCam iPhone & Video Upload:
+  - Always-On 3D Twin Thread : Chạy liên tục ngay từ khi mở web (~20 Hz Preview / 30 Hz Live) giúp chọn Map,
+                               chọn Tay (2 Tay 48-DOF / 1 Tay 24-DOF), Khóa cẳng tay & xoay 3D Orbit tức thì!
+  - Lazy Heavy Modules       : Chỉ nạp robosuite/module legacy khi cần -> khởi động < 1.5 giây, giảm ~60% RAM.
+  - Thread Camera + Vision   : MediaPipe 2-Hand + 2D/3D Depth-Invariant Phalanx Fusion + NĐ 13 BlazeFace Shield.
 
 Chạy bằng lệnh:
     .\.venv\Scripts\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000
@@ -12,6 +13,8 @@ Chạy bằng lệnh:
 
 from __future__ import annotations
 
+import atexit
+from contextlib import asynccontextmanager
 import csv
 import importlib.util
 import json
@@ -26,7 +29,7 @@ from typing import Any
 import cv2
 import imageio.v2 as imageio
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -50,17 +53,36 @@ def _load(filename: str, mod_name: str):
     return mod
 
 
+# Chỉ nạp 5 module lõi siêu nhẹ lúc khởi động (KHÔNG nạp robosuite ở boot!)
 vnpt_mod = _load("01_privacy_and_vnpt_adapter.py", "studio_vnpt")
-sim_mod = _load("02_hand_to_robosuite.py", "studio_sim")
-mult_mod = _load("03_synthetic_multiplier.py", "studio_mult")
-exp_mod = _load("04_export_lerobot.py", "studio_exp")
 cap_mod = _load("06_human_to_robot_splitscreen.py", "studio_cap")
-dex_mod = _load("07_five_finger_retargeting_preview.py", "studio_dex")
-dexarm_mod = _load("09_dexterous_arm_skills.py", "studio_dexarm")
 shadow_mod = _load("10_shadow_dexpilot_retargeting.py", "studio_shadow")
-shadow_skills_mod = _load("11_shadow_dexterous_skills.py", "studio_shadow_skills")
 ws_mod = _load("12_bimanual_shadow_workstation.py", "studio_ws")
 sf_mod = _load("13_skill_factory_engine.py", "studio_sf")
+
+
+def _sim_mod():
+    return _load("02_hand_to_robosuite.py", "studio_sim")
+
+
+def _mult_mod():
+    return _load("03_synthetic_multiplier.py", "studio_mult")
+
+
+def _exp_mod():
+    return _load("04_export_lerobot.py", "studio_exp")
+
+
+def _dex_mod():
+    return _load("07_five_finger_retargeting_preview.py", "studio_dex")
+
+
+def _dexarm_mod():
+    return _load("09_dexterous_arm_skills.py", "studio_dexarm")
+
+
+def _shadow_skills_mod():
+    return _load("11_shadow_dexterous_skills.py", "studio_shadow_skills")
 
 DEXARM_SKILLS = ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign")
 SHADOW_SKILLS = ("InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour")
@@ -123,7 +145,10 @@ def _placeholder_jpeg(title: str, subtitle: str, w: int = 640, h: int = 400) -> 
 class RealTimeStudioEngine:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._stop_event = threading.Event()
+        self._robot_start_lock = threading.Lock()
+        self._vision_stop = threading.Event()
+        self._robot_stop = threading.Event()
+        self._robot_wake = threading.Event()
         self._reader_thread: threading.Thread | None = None
         self._vision_thread: threading.Thread | None = None
         self._robot_thread: threading.Thread | None = None
@@ -132,7 +157,7 @@ class RealTimeStudioEngine:
         self.resolved_source = ""
         self.source_spec: int | str | None = None
         self.rotate_deg = 0
-        self.mirror = False
+        self.mirror = True
         self.pinch_thresh = 0.065
         self.robot_mirror_enabled = True
         self.robot_name = "BimanualShadow48"
@@ -152,8 +177,8 @@ class RealTimeStudioEngine:
 
         # Latest raw frame & processed JPEG buffers
         self._latest_raw_bgr: np.ndarray | None = None
-        self._latest_cam_jpeg: bytes = _placeholder_jpeg("V-Mimic 2-Hand Vision", "2-Hand 48-DOF Phalanx IK · BlazeFace ND 13")
-        self._latest_robot_jpeg: bytes = _placeholder_jpeg("Bimanual Shadow Hand 48-DOF", "Fixed Desk Mount · 5 Interactive Maps")
+        self._latest_cam_jpeg: bytes = _placeholder_jpeg("V-Mimic 2-Hand Vision", "Click 'Ket noi Camera' or 'Demo 0 Cam'")
+        self._latest_robot_jpeg: bytes = _placeholder_jpeg("Loading Shadow Hand 48-DOF...", "Initializing Live MuJoCo 3D Twin")
         self._latest_left_rgb: np.ndarray | None = None
         self._latest_sim_rgb: np.ndarray | None = None
         self._latest_q_arm_6: np.ndarray = np.array([0.0, 0.30, 1.38, 1.46, 0.0, 0.0], dtype=np.float32)
@@ -164,6 +189,7 @@ class RealTimeStudioEngine:
         # Live telemetry (updated at ~25-30 Hz)
         self.telemetry: dict[str, Any] = {
             "active": False,
+            "robot_ready": False,
             "fps": 0.0,
             "robot_fps": 0.0,
             "resolved_source": "",
@@ -174,7 +200,7 @@ class RealTimeStudioEngine:
             "left_gesture": "REST",
             "right_gesture": "REST",
             "handedness": "Right",
-            "mirror": False,
+            "mirror": True,
             "gripper_closed": False,
             "faces_masked": 0,
             "wrist_xyz": [0.0, 0.0, 0.0],
@@ -190,9 +216,12 @@ class RealTimeStudioEngine:
             "sim_camera": "laptop_front",
             "map_id": "ball_sorting",
             "mount_mode": "fixed_bench",
+            "active_map_id": "ball_sorting",
+            "active_mount_mode": "fixed_bench",
+            "active_robot": "BimanualShadow48",
             "orbit_cam": dict(self.orbit_cam),
             "demo_pose_id": "auto",
-            "gesture_label": "WIDE SPLAY",
+            "gesture_label": "READY · 3D LIVE",
             "ik_ms": 0.0,
             "min_pinch_mm": 85.0,
             "pinch_dist": 0.0,
@@ -201,8 +230,8 @@ class RealTimeStudioEngine:
             "tactile_6": {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0, "palm": 0.0},
             "delta_cmd": [0.0, 0.0, 0.0, -1.0],
             "dex_ctrl_16": [0.0] + [0.08] * 15,
-            "dexarm_hand_16": dexarm_mod.HAND_PRESETS["open"].tolist(),
-            "shadow_ctrl_20": [0.0] * 20,
+            "dexarm_hand_16": [0.0] * 16,
+            "shadow_ctrl_20": list(idle20),
             "shadow_wrist_xyz": [0.0, 0.0, 0.0],
             "shadow_wrist_rpy": [0.0, 0.0, 0.0],
             "bi_arm_l_6": [0.0] * 6,
@@ -231,6 +260,26 @@ class RealTimeStudioEngine:
         self._rec_bi_arm_r: list[list[float]] = []
         self._rec_bi_hand_r: list[list[float]] = []
         self._rec_scene_start: dict[str, Any] = {}
+
+    def ensure_robot_preview_running(self) -> None:
+        """Đảm bảo luồng MuJoCo 3D Digital Twin LUÔN CHẠY NGẦM (Always-On) để chọn Map / chọn Tay / xoay 3D có tác dụng tức thì!"""
+        if not self.robot_mirror_enabled:
+            return
+        with self._robot_start_lock:
+            if self._robot_thread is None or not self._robot_thread.is_alive():
+                self._robot_stop.clear()
+                self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True, name="vmimic-mujoco-3d")
+                self._robot_thread.start()
+        self._robot_wake.set()
+
+    def shutdown(self) -> None:
+        """Tắt gọn toàn bộ luồng camera và MuJoCo khi dừng tiến trình server."""
+        self.stop()
+        self._robot_stop.set()
+        self._robot_wake.set()
+        if self._robot_thread and self._robot_thread.is_alive():
+            self._robot_thread.join(timeout=2.5)
+        self._robot_thread = None
 
     def start(
         self,
@@ -265,7 +314,7 @@ class RealTimeStudioEngine:
             except Exception:
                 pass
 
-        self._stop_event.clear()
+        self._vision_stop.clear()
         self.active = True
         self.source_spec = source
         self.resolved_source = resolved
@@ -312,8 +361,7 @@ class RealTimeStudioEngine:
             self._vision_thread.start()
 
         if self.robot_mirror_enabled:
-            self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True)
-            self._robot_thread.start()
+            self.ensure_robot_preview_running()
 
         return {"status": "started", "resolved_source": resolved}
 
@@ -331,7 +379,7 @@ class RealTimeStudioEngine:
         fps_frames = 0
         cur_fps = 30.0
 
-        while not self._stop_event.is_set():
+        while not self._vision_stop.is_set():
             t = time.monotonic() - t_start
             now = time.monotonic()
             fps_frames += 1
@@ -344,8 +392,8 @@ class RealTimeStudioEngine:
                 if bi_ret is None:
                     bi_ret = ws_mod.BimanualShadowRetargeter(filter_enabled=True)
                 demo = ws_mod.interpolate_bimanual_demo_3d(t, mount_mode=self.mount_mode)
-                rl = bi_ret.left.retarget(demo["lm_l"], timestamp=now, n_iters=4, geometric_hand="Left")
-                rr = bi_ret.right.retarget(demo["lm_r"], timestamp=now, n_iters=4, geometric_hand="Right")
+                rl = bi_ret.left.retarget(demo["lm_l"], timestamp=now, n_iters=3, geometric_hand="Left")
+                rr = bi_ret.right.retarget(demo["lm_r"], timestamp=now, n_iters=3, geometric_hand="Right")
                 # Vẽ song song khung xương 2 tay 3D (Trái Xanh dương + Phải Xanh ngọc)
                 bgr_l = shadow_mod.draw_projected_human_hand_3d(
                     demo["lm_l"], pose_title="Tay Trái (Left)", gesture_label=rl["gesture_label"],
@@ -445,8 +493,6 @@ class RealTimeStudioEngine:
                 w_rpy = sret["wrist_rpy"]
                 w_rpy_deg = [round(float(np.degrees(a)), 1) for a in w_rpy]
                 gripper_closed = sret["min_pinch_mm"] < 42.0 or (sret["gesture_label"] in ("POWER GRASP", "TRIPOD HOLD"))
-                dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls).tolist()
-                dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, wrist_pitch=w_rpy[1]).tolist()
                 table_xyz = [round(0.06 + w_xyz[0], 4), round(w_xyz[1], 4), round(0.16 + w_xyz[2], 4)]
                 h_ratio = float(np.clip((table_xyz[2] - 0.022) / (0.260 - 0.022), 0.0, 1.0))
                 jpg = _encode_jpeg(bgr, is_rgb=False, quality=80)
@@ -471,8 +517,6 @@ class RealTimeStudioEngine:
                         "ik_ms": sret["solve_ms"],
                         "curls": curls,
                         "splays": splays,
-                        "dex_ctrl_16": dex_ctrl_16,
-                        "dexarm_hand_16": dexarm_hand_16,
                         "shadow_ctrl_20": sret["ctrl_20"].tolist(),
                         "shadow_wrist_xyz": [float(v) for v in w_xyz],
                         "shadow_wrist_rpy": [float(v) for v in w_rpy],
@@ -562,8 +606,8 @@ class RealTimeStudioEngine:
                 "pinky": round(curl_v * 0.88, 4),
             }
             gripper_closed = curl_v > 0.45
-            dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls).tolist()
-            dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, wrist_pitch=0.15).tolist()
+            dexarm_hand_16 = _dexarm_mod().curls_to_dexarm_hand_16(curls).tolist() if self.robot_name == "DexArm5" else [0.0] * 16
+            dex_ctrl_16 = _dex_mod().compute_dexhand_16dof_ctrl(curls, wrist_pitch=0.15).tolist() if self.robot_name == "DexHand5" else [0.0] + [0.08] * 15
             curr_xyz = np.array([tx, ty, tz], dtype=np.float32)
             d_xyz = curr_xyz - prev_xyz
             prev_xyz = curr_xyz
@@ -711,10 +755,13 @@ class RealTimeStudioEngine:
                     "lookat": [round(v, 4) for v in lk],
                 }
             self.telemetry["orbit_cam"] = dict(self.orbit_cam)
-            return dict(self.orbit_cam)
+            res_cam = dict(self.orbit_cam)
+        self.ensure_robot_preview_running()
+        return res_cam
 
     def reset_map(self) -> dict[str, Any]:
         self._map_reset_flag.set()
+        self.ensure_robot_preview_running()
         return {"status": "reset_requested", "map_id": self.map_id, "mount_mode": self.mount_mode}
 
     def update_settings(
@@ -730,7 +777,7 @@ class RealTimeStudioEngine:
         z_sensitivity: float | None = None,
         map_id: str | None = None,
         mount_mode: str | None = None,
-    ) -> None:
+    ) -> dict[str, Any]:
         if rotate_deg is not None:
             self.rotate_deg = rotate_deg
         if mirror is not None:
@@ -747,49 +794,49 @@ class RealTimeStudioEngine:
             self.camera_view = camera_view
             with self._lock:
                 self.telemetry["camera_view"] = camera_view
-        need_restart_robot = False
-        if map_id is not None and map_id in ws_mod.WORKSTATION_MAPS and map_id != self.map_id:
+        if map_id is not None and map_id in ws_mod.WORKSTATION_MAPS:
             self.map_id = map_id
             with self._lock:
                 self.telemetry["map_id"] = map_id
-            need_restart_robot = True
-        if mount_mode is not None and mount_mode in ws_mod.VALID_MOUNT_MODES and mount_mode != self.mount_mode:
+        if mount_mode is not None and mount_mode in ws_mod.VALID_MOUNT_MODES:
             self.mount_mode = mount_mode
             with self._lock:
                 self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
                 self.telemetry["mount_mode"] = mount_mode
                 self.telemetry["orbit_cam"] = dict(self.orbit_cam)
-            need_restart_robot = True
         if sim_camera is not None and sim_camera in VALID_SIM_CAMS:
             self.sim_camera = sim_camera
             with self._lock:
                 self.orbit_cam = _get_orbit_preset(self.robot_name, sim_camera, self.mount_mode)
                 self.telemetry["sim_camera"] = sim_camera
                 self.telemetry["orbit_cam"] = dict(self.orbit_cam)
-        if robot is not None and robot != self.robot_name:
+        if robot is not None:
             self.robot_name = robot
             with self._lock:
                 self.orbit_cam = _get_orbit_preset(robot, self.sim_camera, self.mount_mode)
                 self.telemetry["robot_name"] = robot
                 self.telemetry["orbit_cam"] = dict(self.orbit_cam)
-            need_restart_robot = True
-        if task is not None and task != self.task_name:
+        if task is not None:
             self.task_name = task
             with self._lock:
                 self.telemetry["task_name"] = task
-            need_restart_robot = True
         if robot_mirror is not None:
-            prev = self.robot_mirror_enabled
             self.robot_mirror_enabled = robot_mirror
             with self._lock:
                 self.telemetry["robot_mirror"] = robot_mirror
-            if self.active and robot_mirror and not prev:
-                need_restart_robot = True
-        if need_restart_robot and self.active and self.robot_mirror_enabled:
-            # Nếu luồng robot đang chạy, nó tự kiểm tra (robot_name, task_name) và hot-swap sang model mới!
-            if self._robot_thread is None or not self._robot_thread.is_alive():
-                self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True)
-                self._robot_thread.start()
+            if not robot_mirror:
+                self._robot_stop.set()
+                self._robot_wake.set()
+        # Luôn đánh thức luồng 3D Twin ngay lập tức (kể cả khi chưa kết nối camera!) để đổi Map/Tay tức thì!
+        if self.robot_mirror_enabled:
+            self.ensure_robot_preview_running()
+        return {
+            "robot_name": self.robot_name,
+            "map_id": self.map_id,
+            "mount_mode": self.mount_mode,
+            "sim_camera": self.sim_camera,
+            "orbit_cam": dict(self.orbit_cam),
+        }
 
     def calibrate_topdown(self, point: str) -> dict[str, Any]:
         with self._lock:
@@ -815,26 +862,40 @@ class RealTimeStudioEngine:
             return {"s_table": round(self.s_table, 4), "s_high": round(self.s_high, 4)}
 
     def stop(self) -> None:
+        """Dừng nguồn camera/vision nhưng GIỮ NGUYÊN luồng 3D Digital Twin sống động để tiếp tục chọn Map/Tay/xoay 3D!"""
         self._recording = False
-        self._stop_event.set()
-        for t in (self._reader_thread, self._vision_thread, self._robot_thread):
+        self._vision_stop.set()
+        for t in (self._reader_thread, self._vision_thread):
             if t and t.is_alive():
                 t.join(timeout=2.5)
         self._reader_thread = None
         self._vision_thread = None
-        self._robot_thread = None
         self.active = False
+        idle20 = ws_mod.BimanualWorkstationSimulator.IDLE_HAND_20.tolist()
         with self._lock:
             self._latest_raw_bgr = None
+            self._latest_cam_jpeg = _placeholder_jpeg("V-Mimic 2-Hand Vision", "Click 'Ket noi Camera' or 'Demo 0 Cam'")
             self.telemetry["active"] = False
             self.telemetry["fps"] = 0.0
-            self.telemetry["robot_fps"] = 0.0
+            self.telemetry["hand_detected"] = False
+            self.telemetry["hands_count"] = 0
+            self.telemetry["left_detected"] = False
+            self.telemetry["right_detected"] = False
             self.telemetry["recording"] = False
+            self.telemetry["gesture_label"] = "READY · 3D LIVE"
+            self.telemetry["bi_arm_l_6"] = [0.0] * 6
+            self.telemetry["bi_arm_r_6"] = [0.0] * 6
+            self.telemetry["bi_hand_l_20"] = list(idle20)
+            self.telemetry["bi_hand_r_20"] = list(idle20)
+            self.telemetry["shadow_wrist_xyz"] = [0.0, 0.0, 0.0]
+            self.telemetry["shadow_wrist_rpy"] = [0.0, 0.0, 0.0]
+            self.telemetry["shadow_ctrl_20"] = list(idle20)
+        self._robot_wake.set()
 
     def _reader_loop(self, cap: cv2.VideoCapture) -> None:
         fail_streak = 0
         try:
-            while not self._stop_event.is_set():
+            while not self._vision_stop.is_set():
                 ok, frame = cap.read()
                 if not ok or frame is None:
                     fail_streak += 1
@@ -894,7 +955,7 @@ class RealTimeStudioEngine:
             model_selection=0,
             min_detection_confidence=0.38,
         ) as face_det:
-            while not self._stop_event.is_set():
+            while not self._vision_stop.is_set():
                 with self._lock:
                     raw = None if self._latest_raw_bgr is None else self._latest_raw_bgr.copy()
                 if raw is None:
@@ -903,6 +964,7 @@ class RealTimeStudioEngine:
 
                 bgr = cap_mod._prepare_frame(raw, rotate_deg=self.rotate_deg, mirror=self.mirror, max_width=560)
                 h_img, w_img = bgr.shape[:2]
+                aspect_img = float(w_img) / max(float(h_img), 1.0)
                 rgb_raw = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
                 # Nâng cấp ẩn danh NĐ 13 bằng MediaPipe BlazeFace (chống sót mặt khi ngược sáng cửa sổ!) + Haar fallback
@@ -957,7 +1019,7 @@ class RealTimeStudioEngine:
                 splays = {"index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0}
                 delta_cmd = [0.0, 0.0, 0.0, -1.0]
                 dex_ctrl_16 = [0.0] + [0.08] * 15
-                dexarm_hand_16 = dexarm_mod.HAND_PRESETS["open"].tolist()
+                dexarm_hand_16 = [0.0] * 16
                 shadow_ctrl_20 = list(self.telemetry.get("shadow_ctrl_20", [0.0] * 20))
                 shadow_wrist_xyz = list(self.telemetry.get("shadow_wrist_xyz", [0.0, 0.0, 0.0]))
                 shadow_wrist_rpy = list(self.telemetry.get("shadow_wrist_rpy", [0.0, 0.0, 0.0]))
@@ -1008,51 +1070,59 @@ class RealTimeStudioEngine:
                                 lm3d_k = np.array([[p.x, p.y, p.z] for p in world_list[k].landmark], dtype=np.float64)
                             else:
                                 lm3d_k = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm_k], dtype=np.float64)
+                            lm2d_k = np.array([[p.x, p.y, p.z] for p in lm_k], dtype=np.float64)
 
                             td_k = cap_mod.compute_topdown_hand_pose(lm_k, s_table=self.s_table, s_high=self.s_high)
                             ps_k = float(td_k["palm_scale"])
 
                             ret_side = bi_ret.left if slot == "left" else bi_ret.right
-                            r_out = ret_side.retarget(lm3d_k, timestamp=now_t, n_iters=4, geometric_hand=geom_h)
+                            r_out = ret_side.retarget(
+                                lm3d_k,
+                                timestamp=now_t,
+                                n_iters=3,
+                                geometric_hand=geom_h,
+                                lm_2d=lm2d_k,
+                                aspect=aspect_img,
+                            )
                             tot_ik += float(r_out["solve_ms"])
                             min_p_all = min(min_p_all, float(r_out["min_pinch_mm"]))
                             wa = r_out["wrist_angles"]  # [side_tilt, flex_tilt, forearm_roll]
 
                             if self.mount_mode == "fixed_bench":
-                                # Khóa cứng cẳng tay tại bàn -> chỉ xoay nhẹ cổ tay quanh trục cẳng tay tự nhiên!
-                                target_arm = np.array([0.0, 0.0, 0.0, 0.0, 0.0, float(np.clip(-wa[2] * 0.45, -0.50, 0.50))], dtype=np.float32)
+                                # Khóa cứng cẳng tay tại bàn -> chỉ xoay mượt cổ tay quanh trục cẳng tay tự nhiên!
+                                target_arm = np.array([0.0, 0.0, 0.0, 0.0, 0.0, float(np.clip(-wa[2] * 0.58, -0.65, 0.65))], dtype=np.float32)
                             else:
                                 # 2 cánh tay gắn đế cố định vươn mượt trong vùng thao tác của từng bên!
                                 if self.camera_view == "front":
-                                    # Trước mặt webcam: tay trái nằm nửa trái (cx ~ 0.28), tay phải nửa phải (cx ~ 0.72)
+                                    # Trước mặt webcam: tay trái nằm nửa trái (cx ~ 0.30), tay phải nửa phải (cx ~ 0.70)
                                     cx_ref = 0.30 if slot == "left" else 0.70
-                                    ax = float(np.clip((ps_k - 0.17) * 0.95, -0.10, 0.26))
-                                    ay = float(np.clip((cx_ref - cx_k) * 0.62, -0.22, 0.22))
-                                    az = float(np.clip((0.55 - cy_k) * 0.42 * z_sens - 0.04, -0.19, 0.13))
+                                    ax = float(np.clip((ps_k - 0.17) * 1.15, -0.12, 0.27))
+                                    ay = float(np.clip((cx_ref - cx_k) * 0.68, -0.23, 0.23))
+                                    az = float(np.clip((0.55 - cy_k) * 0.46 * z_sens - 0.03, -0.19, 0.14))
                                 else:
                                     # Top-Down DroidCam: ánh xạ trực tiếp X, Y trên mặt bàn + độ cao Z từ palm_scale
                                     h_r = float(np.clip(0.50 + (float(td_k["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
                                     y_off = 0.20 if slot == "left" else -0.20
                                     ax = float(np.clip(td_k["table_xyz"][0] + 0.04, -0.12, 0.26))
                                     ay = float(np.clip(td_k["table_xyz"][1] - y_off, -0.22, 0.22))
-                                    az = float(np.clip((h_r - 0.60) * 0.34, -0.19, 0.13))
+                                    az = float(np.clip((h_r - 0.60) * 0.36, -0.19, 0.14))
                                 target_arm = np.array([
                                     ax, ay, az,
-                                    float(np.clip(wa[2] * 0.45, -0.85, 0.85)),
-                                    float(np.clip(wa[1] * 0.35, -0.55, 0.55)),
-                                    float(np.clip(wa[0] * 0.35, -0.65, 0.65)),
+                                    float(np.clip(wa[2] * 0.50, -0.90, 0.90)),
+                                    float(np.clip(wa[1] * 0.40, -0.60, 0.60)),
+                                    float(np.clip(wa[0] * 0.40, -0.70, 0.70)),
                                 ], dtype=np.float32)
 
                             if slot == "left":
                                 left_detected = True
                                 last_seen_l = now_t
-                                bi_arm_l = 0.42 * target_arm + 0.58 * bi_arm_l
+                                bi_arm_l = 0.72 * target_arm + 0.28 * bi_arm_l
                                 bi_hand_l = r_out["ctrl_20"].copy()
                                 left_gesture = r_out["gesture_label"]
                             else:
                                 right_detected = True
                                 last_seen_r = now_t
-                                bi_arm_r = 0.42 * target_arm + 0.58 * bi_arm_r
+                                bi_arm_r = 0.72 * target_arm + 0.28 * bi_arm_r
                                 bi_hand_r = r_out["ctrl_20"].copy()
                                 right_gesture = r_out["gesture_label"]
 
@@ -1140,12 +1210,15 @@ class RealTimeStudioEngine:
                                 lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
                             else:
                                 lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
+                            lm2d_0 = np.array([[p.x, p.y, p.z] for p in lm], dtype=np.float64)
                             sret = shadow_ret.retarget(
                                 lm3d,
                                 timestamp=now_t,
-                                n_iters=5,
+                                n_iters=3,
                                 geometric_hand=geometric_hand,
                                 camera_view=self.camera_view,
+                                lm_2d=lm2d_0,
+                                aspect=aspect_img,
                             )
                             shadow_ctrl_20 = sret["ctrl_20"].tolist()
                             shadow_wrist_rpy = [float(a) for a in sret["wrist_rpy"]]
@@ -1157,8 +1230,10 @@ class RealTimeStudioEngine:
                             curls = sret["curls"]
 
                         wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
-                        dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm, wrist_pitch=wrist_pitch).tolist()
-                        dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls, lm=lm).tolist()
+                        if self.robot_name == "DexHand5":
+                            dex_ctrl_16 = _dex_mod().compute_dexhand_16dof_ctrl(curls, lm=lm, wrist_pitch=wrist_pitch).tolist()
+                        elif self.robot_name == "DexArm5":
+                            dexarm_hand_16 = _dexarm_mod().curls_to_dexarm_hand_16(curls, lm=lm).tolist()
 
                         avg_4f = 0.25 * (curls["index"] + curls["middle"] + curls["ring"] + curls["pinky"])
                         gripper_closed = (pinch < self.pinch_thresh) or (min_pinch_mm < 38.0) or (avg_4f > 0.58 and curls["thumb"] > 0.38)
@@ -1357,7 +1432,7 @@ class RealTimeStudioEngine:
         try:
             t0 = time.monotonic()
             frames = 0
-            while not self._stop_event.is_set() and self.robot_mirror_enabled:
+            while not self._robot_stop.is_set() and self.robot_mirror_enabled:
                 desired_robot = self.robot_name
                 desired_task = self.task_name
                 desired_map = self.map_id
@@ -1391,12 +1466,12 @@ class RealTimeStudioEngine:
                         shadow_sim = shadow_mod.ShadowHandLiveSimulator(width=440, height=340, palm_down_base=False)
                     elif desired_robot == "DexArm5":
                         dex_skill = desired_task if desired_task in DEXARM_SKILLS else "ColorSort"
-                        dexarm_sim = dexarm_mod.DexArm22Controller(skill=dex_skill, seed=42, width=400, height=320)
+                        dexarm_sim = _dexarm_mod().DexArm22Controller(skill=dex_skill, seed=42, width=400, height=320)
                     elif desired_robot == "DexHand5":
-                        dex_sim = dex_mod.DexHandLiveSimulator(width=360, height=360)
+                        dex_sim = _dex_mod().DexHandLiveSimulator(width=360, height=360)
                     else:
                         rs_task = desired_task if desired_task in ("Lift", "PickPlaceCan") else "Lift"
-                        env = sim_mod.create_robosuite_env(
+                        env = _sim_mod().create_robosuite_env(
                             task=rs_task,
                             robot=desired_robot,
                             has_renderer=False,
@@ -1406,7 +1481,13 @@ class RealTimeStudioEngine:
                             horizon=2000,
                         )
                         env.reset()
+                    with self._lock:
+                        self.telemetry["active_robot"] = desired_robot
+                        self.telemetry["active_map_id"] = desired_map
+                        self.telemetry["active_mount_mode"] = desired_mount
+                        self.telemetry["robot_ready"] = True
 
+                is_live = self.active
                 if desired_robot == "BimanualShadow48" and bi_sim is not None:
                     if self._map_reset_flag.is_set():
                         self._map_reset_flag.clear()
@@ -1422,7 +1503,7 @@ class RealTimeStudioEngine:
                         np.asarray(hl, dtype=np.float64),
                         np.asarray(ar, dtype=np.float64),
                         np.asarray(hr, dtype=np.float64),
-                        substeps=5,
+                        substeps=8 if is_live else 4,
                         orbit_cam=cur_orbit,
                     )
                     _st60, act52, _tc12 = bi_sim.get_market_state_action()
@@ -1431,7 +1512,7 @@ class RealTimeStudioEngine:
                         self._latest_bi_act_52 = act52.copy()
                         self._latest_scene_state = sc_state
                         self.telemetry["tactile_6"] = tac_bi["max6"]
-                    sleep_dt = 0.008  # ~25-30 Hz mượt cho 2 tay Shadow Hand 48-DOF + 5 Map vật lý!
+                    sleep_dt = 0.004 if is_live else 0.032
                 elif desired_robot == "ShadowHand24" and shadow_sim is not None:
                     with self._lock:
                         s_xyz = list(self.telemetry["shadow_wrist_xyz"])
@@ -1444,13 +1525,13 @@ class RealTimeStudioEngine:
                         np.asarray(s_rpy, dtype=np.float64),
                         np.asarray(s_c20, dtype=np.float64),
                         camera=cam_name,
-                        substeps=6,
+                        substeps=8 if is_live else 4,
                         orbit_cam=cur_orbit,
                     )
                     with self._lock:
                         self._latest_shadow_ctrl_26 = shadow_sim.last_ctrl_26.copy()
                         self.telemetry["tactile_6"] = tac6
-                    sleep_dt = 0.008  # ~25-30 Hz thực cho Shadow Hand 24-DOF CAD!
+                    sleep_dt = 0.004 if is_live else 0.032
                 elif desired_robot == "DexArm5" and dexarm_sim is not None:
                     with self._lock:
                         t_xyz = list(self.telemetry["table_xyz"])
@@ -1468,13 +1549,13 @@ class RealTimeStudioEngine:
                     )
                     with self._lock:
                         self._latest_q_arm_6 = dexarm_sim.q_arm_target.astype(np.float32).copy()
-                    sleep_dt = 0.010  # ~25-30 Hz siêu mượt cho cánh tay 5 ngón 22-DOF!
+                    sleep_dt = 0.010 if is_live else 0.035
                 elif desired_robot == "DexHand5" and dex_sim is not None:
                     with self._lock:
                         ctrl16 = list(self.telemetry["dex_ctrl_16"])
                         cur_orbit = dict(self.orbit_cam)
                     sim_rgb = dex_sim.step(np.asarray(ctrl16, dtype=np.float32), substeps=6, orbit_cam=cur_orbit)
-                    sleep_dt = 0.012
+                    sleep_dt = 0.012 if is_live else 0.035
                 elif env is not None:
                     with self._lock:
                         cmd = list(self.telemetry["delta_cmd"])
@@ -1484,9 +1565,10 @@ class RealTimeStudioEngine:
                     if done:
                         obs = env.reset()
                     sim_rgb = np.flipud(obs["agentview_image"]).copy()
-                    sleep_dt = 0.018
+                    sleep_dt = 0.018 if is_live else 0.045
                 else:
-                    time.sleep(0.03)
+                    self._robot_wake.wait(timeout=0.03)
+                    self._robot_wake.clear()
                     continue
 
                 jpg = _encode_jpeg(sim_rgb, is_rgb=True, quality=78)
@@ -1501,7 +1583,9 @@ class RealTimeStudioEngine:
                     self._latest_sim_rgb = sim_rgb
                     self._latest_robot_jpeg = jpg
                     self.telemetry["robot_fps"] = rfps
-                time.sleep(sleep_dt)
+                # Đánh thức tức thì (0 trễ) khi người dùng bấm đổi Map / Tay / Xoay 3D!
+                self._robot_wake.wait(timeout=sleep_dt)
+                self._robot_wake.clear()
         except Exception as exc:
             with self._lock:
                 self._latest_robot_jpeg = _placeholder_jpeg("MuJoCo Twin Error", str(exc)[:48])
@@ -1660,12 +1744,33 @@ class RealTimeStudioEngine:
 
 
 # ============================================================================
-# FastAPI App + Clean Production Endpoints
+# FastAPI App + Always-On 3D Lifespan + Zero-Stale-Cache Middleware
 # ============================================================================
 
-app = FastAPI(title="V-Mimic Studio API", version="6.0")
 engine = RealTimeStudioEngine()
 adapter = vnpt_mod.VNPTAIAdapter()
+atexit.register(engine.shutdown)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    engine.ensure_robot_preview_running()
+    try:
+        yield
+    finally:
+        engine.shutdown()
+
+
+app = FastAPI(title="V-Mimic Studio API", version="7.0", lifespan=_lifespan)
+
+
+@app.middleware("http")
+async def _no_cache_ui_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 STATE: dict[str, Any] = {
     "manifest": None,
@@ -1749,11 +1854,13 @@ def _collect_dexarm_demos() -> dict[str, Any]:
 
 @app.get("/")
 def serve_index():
+    engine.ensure_robot_preview_running()
     return FileResponse(str(UI_DIR / "index.html"))
 
 
 @app.get("/api/status")
 def get_status():
+    engine.ensure_robot_preview_running()
     with engine._lock:
         tel = dict(engine.telemetry)
     tel["vnpt_gateway"] = "live" if adapter.live_mode else "active"
@@ -1833,7 +1940,7 @@ class CameraSettingsReq(BaseModel):
 
 @app.post("/api/camera/settings")
 def update_camera_settings(req: CameraSettingsReq):
-    engine.update_settings(
+    snap = engine.update_settings(
         rotate_deg=req.rotate_deg,
         mirror=req.mirror,
         pinch_thresh=req.pinch_thresh,
@@ -1846,7 +1953,7 @@ def update_camera_settings(req: CameraSettingsReq):
         sim_camera=req.sim_camera,
         z_sensitivity=req.z_sensitivity,
     )
-    return {"status": "updated"}
+    return {"status": "updated", **snap}
 
 
 @app.get("/api/workstation/maps")
@@ -1988,6 +2095,7 @@ def stream_camera():
 
 @app.get("/api/stream/robot")
 def stream_robot():
+    engine.ensure_robot_preview_running()
     return StreamingResponse(
         engine.robot_mjpeg_generator(),
         media_type="multipart/x-mixed-replace; boundary=frame",
@@ -2036,9 +2144,10 @@ async def extract_uploaded_video(
     def _worker():
         try:
             out_dir = STUDIO_OUT / f"vid_{job_id}"
-            if robot == "ShadowHand24":
+            eff_robot = "ShadowHand24" if robot == "BimanualShadow48" else robot
+            if eff_robot == "ShadowHand24":
                 sim_task = task if task in SHADOW_SKILLS else "InHandCubeRotate"
-            elif robot == "DexArm5":
+            elif eff_robot == "DexArm5":
                 sim_task = task if task in DEXARM_SKILLS else "ColorSort"
             else:
                 sim_task = task if task in ("Lift", "PickPlaceCan") else "Lift"
@@ -2051,7 +2160,7 @@ async def extract_uploaded_video(
                 source=tmp_file,
                 output_dir=out_dir,
                 task=sim_task,
-                robot=robot,
+                robot=eff_robot,
                 max_seconds=max_seconds,
                 rotate_deg=rotate_deg,
                 mirror=False,
@@ -2074,11 +2183,11 @@ async def extract_uploaded_video(
 
             lerobot_zip_rel = None
             if auto_factory:
-                factory_robot = "Panda" if robot in ("ShadowHand24", "DexHand5", "DexArm5") else robot
+                factory_robot = "Panda" if eff_robot in ("ShadowHand24", "DexHand5", "DexArm5") else eff_robot
                 factory_task = task if task in ("Lift", "PickPlaceCan", "NutAssemblyRound") else "Lift"
                 STATE["jobs"][job_id]["progress"] = 0.78
                 STATE["jobs"][job_id]["message"] = "Running MuJoCo Physics Gate & LeRobot export..."
-                manifest = mult_mod.run_synthetic_multiplication(
+                manifest = _mult_mod().run_synthetic_multiplication(
                     task=factory_task,
                     robots=[factory_robot],
                     n_episodes_per_robot=4,
@@ -2086,7 +2195,7 @@ async def extract_uploaded_video(
                 )
                 STATE["manifest"] = manifest
                 STATE["run_dir"] = str(STUDIO_OUT)
-                exp_s = exp_mod.export_to_lerobot_v21(
+                exp_s = _exp_mod().export_to_lerobot_v21(
                     STUDIO_OUT,
                     STUDIO_OUT / f"lerobot_{job_id}",
                     robot_filter=factory_robot,
@@ -2193,7 +2302,7 @@ def run_simulation(req: RunSimReq):
                 episodes = []
                 for idx in range(n_ep):
                     vpath = out_vid_dir / f"shadow_{req.task.lower()}_ep{idx + 1}.mp4" if idx < 2 else None
-                    runner = shadow_skills_mod.ShadowSkillRunner(skill=req.task, seed=42 + idx * 19, width=480, height=360)
+                    runner = _shadow_skills_mod().ShadowSkillRunner(skill=req.task, seed=42 + idx * 19, width=480, height=360)
                     res = runner.run(record_video_path=vpath)
                     runner.close()
                     passed_ep = res["status"] == "PASS"
@@ -2240,7 +2349,7 @@ def run_simulation(req: RunSimReq):
                 episodes = []
                 for idx in range(n_ep):
                     vpath = out_vid_dir / f"dexarm_{req.task.lower()}_ep{idx + 1}.mp4" if idx < 2 else None
-                    res = dexarm_mod.run_skill_episode(
+                    res = _dexarm_mod().run_skill_episode(
                         req.task,
                         seed=100 + idx * 17,
                         record_video_path=vpath,
@@ -2277,7 +2386,7 @@ def run_simulation(req: RunSimReq):
                 STATE["run_dir"] = str(STUDIO_OUT)
             else:
                 robosuite_robots = [r for r in (req.robots or ["Panda"]) if r not in ("ShadowHand24", "DexArm5", "DexHand5")] or ["Panda"]
-                manifest = mult_mod.run_synthetic_multiplication(
+                manifest = _mult_mod().run_synthetic_multiplication(
                     task=req.task,
                     robots=robosuite_robots,
                     n_episodes_per_robot=max(2, min(16, req.n_episodes_per_robot)),
@@ -2312,7 +2421,7 @@ def export_lerobot(req: ExportReq):
         zip_p = OUTPUT_ROOT / "lerobot_shadow24.zip"
         info_p = OUTPUT_ROOT / "lerobot_shadow24" / "meta" / "info.json"
         if not zip_p.exists():
-            shadow_skills_mod.run_all_benchmarks(n_trials=2)
+            _shadow_skills_mod().run_all_benchmarks(n_trials=2)
         info = json.loads(info_p.read_text(encoding="utf-8")) if info_p.exists() else {}
         summary = {
             "codebase_version": "v2.1",
@@ -2331,7 +2440,7 @@ def export_lerobot(req: ExportReq):
     if req.robot_filter == "DexArm5":
         zip_p = OUTPUT_ROOT / "lerobot_dexarm22.zip"
         if not zip_p.exists():
-            summary = dexarm_mod.export_dexarm22_lerobot_v21(make_zip=True)
+            summary = _dexarm_mod().export_dexarm22_lerobot_v21(make_zip=True)
         else:
             info_p = OUTPUT_ROOT / "lerobot_dexarm22" / "meta" / "info.json"
             info = json.loads(info_p.read_text(encoding="utf-8")) if info_p.exists() else {}
@@ -2351,7 +2460,7 @@ def export_lerobot(req: ExportReq):
         raise HTTPException(status_code=400, detail="Chưa có phiên mô phỏng nào để đóng gói.")
     rf = None if (not req.robot_filter or req.robot_filter == "ALL") else req.robot_filter
     out_dir = STUDIO_OUT / f"lerobot_export_{rf or 'all'}"
-    summary = exp_mod.export_to_lerobot_v21(run_dir, out_dir, robot_filter=rf, make_zip=True)
+    summary = _exp_mod().export_to_lerobot_v21(run_dir, out_dir, robot_filter=rf, make_zip=True)
     if summary.get("zip_path"):
         summary["zip_url"] = "/api/files/" + str(Path(summary["zip_path"]).relative_to(OUTPUT_ROOT)).replace("\\", "/")
     return summary

@@ -969,6 +969,12 @@ window.VMIMIC_DATA = {
   },
   "videos": [
     {
+      "src": "assets/bimanual_shadow48_ball_sort.mp4",
+      "title": "0. Bimanual Shadow Hand 48-DOF — Zero-Code Skill Factory (Sắp xếp bóng 2 Tay)",
+      "status": "PASS",
+      "caption": "Bàn thao tác 2 tay cố định Shadow Hand E3M5 48-DOF (Zero-Code Skill Factory) — PASS 22/30 (73.3%) · Điểm 98.4/100 · 1410 frames LeRobot v2.1 chuẩn tên khớp thị trường (lh_*/rh_*)."
+    },
+    {
       "src": "assets/shadow_turntable_360.mp4",
       "title": "1. Shadow Hand 24-DOF (CAD Chính Hãng) — 360° Studio & DexPilot IK",
       "status": "PASS",

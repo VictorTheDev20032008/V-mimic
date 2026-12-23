@@ -1,0 +1,221 @@
+{
+  "codebase_version": "v2.1",
+  "robot_type": "shadow_hand_e3m5_bimanual",
+  "map_id": "ball_sorting",
+  "mount_mode": "anchored_reach",
+  "total_episodes": 10,
+  "total_frames": 634,
+  "total_tasks": 1,
+  "total_videos": 3,
+  "total_chunks": 1,
+  "chunks_size": 1000,
+  "fps": 20,
+  "splits": {
+    "train": "0:10"
+  },
+  "data_path": "data/chunk-{episode_chunk:03d}/episode_{episode_index:06d}.parquet",
+  "video_path": "videos/chunk-{episode_chunk:03d}/{video_key}/episode_{episode_index:06d}.mp4",
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [
+        60
+      ],
+      "names": [
+        "arm_l_x",
+        "arm_l_y",
+        "arm_l_z",
+        "arm_l_roll",
+        "arm_l_pitch",
+        "arm_l_yaw",
+        "lh_WRJ2",
+        "lh_WRJ1",
+        "lh_FFJ4",
+        "lh_FFJ3",
+        "lh_FFJ2",
+        "lh_FFJ1",
+        "lh_MFJ4",
+        "lh_MFJ3",
+        "lh_MFJ2",
+        "lh_MFJ1",
+        "lh_RFJ4",
+        "lh_RFJ3",
+        "lh_RFJ2",
+        "lh_RFJ1",
+        "lh_LFJ5",
+        "lh_LFJ4",
+        "lh_LFJ3",
+        "lh_LFJ2",
+        "lh_LFJ1",
+        "lh_THJ5",
+        "lh_THJ4",
+        "lh_THJ3",
+        "lh_THJ2",
+        "lh_THJ1",
+        "arm_r_x",
+        "arm_r_y",
+        "arm_r_z",
+        "arm_r_roll",
+        "arm_r_pitch",
+        "arm_r_yaw",
+        "rh_WRJ2",
+        "rh_WRJ1",
+        "rh_FFJ4",
+        "rh_FFJ3",
+        "rh_FFJ2",
+        "rh_FFJ1",
+        "rh_MFJ4",
+        "rh_MFJ3",
+        "rh_MFJ2",
+        "rh_MFJ1",
+        "rh_RFJ4",
+        "rh_RFJ3",
+        "rh_RFJ2",
+        "rh_RFJ1",
+        "rh_LFJ5",
+        "rh_LFJ4",
+        "rh_LFJ3",
+        "rh_LFJ2",
+        "rh_LFJ1",
+        "rh_THJ5",
+        "rh_THJ4",
+        "rh_THJ3",
+        "rh_THJ2",
+        "rh_THJ1"
+      ]
+    },
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        52
+      ],
+      "names": [
+        "arm_l_x",
+        "arm_l_y",
+        "arm_l_z",
+        "arm_l_roll",
+        "arm_l_pitch",
+        "arm_l_yaw",
+        "lh_A_WRJ2",
+        "lh_A_WRJ1",
+        "lh_A_THJ5",
+        "lh_A_THJ4",
+        "lh_A_THJ3",
+        "lh_A_THJ2",
+        "lh_A_THJ1",
+        "lh_A_FFJ4",
+        "lh_A_FFJ3",
+        "lh_A_FFJ0",
+        "lh_A_MFJ4",
+        "lh_A_MFJ3",
+        "lh_A_MFJ0",
+        "lh_A_RFJ4",
+        "lh_A_RFJ3",
+        "lh_A_RFJ0",
+        "lh_A_LFJ5",
+        "lh_A_LFJ4",
+        "lh_A_LFJ3",
+        "lh_A_LFJ0",
+        "arm_r_x",
+        "arm_r_y",
+        "arm_r_z",
+        "arm_r_roll",
+        "arm_r_pitch",
+        "arm_r_yaw",
+        "rh_A_WRJ2",
+        "rh_A_WRJ1",
+        "rh_A_THJ5",
+        "rh_A_THJ4",
+        "rh_A_THJ3",
+        "rh_A_THJ2",
+        "rh_A_THJ1",
+        "rh_A_FFJ4",
+        "rh_A_FFJ3",
+        "rh_A_FFJ0",
+        "rh_A_MFJ4",
+        "rh_A_MFJ3",
+        "rh_A_MFJ0",
+        "rh_A_RFJ4",
+        "rh_A_RFJ3",
+        "rh_A_RFJ0",
+        "rh_A_LFJ5",
+        "rh_A_LFJ4",
+        "rh_A_LFJ3",
+        "rh_A_LFJ0"
+      ]
+    },
+    "observation.tactile": {
+      "dtype": "float32",
+      "shape": [
+        12
+      ],
+      "names": [
+        "lh_thumb_N",
+        "lh_index_N",
+        "lh_middle_N",
+        "lh_ring_N",
+        "lh_pinky_N",
+        "lh_palm_N",
+        "rh_thumb_N",
+        "rh_index_N",
+        "rh_middle_N",
+        "rh_ring_N",
+        "rh_pinky_N",
+        "rh_palm_N"
+      ]
+    },
+    "observation.images.front": {
+      "dtype": "video",
+      "shape": [
+        400,
+        560,
+        3
+      ],
+      "names": [
+        "height",
+        "width",
+        "channel"
+      ],
+      "info": {
+        "video.fps": 20,
+        "video.codec": "h264"
+      }
+    },
+    "episode_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "frame_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "timestamp": {
+      "dtype": "float32",
+      "shape": [
+        1
+      ]
+    },
+    "next.done": {
+      "dtype": "bool",
+      "shape": [
+        1
+      ]
+    },
+    "index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    },
+    "task_index": {
+      "dtype": "int64",
+      "shape": [
+        1
+      ]
+    }
+  }
+}

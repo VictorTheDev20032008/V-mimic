@@ -414,24 +414,28 @@ def _prepare_shadow_hand_spec(side: str) -> mujoco.MjSpec:
             g.solref = [0.012, 1.0]
             g.solimp = [0.88, 0.98, 0.002, 0.5, 2.0]
 
-    # Servo ngón nhạy và mượt ở 30-60 Hz (không ì, không rung!)
+    # Servo ngón phản hồi tức thì 1.0x thời gian thực (kp cao + giảm chấn vận tốc kv chống rung!)
     for act in hand_spec.actuators:
         if act.name in (f"{hp}_A_WRJ1", f"{hp}_A_WRJ2"):
-            act.gainprm[0] = 18.0
-            act.biasprm[1] = -18.0
-            act.forcerange = [-15.0, 15.0]
+            act.gainprm[0] = 26.0
+            act.biasprm[1] = -26.0
+            act.biasprm[2] = -1.8
+            act.forcerange = [-18.0, 18.0]
         elif act.name.startswith(f"{hp}_A_TH"):
-            act.gainprm[0] = 3.4
-            act.biasprm[1] = -3.4
-            act.forcerange = [-3.6, 3.6]
+            act.gainprm[0] = 8.5
+            act.biasprm[1] = -8.5
+            act.biasprm[2] = -0.35
+            act.forcerange = [-6.0, 6.0]
         elif act.name.endswith("J0"):
-            act.gainprm[0] = 2.6
-            act.biasprm[1] = -2.6
-            act.forcerange = [-2.8, 2.8]
+            act.gainprm[0] = 7.5
+            act.biasprm[1] = -7.5
+            act.biasprm[2] = -0.32
+            act.forcerange = [-5.5, 5.5]
         else:
-            act.gainprm[0] = 3.2
-            act.biasprm[1] = -3.2
-            act.forcerange = [-3.0, 3.0]
+            act.gainprm[0] = 8.5
+            act.biasprm[1] = -8.5
+            act.biasprm[2] = -0.35
+            act.forcerange = [-6.0, 6.0]
 
     tip_map = [
         (f"{hp}_thdistal", f"{hp}_tip_th", f"{hp}_touch_th", [0.0, -0.005, 0.024], 0.011),
@@ -441,11 +445,11 @@ def _prepare_shadow_hand_spec(side: str) -> mujoco.MjSpec:
         (f"{hp}_lfdistal", f"{hp}_tip_lf", f"{hp}_touch_lf", [0.0, -0.005, 0.023], 0.010),
     ]
     mid_map = [
-        (f"{hp}_thmiddle", f"{hp}_mid_th", [0.0, 0.0, 0.024]),
-        (f"{hp}_ffmiddle", f"{hp}_mid_ff", [0.0, 0.0, 0.018]),
-        (f"{hp}_mfmiddle", f"{hp}_mid_mf", [0.0, 0.0, 0.018]),
-        (f"{hp}_rfmiddle", f"{hp}_mid_rf", [0.0, 0.0, 0.018]),
-        (f"{hp}_lfmiddle", f"{hp}_mid_lf", [0.0, 0.0, 0.018]),
+        (f"{hp}_thmiddle", f"{hp}_mid_th", [0.0, 0.0, 0.014]),
+        (f"{hp}_ffmiddle", f"{hp}_mid_ff", [0.0, 0.0, 0.0]),
+        (f"{hp}_mfmiddle", f"{hp}_mid_mf", [0.0, 0.0, 0.0]),
+        (f"{hp}_rfmiddle", f"{hp}_mid_rf", [0.0, 0.0, 0.0]),
+        (f"{hp}_lfmiddle", f"{hp}_mid_lf", [0.0, 0.0, 0.0]),
     ]
     for bname, sname, tname, spos, srad in tip_map:
         body = hand_spec.body(bname)
@@ -534,7 +538,7 @@ def build_bimanual_workstation_spec(
     scene_xml = f"""
 <mujoco model="vmimic_bimanual_shadow48_{map_id}_{mm}">
   <compiler angle="radian" autolimits="true"/>
-  <option gravity="0 0 -9.81" timestep="0.002" integrator="implicitfast" noslip_iterations="3" cone="elliptic" impratio="10"/>
+  <option gravity="0 0 -9.81" timestep="0.004" integrator="implicitfast" noslip_iterations="3" cone="elliptic" impratio="10"/>
 
   <visual>
     <global offwidth="1280" offheight="960"/>
@@ -612,19 +616,19 @@ def build_bimanual_workstation_spec(
   </worldbody>
 
   <actuator>
-    <position name="arm_l_a_x"     joint="arm_l_jx"     kp="580" kv="64" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-100 100"/>
-    <position name="arm_l_a_y"     joint="arm_l_jy"     kp="580" kv="64" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-100 100"/>
-    <position name="arm_l_a_z"     joint="arm_l_jz"     kp="640" kv="68" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-110 110"/>
-    <position name="arm_l_a_roll"  joint="arm_l_jroll"  kp="120" kv="18" ctrlrange="-{roll_lim} {roll_lim}"   forcerange="-35 35"/>
-    <position name="arm_l_a_pitch" joint="arm_l_jpitch" kp="120" kv="18" ctrlrange="-{pitch_lim} {pitch_lim}" forcerange="-35 35"/>
-    <position name="arm_l_a_yaw"   joint="arm_l_jyaw"   kp="120" kv="18" ctrlrange="-{yaw_lim} {yaw_lim}"     forcerange="-35 35"/>
+    <position name="arm_l_a_x"     joint="arm_l_jx"     kp="820" kv="76" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-130 130"/>
+    <position name="arm_l_a_y"     joint="arm_l_jy"     kp="820" kv="76" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-130 130"/>
+    <position name="arm_l_a_z"     joint="arm_l_jz"     kp="860" kv="80" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-140 140"/>
+    <position name="arm_l_a_roll"  joint="arm_l_jroll"  kp="180" kv="22" ctrlrange="-{roll_lim} {roll_lim}"   forcerange="-45 45"/>
+    <position name="arm_l_a_pitch" joint="arm_l_jpitch" kp="180" kv="22" ctrlrange="-{pitch_lim} {pitch_lim}" forcerange="-45 45"/>
+    <position name="arm_l_a_yaw"   joint="arm_l_jyaw"   kp="180" kv="22" ctrlrange="-{yaw_lim} {yaw_lim}"     forcerange="-45 45"/>
 
-    <position name="arm_r_a_x"     joint="arm_r_jx"     kp="580" kv="64" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-100 100"/>
-    <position name="arm_r_a_y"     joint="arm_r_jy"     kp="580" kv="64" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-100 100"/>
-    <position name="arm_r_a_z"     joint="arm_r_jz"     kp="640" kv="68" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-110 110"/>
-    <position name="arm_r_a_roll"  joint="arm_r_jroll"  kp="120" kv="18" ctrlrange="-{roll_lim} {roll_lim}"   forcerange="-35 35"/>
-    <position name="arm_r_a_pitch" joint="arm_r_jpitch" kp="120" kv="18" ctrlrange="-{pitch_lim} {pitch_lim}" forcerange="-35 35"/>
-    <position name="arm_r_a_yaw"   joint="arm_r_jyaw"   kp="120" kv="18" ctrlrange="-{yaw_lim} {yaw_lim}"     forcerange="-35 35"/>
+    <position name="arm_r_a_x"     joint="arm_r_jx"     kp="820" kv="76" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-130 130"/>
+    <position name="arm_r_a_y"     joint="arm_r_jy"     kp="820" kv="76" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-130 130"/>
+    <position name="arm_r_a_z"     joint="arm_r_jz"     kp="860" kv="80" ctrlrange="-{slide_lim} {slide_lim}" forcerange="-140 140"/>
+    <position name="arm_r_a_roll"  joint="arm_r_jroll"  kp="180" kv="22" ctrlrange="-{roll_lim} {roll_lim}"   forcerange="-45 45"/>
+    <position name="arm_r_a_pitch" joint="arm_r_jpitch" kp="180" kv="22" ctrlrange="-{pitch_lim} {pitch_lim}" forcerange="-45 45"/>
+    <position name="arm_r_a_yaw"   joint="arm_r_jyaw"   kp="180" kv="22" ctrlrange="-{yaw_lim} {yaw_lim}"     forcerange="-45 45"/>
   </actuator>
 </mujoco>
 """
@@ -723,8 +727,9 @@ class SingleHandPhalanxRetargeter:
         self._jacp = np.zeros((3, self.model.nv), dtype=np.float64)
 
         self.prev_u = np.zeros(18, dtype=np.float64)
-        self.ctrl_filter = sh10.OneEuroFilter(min_cutoff=2.2, beta=0.14, d_cutoff=1.4)
-        self.wrist_filter = sh10.OneEuroFilter(min_cutoff=2.0, beta=0.12, d_cutoff=1.2)
+        # Bộ lọc One-Euro phản hồi nhanh tức thì (<45 ms độ trễ, 0 rung khi giữ tay yên!)
+        self.ctrl_filter = sh10.OneEuroFilter(min_cutoff=4.8, beta=0.38, d_cutoff=1.8)
+        self.wrist_filter = sh10.OneEuroFilter(min_cutoff=3.8, beta=0.28, d_cutoff=1.5)
 
     def reset(self) -> None:
         self.prev_u[:] = 0.0
@@ -799,37 +804,55 @@ class SingleHandPhalanxRetargeter:
         flex_tilt = float(np.clip(np.arctan2(-z_axis[2], max(abs(-z_axis[1]), 0.25)), -0.85, 0.85))
         # Góc xoay quanh trục cẳng tay: 0 khi lòng bàn tay hướng camera (y_dorsal ≈ +Z), ±pi/2 khi nghiêng cạnh tay
         forearm_roll = float(np.clip(np.arctan2(y_dorsal[0], y_dorsal[2]), -1.15, 1.15))
-        return local_m, np.array([side_tilt, flex_tilt, forearm_roll], dtype=np.float64)
+        return local_m, np.array([side_tilt, flex_tilt, forearm_roll], dtype=np.float64), y_dorsal
 
-    def _phalanx_warmstart(self, local_m: np.ndarray) -> tuple[np.ndarray, dict[str, Any]]:
+    def _phalanx_warmstart(
+        self,
+        local_m: np.ndarray,
+        lm_2d: np.ndarray | None = None,
+        aspect: float = 1.45,
+        y_dorsal: np.ndarray | None = None,
+    ) -> tuple[np.ndarray, dict[str, Any]]:
         """
-        Tính khởi tạo giải phẫu độc lập từng đốt (MCP vs PIP vs DIP vs Splay vs Thumb 5-DOF).
+        Tính góc giải phẫu độc lập từng đốt (MCP vs PIP vs DIP vs Splay vs Thumb 5-DOF) kết hợp
+        bù nén chiều sâu 2D bất biến góc nhìn (2D+3D Per-Phalanx Fusion) cho Webcam Laptop đơn kính!
         Đảm bảo:
-          - Gập mỗi đốt gốc MCP (Hook / Tabletop): J3 cao, J0 ≈ 0!
-          - Gập mỗi đốt giữa/đầu (Claw): J3 thấp, J0 cao!
-          - Nắm chặt (Fist): cả J3 và J0 đều đạt hết biên độ!
+          - Gập từng đốt trên webcam thật (nắm đấm, co từng ngón, kẹp OK, Peace V, Thumbs Up) mượt đủ 0°→155°!
+          - Tách bạch hoàn toàn MCP Hook (`90/0/0`) vs PIP Claw (`5/90/70`)!
         """
         u = np.zeros(18, dtype=np.float64)
         # Lưu ý: `left_hand.xml` đã đối xứng sẵn trục ngón cái THJ5..THJ1, nhưng đảo trục khớp dạng FFJ4/MFJ4 (+Y thay vì -Y)!
         hand_splay_flip = -1.0 if (self.side == "left") else 1.0
 
+        # Chuẩn bị hệ tọa độ 2D đẳng hướng (chỉ kích hoạt bù nén chiều sâu khi bàn tay hướng mặt về camera)
+        use_2d = False
+        p2: np.ndarray | None = None
+        palm_2d = 0.20
+        if lm_2d is not None:
+            arr2 = np.asarray(lm_2d, dtype=np.float64).reshape(21, -1)
+            facing_cam = abs(float(y_dorsal[2])) if y_dorsal is not None else 0.85
+            if arr2.shape[1] >= 2 and facing_cam > 0.32:
+                p2 = np.column_stack([arr2[:, 0] * float(aspect), arr2[:, 1]])
+                palm_2d = max(float(np.mean([np.linalg.norm(p2[m] - p2[0]) for m in (5, 9, 13, 17)])), 1e-4)
+                use_2d = True
+
         finger_chains = [
-            ("index",  (5, 6, 7, 8),   5, 6, 7,  +1.0,  0.12),
-            ("middle", (9, 10, 11, 12), 8, 9, 10, +1.0,  0.00),
-            ("ring",   (13, 14, 15, 16), 11, 12, 13, -1.0, -0.06),
-            ("pinky",  (17, 18, 19, 20), 15, 16, 17, -1.0, -0.15),
+            ("index",  (5, 6, 7, 8),    5,  6,  7,  +1.0,  0.12, 1.30),
+            ("middle", (9, 10, 11, 12), 8,  9, 10,  +1.0,  0.00, 1.32),
+            ("ring",   (13, 14, 15, 16), 11, 12, 13, -1.0, -0.06, 1.30),
+            ("pinky",  (17, 18, 19, 20), 15, 16, 17, -1.0, -0.15, 1.24),
         ]
         curls: dict[str, float] = {}
         splays: dict[str, float] = {}
         phalanx_deg: dict[str, list[float]] = {}
 
-        for fname, (i_mcp, i_pip, i_dip, i_tip), idx_j4, idx_j3, idx_j0, splay_sign, neutral_ang in finger_chains:
+        for fname, (i_mcp, i_pip, i_dip, i_tip), idx_j4, idx_j3, idx_j0, splay_sign, neutral_ang, ext_hi in finger_chains:
             v0 = local_m[i_mcp]
             v1 = local_m[i_pip] - local_m[i_mcp]
             v2 = local_m[i_dip] - local_m[i_pip]
             v3 = local_m[i_tip] - local_m[i_dip]
 
-            # 1. MCP Flexion riêng biệt (không hòa lẫn với PIP/DIP!)
+            # 1. MCP Flexion 3D riêng biệt
             mcp_plane = float(np.arctan2(-v1[1], v1[2]))
             mcp_3d = _angle_between(v0, v1)
             mcp_flex = 0.72 * mcp_plane + 0.28 * (mcp_3d if v1[1] < 0.010 else -0.35 * mcp_3d)
@@ -837,12 +860,42 @@ class SingleHandPhalanxRetargeter:
             # 2. PIP và DIP Flexion 3D thực độc lập
             pip_flex = _angle_between(v1, v2)
             dip_flex = _angle_between(v2, v3)
-            j0_flex = float(np.clip((pip_flex + dip_flex) * 1.10, 0.0, 3.12))
+            j0_flex = float(np.clip((pip_flex + dip_flex) * 1.14, 0.0, 3.12))
+
+            # 2B. Bù nén chiều sâu Webcam 2D (giải quyết dứt điểm tình trạng ngón "đơ / co nửa chừng" khi hướng vào webcam!)
+            if use_2d and p2 is not None:
+                d_w_mcp = max(float(np.linalg.norm(p2[i_mcp] - p2[0])), 1e-4)
+                d_w_pip = max(float(np.linalg.norm(p2[i_pip] - p2[0])), 1e-4)
+                d_w_tip = float(np.linalg.norm(p2[i_tip] - p2[0]))
+
+                ext_pip = d_w_pip / d_w_mcp         # Duỗi ~ 1.38..1.48; gập MCP hướng cam ~ 0.92..1.18
+                fold_tip = d_w_tip / d_w_pip        # Duỗi ~ 1.32..1.40; gập PIP+DIP / nắm đấm ~ 0.58..1.05
+                tip_vs_mcp = d_w_tip / d_w_mcp      # Duỗi ~ 1.85..2.00; đầu ngón cuộn sát gốc ~ < 1.12
+
+                mcp_2d = float(np.clip((ext_hi - ext_pip) / max(ext_hi - 0.90, 0.15), 0.0, 1.0)) * 1.50
+                j0_2d = float(np.clip((1.22 - fold_tip) / (1.22 - 0.72), 0.0, 1.0)) * 3.05
+
+                # Chỉ đẩy lên theo 2D khi thấy tín hiệu co gập rõ ràng (giữ nguyên tách bạch MCP Hook vs PIP Claw!)
+                if mcp_2d > 0.22:
+                    mcp_flex = max(mcp_flex, 0.90 * mcp_2d)
+                if j0_2d > 0.25 and (pip_flex + dip_flex > 0.36 or fold_tip < 0.98):
+                    j0_flex = max(j0_flex, 0.92 * j0_2d)
+                    # Cập nhật lại ước lượng góc hiển thị PIP/DIP đồng nhất
+                    if j0_flex > (pip_flex + dip_flex):
+                        pip_flex = max(pip_flex, 0.58 * j0_flex)
+                        dip_flex = max(dip_flex, 0.42 * j0_flex)
+                # Đầu ngón đã cuộn sâu vào trong vòng gốc ngón (nắm chặt hoàn toàn) -> đảm bảo đóng khít 100%!
+                if tip_vs_mcp < 1.08:
+                    deep_k = float(np.clip((1.08 - tip_vs_mcp) / 0.36, 0.0, 1.0))
+                    mcp_flex = max(mcp_flex, 1.18 + 0.34 * deep_k)
+                    j0_flex = max(j0_flex, 2.45 + 0.65 * deep_k)
+
+            j0_flex = float(np.clip(j0_flex, 0.0, 3.12))
 
             # 3. MCP Splay (dạng-khép ngang)
             lat_ang = float(np.arctan2(v1[0], max(np.hypot(v1[1], v1[2]), 1e-4)))
-            splay_damp = float(np.clip(1.25 - 0.50 * max(0.0, mcp_flex), 0.35, 1.0))
-            j4_val = float(np.clip(-hand_splay_flip * splay_sign * (lat_ang - neutral_ang) * 1.45 * splay_damp, -0.34, 0.34))
+            splay_damp = float(np.clip(1.25 - 0.52 * max(0.0, mcp_flex), 0.30, 1.0))
+            j4_val = float(np.clip(-hand_splay_flip * splay_sign * (lat_ang - neutral_ang) * 1.48 * splay_damp, -0.34, 0.34))
 
             u[idx_j4] = j4_val
             u[idx_j3] = float(np.clip(mcp_flex, -0.24, 1.56))
@@ -858,9 +911,9 @@ class SingleHandPhalanxRetargeter:
 
         # Vòm bàn tay ngón út LFJ5
         pinky_to_thumb = float(np.linalg.norm(local_m[20] - local_m[4]))
-        u[14] = float(np.clip((0.112 - pinky_to_thumb) * 5.6, 0.0, 0.75))
+        u[14] = float(np.clip((0.112 - pinky_to_thumb) * 5.6 + 0.18 * curls["pinky"], 0.0, 0.76))
 
-        # Ngón cái 5-DOF (left_hand đảo dấu trục THJ5/THJ4 so với right_hand — xử lý sạch!)
+        # Ngón cái 5-DOF (đối ngẫu linh hoạt toàn dải + bù 2D webcam!)
         th_v1 = local_m[2] - local_m[1]
         th_v2 = local_m[3] - local_m[2]
         th_v3 = local_m[4] - local_m[3]
@@ -869,22 +922,37 @@ class SingleHandPhalanxRetargeter:
 
         tip_indices = [8, 12, 16, 20]
         pinch_dists = np.array([float(np.linalg.norm(local_m[ti] - th_tip)) for ti in tip_indices], dtype=np.float64)
-        min_d = float(np.min(pinch_dists))
-        closest_idx = int(np.argmin(pinch_dists))
 
         th_opp = float(np.clip((0.036 - th_tip[0]) * 12.5 - 0.25 * th_dir[0], -0.95, 1.02))
         th_abd = float(np.clip((-th_tip[1]) * 14.5 + 0.28, 0.08, 1.20))
         th_mcp = _angle_between(th_v1, th_v2)
         th_ip = _angle_between(th_v2, th_v3)
 
+        if use_2d and p2 is not None:
+            # Khoảng cách 2D ngón cái ↔ gốc ngón út (17): khi gập cái vào lòng bàn tay, tỉ số này tụt từ ~1.45 xuống ~0.65!
+            d_th_pinky = float(np.linalg.norm(p2[4] - p2[17])) / palm_2d
+            if d_th_pinky < 1.18:
+                opp_2d = float(np.clip((1.24 - d_th_pinky) / (1.24 - 0.62), 0.0, 1.0)) * 0.98
+                th_opp = max(th_opp, opp_2d)
+                th_abd = max(th_abd, 0.48 + 0.48 * opp_2d)
+                if d_th_pinky < 1.10:
+                    th_mcp = max(th_mcp, 0.58 + 0.42 * opp_2d)
+                    th_ip = max(th_ip, 0.55 + 0.58 * opp_2d)
+            # Hợp nhất khoảng kẹp 2D chống lệch độ sâu Z đơn kính khi người dùng kẹp OK / Tripod trước webcam
+            pinch_2d_m = np.array([float(np.linalg.norm(p2[ti] - p2[4])) / palm_2d * 0.095 for ti in tip_indices], dtype=np.float64)
+            pinch_dists = np.minimum(pinch_dists, 0.45 * pinch_dists + 0.55 * pinch_2d_m)
+
+        min_d = float(np.min(pinch_dists))
+        closest_idx = int(np.argmin(pinch_dists))
+
         # Cả `left_hand.xml` và `right_hand.xml` đã đối xứng hóa trục THJ5..THJ1 (+ = đối ngẫu/gập vào lòng bàn tay!)
         u[0] = float(np.clip(th_opp, -1.04, 1.04))
         u[1] = float(np.clip(th_abd, 0.05, 1.22))
         u[2] = float(np.clip(0.16 * th_mcp, -0.20, 0.20))
-        u[3] = float(np.clip((th_mcp - 0.30) * 0.95, -0.68, 0.68))
-        u[4] = float(np.clip(th_ip * 1.22, -0.22, 1.54))
+        u[3] = float(np.clip((th_mcp - 0.26) * 0.98, -0.68, 0.68))
+        u[4] = float(np.clip(th_ip * 1.28, -0.22, 1.54))
 
-        curls["thumb"] = round(float(np.clip((th_mcp + th_ip + max(0.0, th_opp) * 0.55) / 2.15, 0.0, 1.0)), 4)
+        curls["thumb"] = round(float(np.clip((th_mcp + th_ip + max(0.0, th_opp) * 0.58) / 2.10, 0.0, 1.0)), 4)
         phalanx_deg["thumb"] = [round(math.degrees(th_abd), 1), round(math.degrees(th_mcp), 1), round(math.degrees(th_ip), 1)]
 
         # Phân loại cử chỉ ngữ nghĩa chính xác (ưu tiên MCP TABLETOP & PIP CLAW HOOK trước THUMBS UP!)
@@ -931,74 +999,86 @@ class SingleHandPhalanxRetargeter:
         self,
         lm_3d: np.ndarray,
         timestamp: float | None = None,
-        n_iters: int = 4,
+        n_iters: int = 3,
         geometric_hand: str = "Right",
+        lm_2d: np.ndarray | None = None,
+        aspect: float = 1.45,
     ) -> dict[str, Any]:
-        """Giải Retargeting từng đốt ngón (Dual-Site Mid+Tip + DexPilot Pinch) trong ~4-8 ms/tay."""
+        """
+        Giải Retargeting từng đốt ngón siêu nhanh (~0.4–2.5 ms/tay) & bất biến nén chiều sâu webcam:
+          1. Giữ nguyên 100% góc giải phẫu từng đốt (MCP `J3`, PIP+DIP `J0`, Splay `J4`, LFJ5, Thumb 5-DOF)
+             kết hợp bù nén 2D — không để sai số Z webcam kéo thẳng lại các ngón đang nắm!
+          2. Chỉ kích hoạt bộ giải Jacobian DexPilot Pinch (2–3 vòng) khi khoảng kẹp ngón cái ↔ ngón tay < 4.4 cm,
+             khóa đệm đầu ngón chạm chính xác 11–22 mm mà vẫn đạt 30 FPS mượt mà cho cả 2 tay!
+        """
         t0 = time.perf_counter()
-        local_m, wrist_raw = self._extract_canonical_local(lm_3d, geometric_hand=geometric_hand)
+        local_m, wrist_raw, y_dorsal = self._extract_canonical_local(lm_3d, geometric_hand=geometric_hand)
         wrist_smooth = self.wrist_filter(wrist_raw, t=timestamp) if self.filter_enabled else wrist_raw
 
-        u_anat, info = self._phalanx_warmstart(local_m)
+        u_anat, info = self._phalanx_warmstart(local_m, lm_2d=lm_2d, aspect=aspect, y_dorsal=y_dorsal)
 
-        # Chuyển mục tiêu đầu ngón & đốt giữa sang đúng hệ trục bản địa của `lh_palm` (đảo X) hoặc `rh_palm`!
+        # Chuyển mục tiêu đầu ngón sang hệ trục bản địa của `lh_palm` (đảo X) hoặc `rh_palm`
         x_flip = -1.0 if self.side == "left" else 1.0
         target_tips = local_m[[4, 8, 12, 16, 20]].copy()
-        target_mids = local_m[[3, 6, 10, 14, 18]].copy()
         target_tips[:, 0] *= x_flip
-        target_mids[:, 0] *= x_flip
 
-        # Dự báo khoảng kẹp DexPilot (khóa chạm đệm ngón cái ↔ 4 ngón khi kẹp < 3.6 cm)
+        # Tính trọng số DexPilot Pinch (dựa trên khoảng cách đã hợp nhất 2D+3D)
         human_pinch_vecs = target_tips[1:5] - target_tips[0:1]
         human_pinch_norms = np.linalg.norm(human_pinch_vecs, axis=1)
-        pinch_weights = 1.0 / (1.0 + np.exp((human_pinch_norms - 0.036) / 0.008))
-        proj_pinch_vecs = np.zeros_like(human_pinch_vecs)
-        for k in range(4):
-            d = float(human_pinch_norms[k])
-            if d > 1e-5:
-                d_eff = 0.011 + 0.35 * max(0.0, d - 0.014) if d < 0.036 else d
-                proj_pinch_vecs[k] = (human_pinch_vecs[k] / d) * d_eff
+        fused_pinch_m = np.asarray(info["pinch_dists_mm"], dtype=np.float64) / 1000.0
+        pinch_weights = 1.0 / (1.0 + np.exp((fused_pinch_m - 0.038) / 0.0075))
+        max_pw = float(np.max(pinch_weights))
 
-        u = np.clip(0.55 * u_anat + 0.45 * self.prev_u, self.lo, self.hi)
-        I18 = np.eye(18, dtype=np.float64)
-        w_anat = 0.85   # Giữ giải phẫu từng đốt (MCP vs PIP/DIP) trung thực, tránh tự biến dạng khớp!
-        w_smooth = 0.10
-        lam_reg = 0.08
+        # Khởi tạo trực tiếp tại u_anat (loại bỏ hoàn toàn độ trễ 0.45*prev_u!)
+        u = u_anat.copy()
 
-        for _ in range(n_iters):
-            tips, mids, J_tips, J_mids = self._fk_sites(u, need_jac=True)
-            assert J_tips is not None and J_mids is not None
-
-            H = (w_anat + w_smooth + lam_reg) * I18
-            g = w_anat * (u_anat - u) + w_smooth * (self.prev_u - u)
-
-            # Term 1: 5 Đầu ngón tay (tip_*)
-            for i in range(5):
-                w_t = 12.0 if i == 0 else 9.0
-                Jt = J_tips[i]
-                H += w_t * (Jt.T @ Jt)
-                g += w_t * (Jt.T @ (target_tips[i] - tips[i]))
-
-            # Term 2: 5 Đốt giữa PIP (mid_*) — khóa độc lập góc MCP vs PIP/DIP!
-            for i in range(5):
-                w_m = 6.5 if i > 0 else 5.0
-                Jm = J_mids[i]
-                H += w_m * (Jm.T @ Jm)
-                g += w_m * (Jm.T @ (target_mids[i] - mids[i]))
-
-            # Term 3: DexPilot Pinch-Distance-Preserving Projection
+        # Chỉ chạy Jacobian DexPilot Pinch khi đang kẹp gần (giảm 10x CPU & tránh kéo thẳng đốt ngón khi mở/nắm!)
+        if max_pw > 0.14 and n_iters > 0:
+            proj_pinch_vecs = np.zeros_like(human_pinch_vecs)
             for k in range(4):
-                pw = float(pinch_weights[k])
-                if pw > 0.08:
-                    w_p = 76.0 * pw
-                    Jp = J_tips[k + 1] - J_tips[0]
-                    H += w_p * (Jp.T @ Jp)
-                    g += w_p * (Jp.T @ (proj_pinch_vecs[k] - (tips[k + 1] - tips[0])))
+                d = float(human_pinch_norms[k])
+                if d > 1e-5:
+                    d_eff = 0.011 + 0.30 * max(0.0, fused_pinch_m[k] - 0.014) if fused_pinch_m[k] < 0.038 else d
+                    proj_pinch_vecs[k] = (human_pinch_vecs[k] / d) * d_eff
 
-            du = np.linalg.solve(H, g)
-            u = np.clip(u + 0.78 * du, self.lo, self.hi)
-            if float(np.linalg.norm(du)) < 2.5e-3:
-                break
+            I18 = np.eye(18, dtype=np.float64)
+            w_anat = 2.40  # Neo chặt các ngón KHÔNG kẹp đúng nguyên góc từng đốt!
+            lam_reg = 0.06
+            iters_pinch = min(3, int(n_iters))
+
+            for _ in range(iters_pinch):
+                # Chỉ tính Jacobian 5 site tip_* (nhanh gấp 2x, 0 kéo lệch DIP-vs-PIP!)
+                self.data.qpos[:] = 0.0
+                for col, q_pairs in self._col_to_qpos:
+                    val = float(u[col])
+                    for qadr, w in q_pairs:
+                        self.data.qpos[qadr] = val * w
+                mujoco.mj_fwdPosition(self.model, self.data)
+                p_origin = self.data.xpos[self.palm_id]
+                RT = self.data.xmat[self.palm_id].reshape(3, 3).T
+
+                tips = np.empty((5, 3), dtype=np.float64)
+                J_tips = np.zeros((5, 3, 18), dtype=np.float64)
+                for i in range(5):
+                    tips[i] = RT @ (self.data.site_xpos[self.tip_site_ids[i]] - p_origin)
+                    mujoco.mj_jacSite(self.model, self.data, self._jacp, None, self.tip_site_ids[i])
+                    J_tips[i] = (RT @ self._jacp) @ self._P_dof
+
+                H = (w_anat + lam_reg) * I18
+                g = w_anat * (u_anat - u)
+
+                for k in range(4):
+                    pw = float(pinch_weights[k])
+                    if pw > 0.12:
+                        w_p = 92.0 * pw
+                        Jp = J_tips[k + 1] - J_tips[0]
+                        H += w_p * (Jp.T @ Jp)
+                        g += w_p * (Jp.T @ (proj_pinch_vecs[k] - (tips[k + 1] - tips[0])))
+
+                du = np.linalg.solve(H, g)
+                u = np.clip(u + 0.82 * du, self.lo, self.hi)
+                if float(np.linalg.norm(du)) < 3.0e-3:
+                    break
 
         self.prev_u = u.copy()
         u_out = self.ctrl_filter(u, t=timestamp) if self.filter_enabled else u.copy()
@@ -1011,8 +1091,8 @@ class SingleHandPhalanxRetargeter:
         # Lắp đủ 20 actuator của Shadow Hand (WRJ2, WRJ1 + 18 khớp ngón tay)
         ctrl_20 = np.zeros(20, dtype=np.float32)
         wrj2_sign = -1.0 if self.side == "left" else 1.0
-        ctrl_20[0] = float(np.clip(wrj2_sign * wrist_smooth[0] * 0.55, -0.50, 0.17))   # WRJ2 (radial/ulnar)
-        ctrl_20[1] = float(np.clip(wrist_smooth[1] * 0.65, -0.66, 0.46))               # WRJ1 (flex/ext)
+        ctrl_20[0] = float(np.clip(wrj2_sign * wrist_smooth[0] * 0.65, -0.50, 0.17))   # WRJ2 (radial/ulnar)
+        ctrl_20[1] = float(np.clip(wrist_smooth[1] * 0.72, -0.66, 0.46))               # WRJ1 (flex/ext)
         ctrl_20[2:20] = u_out.astype(np.float32)
 
         return {
@@ -1184,7 +1264,7 @@ class BimanualWorkstationSimulator:
         hand_l_20: np.ndarray,
         arm_r_6: np.ndarray,
         hand_r_20: np.ndarray,
-        substeps: int = 6,
+        substeps: int = 8,
         orbit_cam: dict[str, Any] | None = None,
         render: bool = True,
     ) -> tuple[np.ndarray | None, dict[str, Any]]:
@@ -1195,8 +1275,8 @@ class BimanualWorkstationSimulator:
 
         if self.mount_mode == "fixed_bench":
             # Khóa tuyệt đối tịnh tiến (0 trượt lung tung!), chỉ cho phép xoay cẳng tay mượt quanh cổ tay cố định!
-            a_l = np.array([0.0, 0.0, 0.0, np.clip(a_l[3], -0.60, 0.60), np.clip(a_l[4], -0.35, 0.35), np.clip(a_l[5], -0.55, 0.55)])
-            a_r = np.array([0.0, 0.0, 0.0, np.clip(a_r[3], -0.60, 0.60), np.clip(a_r[4], -0.35, 0.35), np.clip(a_r[5], -0.55, 0.55)])
+            a_l = np.array([0.0, 0.0, 0.0, np.clip(a_l[3], -0.65, 0.65), np.clip(a_l[4], -0.40, 0.40), np.clip(a_l[5], -0.68, 0.68)])
+            a_r = np.array([0.0, 0.0, 0.0, np.clip(a_r[3], -0.65, 0.65), np.clip(a_r[4], -0.40, 0.40), np.clip(a_r[5], -0.68, 0.68)])
         else:
             # Ràng buộc mềm vùng thao tác cho từng tay để 2 cánh tay vươn trọn mặt bàn mượt mà và KHÔNG va chéo nhau!
             a_l = np.array([

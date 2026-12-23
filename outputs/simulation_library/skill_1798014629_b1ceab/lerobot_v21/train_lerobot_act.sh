@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+lerobot-train \
+  --dataset.repo_id=vmimic/sap_xep_bong_do_vao_ro_trai_2_tay_48_dof \
+  --dataset.root=./lerobot_v21 \
+  --policy.type=act \
+  --output_dir=./outputs/act_sap_xep_bong_do_vao_ro_trai_2_tay_48_dof \
+  --steps=20000 --batch_size=16

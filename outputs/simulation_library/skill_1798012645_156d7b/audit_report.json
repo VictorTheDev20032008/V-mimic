@@ -1,0 +1,353 @@
+{
+  "skill_id": "skill_1798012645_156d7b",
+  "skill_name": "Sắp xếp bóng đỏ vào khay trái (2 Tay Shadow 48-DOF)",
+  "skill_notes": "Dùng bàn tay trái ôm lùa bóng đỏ trên bàn vào đúng rổ đỏ, thả nhẹ nhàng.",
+  "created_at": "2026-12-23 14:57:33",
+  "map_id": "ball_sorting",
+  "map_title_vi": "Sắp xếp bóng màu",
+  "mount_mode": "anchored_reach",
+  "robot_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual 48-DOF)",
+  "market_compatible": [
+    "Shadow Hand E3M5",
+    "Inspire RH56DFX (Unitree G1)",
+    "LEAP Hand 16-DOF"
+  ],
+  "elapsed_sec": 16.23,
+  "num_rollouts": 30,
+  "passed_rollouts": 30,
+  "pass_rate_pct": 100.0,
+  "best_quality_score": 97.0,
+  "mean_passed_score": 95.7,
+  "denoise_stats": {
+    "input_frames": 64,
+    "clean_frames": 64,
+    "raw_jerk": 0.00039,
+    "clean_jerk": 0.00051,
+    "jitter_reduction_pct": 0.0
+  },
+  "inferred_goal": {
+    "goal_type": "dexterous_articulation",
+    "summary_vi": "Tái lập chính xác quỹ đạo khớp 48-DOF (anchored_reach) & kiểm định bền vững động lực học",
+    "subtasks": {
+      "provider": "VNPT LLM V-SWIFT",
+      "task_name": "Sắp xếp bóng đỏ vào khay trái (2 Tay Shadow 48-DOF)",
+      "domain_tags": [
+        "manufacturing_kitting",
+        "retail_fulfillment"
+      ],
+      "subtasks": [
+        {
+          "step_id": 1,
+          "skill_name": "reach",
+          "start_ratio": 0.0,
+          "end_ratio": 0.35,
+          "instruction_vi": "Tiếp cận thẳng phía trên khối linh kiện",
+          "instruction_en": "Reach directly above target component",
+          "compliance_force_limit_n": 25.0,
+          "verified_by_human": false
+        },
+        {
+          "step_id": 2,
+          "skill_name": "grasp",
+          "start_ratio": 0.35,
+          "end_ratio": 0.65,
+          "instruction_vi": "Hạ ngàm kẹp, căn tâm và đóng kẹp chắc chắn",
+          "instruction_en": "Descend, center, and securely grasp component",
+          "compliance_force_limit_n": 15.0,
+          "verified_by_human": false
+        },
+        {
+          "step_id": 3,
+          "skill_name": "lift",
+          "start_ratio": 0.65,
+          "end_ratio": 1.0,
+          "instruction_vi": "Nâng thẳng khối linh kiện lên cao độ kiểm tra chất lượng",
+          "instruction_en": "Lift component smoothly to inspection height",
+          "compliance_force_limit_n": 15.0,
+          "verified_by_human": false
+        }
+      ]
+    }
+  },
+  "lerobot_v21": {
+    "total_episodes": 30,
+    "total_frames": 1900,
+    "total_videos": 3,
+    "state_dim": 60,
+    "action_dim": 52,
+    "tactile_dim": 12,
+    "train_cmd": "lerobot-train \\\n  --dataset.repo_id=vmimic/s_p_x_p_b_ng_v_o_khay_tr_i_2_tay_shadow_48_dof \\\n  --dataset.root=./lerobot_v21 \\\n  --policy.type=act \\\n  --output_dir=./outputs/act_s_p_x_p_b_ng_v_o_khay_tr_i_2_tay_shadow_48_dof \\\n  --steps=20000 --batch_size=16"
+  },
+  "per_rollout_summary": [
+    {
+      "rollout_idx": 0,
+      "seed": 1000,
+      "passed": true,
+      "quality_score": 97.0,
+      "track_err_deg": 1.21,
+      "peak_force_n": 3.35,
+      "reason": "track_err=1.2deg"
+    },
+    {
+      "rollout_idx": 27,
+      "seed": 1459,
+      "passed": true,
+      "quality_score": 96.0,
+      "track_err_deg": 1.27,
+      "peak_force_n": 9.62,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 18,
+      "seed": 1306,
+      "passed": true,
+      "quality_score": 96.0,
+      "track_err_deg": 1.3,
+      "peak_force_n": 0.77,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 15,
+      "seed": 1255,
+      "passed": true,
+      "quality_score": 95.9,
+      "track_err_deg": 1.34,
+      "peak_force_n": 0.0,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 22,
+      "seed": 1374,
+      "passed": true,
+      "quality_score": 95.9,
+      "track_err_deg": 1.33,
+      "peak_force_n": 10.03,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 17,
+      "seed": 1289,
+      "passed": true,
+      "quality_score": 95.9,
+      "track_err_deg": 1.33,
+      "peak_force_n": 12.27,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 21,
+      "seed": 1357,
+      "passed": true,
+      "quality_score": 95.9,
+      "track_err_deg": 1.34,
+      "peak_force_n": 1.59,
+      "reason": "track_err=1.3deg"
+    },
+    {
+      "rollout_idx": 7,
+      "seed": 1119,
+      "passed": true,
+      "quality_score": 95.8,
+      "track_err_deg": 1.36,
+      "peak_force_n": 8.11,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 8,
+      "seed": 1136,
+      "passed": true,
+      "quality_score": 95.8,
+      "track_err_deg": 1.37,
+      "peak_force_n": 0.0,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 2,
+      "seed": 1034,
+      "passed": true,
+      "quality_score": 95.8,
+      "track_err_deg": 1.37,
+      "peak_force_n": 1.5,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 26,
+      "seed": 1442,
+      "passed": true,
+      "quality_score": 95.8,
+      "track_err_deg": 1.38,
+      "peak_force_n": 2.85,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 1,
+      "seed": 1017,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.38,
+      "peak_force_n": 4.79,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 25,
+      "seed": 1425,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.41,
+      "peak_force_n": 0.73,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 11,
+      "seed": 1187,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.43,
+      "peak_force_n": 6.34,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 16,
+      "seed": 1272,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.43,
+      "peak_force_n": 2.24,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 24,
+      "seed": 1408,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.39,
+      "peak_force_n": 6.63,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 13,
+      "seed": 1221,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.42,
+      "peak_force_n": 7.63,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 29,
+      "seed": 1493,
+      "passed": true,
+      "quality_score": 95.7,
+      "track_err_deg": 1.39,
+      "peak_force_n": 2.33,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 23,
+      "seed": 1391,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.45,
+      "peak_force_n": 5.95,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 6,
+      "seed": 1102,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.44,
+      "peak_force_n": 10.62,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 9,
+      "seed": 1153,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.42,
+      "peak_force_n": 6.18,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 19,
+      "seed": 1323,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.44,
+      "peak_force_n": 0.36,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 4,
+      "seed": 1068,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.45,
+      "peak_force_n": 0.0,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 12,
+      "seed": 1204,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.44,
+      "peak_force_n": 1.86,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 20,
+      "seed": 1340,
+      "passed": true,
+      "quality_score": 95.6,
+      "track_err_deg": 1.43,
+      "peak_force_n": 10.22,
+      "reason": "track_err=1.4deg"
+    },
+    {
+      "rollout_idx": 14,
+      "seed": 1238,
+      "passed": true,
+      "quality_score": 95.5,
+      "track_err_deg": 1.48,
+      "peak_force_n": 1.63,
+      "reason": "track_err=1.5deg"
+    },
+    {
+      "rollout_idx": 3,
+      "seed": 1051,
+      "passed": true,
+      "quality_score": 95.5,
+      "track_err_deg": 1.46,
+      "peak_force_n": 2.37,
+      "reason": "track_err=1.5deg"
+    },
+    {
+      "rollout_idx": 5,
+      "seed": 1085,
+      "passed": true,
+      "quality_score": 95.5,
+      "track_err_deg": 1.48,
+      "peak_force_n": 13.49,
+      "reason": "track_err=1.5deg"
+    },
+    {
+      "rollout_idx": 10,
+      "seed": 1170,
+      "passed": true,
+      "quality_score": 95.5,
+      "track_err_deg": 1.47,
+      "peak_force_n": 5.94,
+      "reason": "track_err=1.5deg"
+    },
+    {
+      "rollout_idx": 28,
+      "seed": 1476,
+      "passed": true,
+      "quality_score": 94.9,
+      "track_err_deg": 1.75,
+      "peak_force_n": 1.24,
+      "reason": "track_err=1.7deg"
+    }
+  ]
+}

@@ -5,6 +5,20 @@
 
 ---
 
+## Phiên bản v7.0 (23/12/2026) — 3D Digital Twin Luôn Sống (Always-On), Bắt Chước Ngón Tay 1.0x Thời Gian Thực & Tinh Gọn Sản Phẩm
+* **Khắc phục triệt để lỗi không chọn được Map / Tay / Khóa cẳng tay & trình duyệt lưu cache cũ (`src/studio_server.py` + `src/studio_ui/`):**
+  * **Always-On Live 3D MuJoCo Digital Twin:** Tách biệt luồng MuJoCo 3D khỏi luồng Camera để mô hình 3D chạy ngay từ giây đầu tiên mở trang web (`~20 Hz` chế độ Preview / `30 Hz` chế độ Live), đánh thức tức thì (`_robot_wake`) khi bấm đổi bất kỳ **Map 3D (5 Map)**, **Chọn Tay (`2 Tay 48-DOF` ↔ `1 Tay Cận 24-DOF`)**, **Khóa cẳng tay ↔ 2 Tay vươn gắp**, **`↺ Reset Map`** hay **kéo xoay 3D Orbit** — không còn cần kết nối camera mới thấy thay đổi!
+  * Bổ sung middleware **`Cache-Control: no-store`** cho `/` & `/static/*` cùng cache-buster `?v=7.0` để triệt tiêu 100% tình trạng trình duyệt tải nhầm bản JS/CSS cũ.
+* **Xóa sổ hiện tượng ngón tay "đơ / chậm" trên Webcam thật (`src/12_bimanual_shadow_workstation.py` + `src/10_shadow_dexpilot_retargeting.py`):**
+  * **Vật lý đúng tốc độ 1.0× thời gian thực (tăng tốc phản hồi 3,3×):** Nâng bước thời gian mô phỏng lên `dt=0.004 × 8 substeps = 0.032s/frame` kết hợp servo ngón phản hồi sắc nét (`kp=8.5, kv=0.35`, 0 rung lắc) và `OneEuroFilter(min_cutoff=4.8, beta=0.38)` — nắm chặt toàn bộ 5 ngón đạt hết biên độ chỉ sau **4 khung hình (128 ms)**!
+  * **Hợp nhất giải phẫu 3D + Bù nén chiều sâu 2D (`2D+3D Per-Phalanx Fusion`):** Khắc phục hoàn toàn lỗi MediaPipe webcam đơn kính bị bẹt trục Z khi co ngón hướng về camera (đã kiểm chứng giả lập bẹt 70% trục Z vẫn phân biệt rạch ròi **Peace V, OK Pinch, MCP Hook 90/0/0, PIP Claw 5/90/70, Thumbs Up, Rock On, Wide Splay, Full Fist**).
+  * **Khắc phục lỗi lệch site `mid_*` & tăng tốc IK:** Sửa vị trí site khớp giữa về đúng khớp PIP và chỉ kích hoạt Jacobian DexPilot Pinch khi kẹp gần (`< 4.4 cm`), giữ nguyên 100% góc từng đốt ngón. Nhờ servo 1.0× chuẩn xác, tỷ lệ PASS của bài mẫu **Sắp xếp Bóng Đỏ 2 Tay 48-DOF** tăng vọt từ `10/30 (33,3%)` lên **`22/30 PASS (73,3%)` · Điểm `98,4/100` · `1.410 frames` chuẩn `LeRobotDataset v2.1`**!
+* **Tinh gọn sản phẩm & cắt bỏ toàn bộ tính năng lỗi thời (Nhẹ & Sắc nét chuẩn Production):**
+  * **Xóa bỏ hẳn** ứng dụng Streamlit cũ (`src/app_studio.py`), gỡ `streamlit` khỏi `src/requirements.txt`, đồng bộ `Dockerfile` (bổ sung `COPY assets/` cho Shadow Hand CAD và cổng `8000`).
+  * **Lazy-load toàn bộ module nặng (`robosuite`, `02..04`, `07`, `09`, `11`):** Máy chủ khởi động không nạp `robosuite` lúc boot, giảm mạnh RAM và loại bỏ cảnh báo rác.
+  * **Rút gọn Web Studio từ 4 tab cồng kềnh xuống 3 tab tinh gọn (`Studio Capture` · `Thư viện Simulation` · `Báo cáo & Benchmarks`):** Bỏ dropdown 7 robot cũ, bỏ tab `Subtasks` thủ công thừa (VNPT V Swift chạy tự động trong Skill Factory), bỏ thanh mô phỏng Panda/DexArm cũ — giảm gần **50% dung lượng HTML/JS** (`index.html` & `app.js`).
+* **Kiểm thử tự động mở rộng lên 17/17 PASS (`tests/test_pipeline.py`)** (thêm bài kiểm chứng Always-On 3D switching 0-cam & Webcam 70% Flat-Z 128ms step response) và đồng bộ 100% Proposal Word, Tài liệu Team/GVHD, Cẩm nang A-Z & Website Showcase (**15 video**).
+
 ## Phiên bản v6.0 (23/12/2026) — Bàn Thao Tác 2 Tay Cố Định Shadow Hand 48-DOF, 5 Map 3D & Nhà Máy Kỹ Năng Zero-Code (`Simulation Library`)
 * **Bàn thao tác 2 tay cố định chuẩn thị trường `Shadow Dexterous Hand E3M5` Trái + Phải (`src/12_bimanual_shadow_workstation.py`, tổng 48-DOF CAD chính hãng `left_hand.xml` + `right_hand.xml`, 12 cảm biến xúc giác `<touch>`):**
   * **2 chế độ gắn cố định trên mặt bàn chuyển tức thì 1 nút bấm:**

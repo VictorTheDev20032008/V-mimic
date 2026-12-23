@@ -42,7 +42,37 @@ def main() -> None:
     dex_skills = bench.get("dexarm_22dof_multiskill", {}).get("skills", {})
     sh_skills = bench.get("shadow_24dof_dexterous_skills", {}).get("skills", {})
 
-    video_map = [
+    # Tìm video tốt nhất mới nhất từ Thư viện Simulation Zero-Code (Bimanual 48-DOF)
+    lib_dir = ROOT / "outputs" / "simulation_library"
+    lib_idx_p = lib_dir / "library_index.json"
+    bi_best_vid = None
+    bi_caption = "Bàn thao tác 2 tay cố định Shadow Hand E3M5 48-DOF trên Map Sắp xếp bóng — tự quay không cần lập trình trước, nhân bản song song đa luồng & xuất LeRobot v2.1 (lh_*/rh_*)."
+    if lib_idx_p.exists():
+        try:
+            lib_items = json.loads(lib_idx_p.read_text(encoding="utf-8"))
+            if lib_items:
+                top_it = lib_items[0]
+                cand = ROOT / "outputs" / top_it["files"]["best_video"]
+                if cand.exists():
+                    bi_best_vid = cand
+                    bi_caption = (
+                        f"Bàn thao tác 2 tay cố định Shadow Hand E3M5 48-DOF (Zero-Code Skill Factory) — "
+                        f"PASS {top_it['passed_rollouts']}/{top_it['num_rollouts']} ({top_it['pass_rate_pct']}%) · "
+                        f"Điểm {top_it['best_quality_score']}/100 · {top_it['lerobot_frames']} frames LeRobot v2.1 chuẩn tên khớp thị trường (lh_*/rh_*)."
+                    )
+        except Exception:
+            pass
+
+    video_map = []
+    if bi_best_vid is not None:
+        video_map.append((
+            bi_best_vid,
+            "bimanual_shadow48_ball_sort.mp4",
+            "0. Bimanual Shadow Hand 48-DOF — Zero-Code Skill Factory (Sắp xếp bóng 2 Tay)",
+            "PASS",
+            bi_caption,
+        ))
+    video_map.extend([
         (
             sh_dir / "shadow_turntable_360.mp4",
             "shadow_turntable_360.mp4",
@@ -141,7 +171,7 @@ def main() -> None:
             "REJECT",
             "Mẫu cố tình lệch tâm kẹp bị MuJoCo Physics Gate chặn tự động và gửi telemetry cho VNPT V Swift Failure Reasoner chẩn đoán.",
         ),
-    ]
+    ])
 
     videos_js = []
     for src, dst_name, title, status, caption in video_map:

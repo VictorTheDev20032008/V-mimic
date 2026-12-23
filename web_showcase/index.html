@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8.0" />
+  <link rel="stylesheet" href="styles.css?v=8.1" />
 </head>
 <body>
   <!-- Subtle Deep-Space Bokeh Starfield (matching Obsidian Robotics Portfolio aesthetic) -->
@@ -88,9 +88,9 @@
             </div>
 
             <div class="hero-cta-row">
-              <a class="rect-btn rect-btn-primary" id="btnOpenLiveStudio" href="#videos">⚡ MỞ LIVE STUDIO 3D (48-DOF)</a>
-              <a class="rect-btn" href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">▶ CHẠY 1-CLICK GOOGLE COLAB</a>
-              <a class="rect-btn" href="#hardware">XEM BẢN VẼ CƠ KHÍ ↓</a>
+              <a class="rect-btn rect-btn-primary" href="#pitchReel">▶ XEM VIDEO THUYẾT MINH 3D</a>
+              <a class="rect-btn" id="btnOpenLiveStudio" href="#videos">⚡ MỞ LIVE STUDIO 3D (48-DOF)</a>
+              <a class="rect-btn" href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">COLAB 1-CLICK ↗</a>
             </div>
             <div id="liveStudioNoticeSlot"></div>
           </div>
@@ -99,65 +99,77 @@
     </section>
 
     <!-- ================================================================== -->
-    <!-- 02. REAL ROBOT HAND CAD BLUEPRINT & 180° FLIP PROOF                -->
+    <!-- 02. LIVE 3D ROBOT HAND CAD ANIMATION & 180° PALM FLIP              -->
     <!-- ================================================================== -->
     <section id="hardware" class="section">
       <div class="container">
         <div class="sec-head">
-          <div class="eyebrow">01 · REAL HARDWARE MODEL &amp; KINEMATICS</div>
-          <h2>Mô Hình Cơ Khí Tay Robot Thật &amp; Khớp Từng Đốt</h2>
-          <p>Render trực tiếp từ tệp CAD STL chính hãng <strong>Shadow Dexterous Hand E3M5</strong> trong MuJoCo — bấm vào từng bản vẽ để phóng to toàn màn hình.</p>
+          <div class="eyebrow">01 · REAL HARDWARE MODEL &amp; LIVE 3D KINEMATICS</div>
+          <h2>Mô Hình Cơ Khí Tay Robot Thật &amp; Animation 3D Trực Tiếp</h2>
+          <p>Video đồ họa chuyển động render trực tiếp từ CAD STL chính hãng <strong>Shadow Dexterous Hand E3M5</strong> trong MuJoCo — bấm vào từng khung để phóng to toàn màn hình.</p>
         </div>
 
         <div class="plates-grid">
-          <figure class="plate-card" data-zoom="assets/plates/plate_01_shadow_hand_cad_blueprint.png" data-cap="Bản vẽ CAD thật Shadow Hand E3M5 (24-DOF/tay · 48-DOF hai tay · 12 kênh cảm biến xúc giác)">
+          <figure class="plate-card" data-zoom-video="assets/motion/motion_01_shadow_cad_turntable.mp4" data-cap="Animation 360° CAD thật Shadow Hand E3M5 (24-DOF/tay · 48-DOF hai tay · 12 kênh cảm biến xúc giác · Tự chuyển đổi 5 tư thế)">
             <div class="plate-meta">
-              <span class="mono-tag tag-em">PLATE 01 · CAD BLUEPRINT</span>
-              <span class="zoom-hint">PHÓNG TO ↗</span>
+              <span class="mono-tag tag-em">LIVE 3D CAD · 360° TURNTABLE</span>
+              <span class="plate-actions">
+                <a class="plate-png-link" href="assets/plates/plate_01_shadow_hand_cad_blueprint.png" data-cap="Bản vẽ CAD tĩnh 1920×1080 — Shadow Hand E3M5">PNG CAD ↗</a>
+                <span class="zoom-hint">PHÓNG TO ↗</span>
+              </span>
             </div>
-            <img src="assets/plates/plate_01_shadow_hand_cad_blueprint.png" alt="Mô hình cơ khí tay robot Shadow Hand E3M5 4 góc nhìn CAD thật" loading="lazy" />
-            <figcaption>4 góc nhìn CAD thật (Lòng bàn tay · Cơ khí sau · DexPilot Pinch 3/4 · Bàn 2 tay 48-DOF) kèm 20 động cơ cáp gân &amp; 12 cảm biến xúc giác.</figcaption>
+            <video autoplay loop muted playsinline preload="auto" poster="assets/plates/plate_01_shadow_hand_cad_blueprint.png" src="assets/motion/motion_01_shadow_cad_turntable.mp4"></video>
+            <figcaption>Xoay 360° CAD thật kèm mô phỏng sống <strong>Open · OK Pinch · Peace V · Power Grasp</strong> và thanh đo gập từng đốt 5 ngón theo thời gian thực.</figcaption>
           </figure>
 
-          <figure class="plate-card" data-zoom="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" data-cap="Kiểm chứng vật lý thật: Lật tay Ngửa ↔ Úp đủ ±180° (Front & Top-Down) + Khớp độc lập MCP vs PIP">
+          <figure class="plate-card" data-zoom-video="assets/motion/motion_03_palm_flip_180_animation.mp4" data-cap="Animation 3D vật lý thật: Lật tay Ngửa ↔ Úp đủ ±180° (Front & Top-Down) + Khớp độc lập MCP Hook ↔ PIP Claw">
             <div class="plate-meta">
-              <span class="mono-tag tag-cy">PLATE 03 · 180° PALM FLIP &amp; PHALANX</span>
-              <span class="zoom-hint">PHÓNG TO ↗</span>
+              <span class="mono-tag tag-cy">LIVE 3D · ±180° PALM FLIP</span>
+              <span class="plate-actions">
+                <a class="plate-png-link" href="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" data-cap="Bản vẽ kiểm chứng 1920×1080 — Lật tay Ngửa ↔ Úp ±180°">PNG CAD ↗</a>
+                <span class="zoom-hint">PHÓNG TO ↗</span>
+              </span>
             </div>
-            <img src="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" alt="Kiểm chứng vật lý thật lật tay úp ngửa 180 độ và khớp từng đốt ngón" loading="lazy" />
-            <figcaption>Phân biệt tức thì <strong>Tay Ngửa (0°) · Nghiêng (90°) · Tay Úp (180°)</strong> cho cả Front Cam lẫn Top-Down Cam + tách bạch đốt MCP (90/0/0) vs PIP (5/90/70).</figcaption>
+            <video autoplay loop muted playsinline preload="auto" poster="assets/plates/plate_03_palm_flip_and_phalanx_proof.png" src="assets/motion/motion_03_palm_flip_180_animation.mp4"></video>
+            <figcaption>Phân biệt liên tục <strong>Tay Ngửa (0°) · Nghiêng (90°) · Tay Úp (180°)</strong> trên cả Front Cam lẫn Top-Down Cam + tách bạch đốt MCP (90/0/0) vs PIP (5/90/70).</figcaption>
           </figure>
         </div>
       </div>
     </section>
 
     <!-- ================================================================== -->
-    <!-- 03. END-TO-END VIDEO-TO-MOTION MECHANISM & 5 INDUSTRIAL MAPS       -->
+    <!-- 03. ANIMATED 5-STAGE MECHANISM & 5 INDUSTRIAL MAPS FLYTHROUGH      -->
     <!-- ================================================================== -->
     <section id="mechanism" class="section">
       <div class="container">
         <div class="sec-head">
-          <div class="eyebrow">02 · SYSTEM MECHANISM &amp; VNPT AI PIPELINE</div>
+          <div class="eyebrow">02 · ANIMATED SYSTEM MECHANISM &amp; VNPT AI PIPELINE</div>
           <h2>Cơ Chế Chuyển Đổi: Video → Chuyển Động Robot → Dữ Liệu AI</h2>
-          <p>Trực quan hóa toàn bộ luồng dữ liệu khép kín 5 tầng và 5 bản đồ thực nghiệm Zero-Code Skill Factory.</p>
+          <p>Đồ họa chuyển động toàn bộ luồng dữ liệu khép kín 5 tầng và hành trình 3D qua 5 bản đồ thực nghiệm Zero-Code Skill Factory.</p>
         </div>
 
         <div class="plates-grid">
-          <figure class="plate-card" data-zoom="assets/plates/plate_02_video_to_motion_mechanism.png" data-cap="Cơ chế hoạt động 5 tầng: Video 0 USD -> SO(3) IK -> MuJoCo 48-DOF -> Nhân bản ×300 & Physics Gate -> LeRobot v2.1">
+          <figure class="plate-card" data-zoom-video="assets/motion/motion_02_video_to_motion_pipeline.mp4" data-cap="Đồ họa chuyển động 5 tầng: Video 0 USD → SO(3) ±180° IK → MuJoCo 48-DOF → Nhân bản ×300 & Physics Gate → LeRobot v2.1">
             <div class="plate-meta">
-              <span class="mono-tag tag-em">PLATE 02 · 5-STAGE MECHANISM</span>
-              <span class="zoom-hint">PHÓNG TO ↗</span>
+              <span class="mono-tag tag-em">MOTION GRAPHICS · 5-STAGE PIPELINE</span>
+              <span class="plate-actions">
+                <a class="plate-png-link" href="assets/plates/plate_02_video_to_motion_mechanism.png" data-cap="Sơ đồ tĩnh 1920×1080 — Cơ chế hoạt động 5 tầng">PNG CAD ↗</a>
+                <span class="zoom-hint">PHÓNG TO ↗</span>
+              </span>
             </div>
-            <img src="assets/plates/plate_02_video_to_motion_mechanism.png" alt="Sơ đồ cơ chế hoạt động 5 tầng từ video tay người sang dữ liệu huấn luyện robot AI" loading="lazy" />
-            <figcaption>Từ 1 video bàn tay (0 USD) → trích xuất SO(3) &amp; Phalanx IK → nhân bản ×300 lượt vật lý → lọc lỗi cứng → xuất chuẩn thương mại <strong>LeRobot v2.1</strong>.</figcaption>
+            <video autoplay loop muted playsinline preload="auto" poster="assets/plates/plate_02_video_to_motion_mechanism.png" src="assets/motion/motion_02_video_to_motion_pipeline.mp4"></video>
+            <figcaption>Từ 1 video bàn tay (0 USD) → trích xuất khung 21 khớp &amp; xoay SO(3) ±180° → nhân bản ×300 lượt vật lý → lọc lỗi cứng → xuất chuẩn <strong>LeRobot v2.1</strong>.</figcaption>
           </figure>
 
-          <figure class="plate-card" data-zoom="assets/plates/plate_04_bimanual_5maps_industrial.png" data-cap="Bàn thao tác 2 tay cố định 48-DOF & 5 Bản đồ tác vụ sản xuất 3D (Skill Factory Zero-Code)">
+          <figure class="plate-card" data-zoom-video="assets/motion/motion_04_5maps_flythrough.mp4" data-cap="Quét 3D trực tiếp 5 Bản đồ tác vụ công nghiệp cho Bàn thao tác 2 tay cố định 48-DOF (Zero-Code Skill Factory)">
             <div class="plate-meta">
-              <span class="mono-tag tag-am">PLATE 04 · 5 INDUSTRIAL MAPS</span>
-              <span class="zoom-hint">PHÓNG TO ↗</span>
+              <span class="mono-tag tag-am">LIVE 3D FLYTHROUGH · 5 MAPS</span>
+              <span class="plate-actions">
+                <a class="plate-png-link" href="assets/plates/plate_04_bimanual_5maps_industrial.png" data-cap="Bản vẽ tĩnh 1920×1080 — 5 Bản đồ tác vụ công nghiệp 3D">PNG CAD ↗</a>
+                <span class="zoom-hint">PHÓNG TO ↗</span>
+              </span>
             </div>
-            <img src="assets/plates/plate_04_bimanual_5maps_industrial.png" alt="5 bản đồ tác vụ công nghiệp 3D cho bàn thao tác 2 tay 48-DOF" loading="lazy" />
+            <video autoplay loop muted playsinline preload="auto" poster="assets/plates/plate_04_bimanual_5maps_industrial.png" src="assets/motion/motion_04_5maps_flythrough.mp4"></video>
             <figcaption>5 bản đồ tác vụ 3D sẵn sàng quay tự do không cần code: <em>Sắp xếp bóng · Đóng bộ linh kiện · Bảng van &amp; nút bấm · Rót mẫu Lab · Bàn tự do</em>.</figcaption>
           </figure>
         </div>
@@ -174,15 +186,28 @@
     </section>
 
     <!-- ================================================================== -->
-    <!-- 04. REAL MUJOCO SIMULATION VIDEOS                                  -->
+    <!-- 04. NARRATED 3D PITCH REEL & REAL MUJOCO SIMULATION VIDEOS         -->
     <!-- ================================================================== -->
     <section id="videos" class="section">
       <div class="container">
         <div class="sec-head">
-          <div class="eyebrow">03 · EXECUTABLE PHYSICS EVIDENCE</div>
-          <h2>Video Mô Phỏng Vật Lý Thực Thi (MuJoCo / robosuite)</h2>
-          <p>Toàn bộ 15 video ghi trực tiếp từ mô phỏng vật lý thực — không dựng kỹ xảo.</p>
+          <div class="eyebrow">03 · NARRATED 3D PITCH REEL &amp; EXECUTABLE PHYSICS EVIDENCE</div>
+          <h2>Video Thuyết Minh 3D &amp; Mô Phỏng Vật Lý Thực Thi (MuJoCo)</h2>
+          <p>Video thuyết trình 8 hồi kết hợp đồ họa chuyển động + animation 3D + thuyết minh tiếng Việt Neural TTS, cùng 15 video ghi trực tiếp từ mô phỏng vật lý thực.</p>
         </div>
+
+        <!-- Featured Narrated 3D Cinema Pitch Video -->
+        <div class="cinema-reel-card" id="pitchReel">
+          <div class="plate-meta">
+            <span class="mono-tag tag-em">OFFICIAL PITCH REEL · 8 HỒI · 3D ANIMATION + THUYẾT MINH TIẾNG VIỆT</span>
+            <span class="zoom-hint">BẬT LOA ĐỂ NGHE THUYẾT MINH 🔊</span>
+          </div>
+          <video controls playsinline preload="metadata" poster="assets/plates/plate_02_video_to_motion_mechanism.png" src="assets/videos/V-Mimic_PoC_Highlight.mp4"></video>
+          <div class="cinema-reel-cap">
+            <strong>V-Mimic Studio — PoC Highlight (95 giây):</strong> Tổng hợp đầy đủ bài toán công nghiệp Việt Nam, cơ chế 5 tầng VNPT AI, bản vẽ 3D CAD Shadow Hand E3M5, lật tay Ngửa↔Úp 180°, 5 bản đồ Zero-Code Skill Factory, 4 kỹ năng tinh xảo và kiểm chứng Ablation +91,7%.
+          </div>
+        </div>
+
         <div class="video-grid" id="videoGrid"></div>
         <div class="failure-box" id="failureBox"></div>
       </div>
@@ -279,22 +304,23 @@
   <!-- Minimalist Monochrome Footer matching reference -->
   <footer class="site-footer">
     <div class="container footer-row">
-      <a href="#overview">V-MIMIC STUDIO v8.0</a>
+      <a href="#overview">V-MIMIC STUDIO v8.1</a>
       <a href="https://github.com/VictorTheDev20032008/V-mimic" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
       <a href="https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb" target="_blank" rel="noopener noreferrer">GOOGLE COLAB ↗</a>
       <span>VNPT AI HACKATHON 2026 · TRACK 1: THE DREAMER · PHYSICAL AI</span>
     </div>
   </footer>
 
-  <!-- Full-Screen Engineering Blueprint Lightbox -->
+  <!-- Full-Screen Motion Video & Blueprint Lightbox -->
   <div id="plateLightbox" class="lightbox hidden" role="dialog" aria-modal="true">
     <button type="button" class="lb-close" id="lbClose" aria-label="Đóng">✕ ESC</button>
-    <img id="lbImg" src="" alt="Phóng to bản vẽ kỹ thuật" />
+    <img id="lbImg" class="hidden" src="" alt="Phóng to bản vẽ kỹ thuật" />
+    <video id="lbVid" class="hidden" controls autoplay loop playsinline></video>
     <div id="lbCap" class="lb-cap"></div>
   </div>
 
   <script src="studio_config.js"></script>
   <script src="data.js"></script>
-  <script src="app.js?v=8.0"></script>
+  <script src="app.js?v=8.1"></script>
 </body>
 </html>

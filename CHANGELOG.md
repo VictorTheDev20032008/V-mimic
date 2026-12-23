@@ -5,6 +5,19 @@
 
 ---
 
+## Phiên bản v8.1 (23/12/2026) — Video Thuyết Minh 3D Full HD 1080p & 4 Video Đồ Họa Chuyển Động Trực Tiếp Trên Web
+* **Dựng mới toàn diện Video Thuyết Trình Full HD 1080p có thuyết minh giọng Việt Neural TTS (`proposal_round1/V-Mimic_PoC_Highlight.mp4`, `src/render_poc_video.py`, `95,3 giây · 8 Hồi · 1920×1080 · 30 FPS`):**
+  * Kết hợp phong cách điện ảnh **Obsidian Minimalist + Kinetic Typography (đếm số động)** + **Animation 3D MuJoCo CAD thật** + **Video rollout vật lý thật (`22/30 PASS` 48-DOF, 4 kỹ năng Shadow-24, Physics Gate & Ablation `+91,7%`)**.
+  * Thuyết minh giọng Việt tự nhiên **`vi-VN-NamMinhNeural`** khớp trọn từng phân cảnh kèm nhạc nền ambient êm (`-22 dB`) và đóng gói chuẩn phát trực tiếp (`H.264 yuv420p + AAC + faststart`).
+  * Bổ sung bản tối ưu web 720p (`web_showcase/assets/videos/V-Mimic_PoC_Highlight.mp4`) nhúng trực tiếp thành khung **Official Pitch Reel** ngay trên trang Showcase Vercel.
+* **Thay thế hoàn toàn 4 ảnh bản vẽ tĩnh bằng 4 Video Đồ Họa Chuyển Động 3D lặp mượt (`src/generate_motion_graphics.py`, đồng bộ vào `proposal_round1/motion_graphics/` & `web_showcase/assets/motion/`):**
+  * `motion_01_shadow_cad_turntable.mp4`: Xoay 360° CAD thật **Shadow Hand E3M5** kèm tự chuyển 5 tư thế (`Open · OK Pinch · Peace V · Power Grasp`) & thanh đo gập 5 ngón trực tiếp.
+  * `motion_02_video_to_motion_pipeline.mp4`: Đồ họa chuyển động 5 tầng từ khung xương 21 khớp 0 USD → SO(3) ±180° → MuJoCo 48-DOF → lưới nhân bản ×300 & Physics Gate → LeRobot v2.1.
+  * `motion_03_palm_flip_180_animation.mp4`: Animation 3D song song (Front Cam + Top-Down Cam) chứng minh xoay liên tục **Tay Ngửa 0° ↔ Nghiêng 90° ↔ Tay Úp 180°** kèm khớp độc lập MCP Hook ↔ PIP Claw.
+  * `motion_04_5maps_flythrough.mp4`: Bay 3D qua trọn 5 bản đồ tác vụ công nghiệp của Zero-Code Skill Factory.
+* **Nâng cấp Website Showcase (`web_showcase/`) hỗ trợ phát vòng lặp `<video autoplay loop muted playsinline>` + Lightbox video toàn màn hình** (vẫn giữ nút `PNG CAD ↗` mở bản vẽ tĩnh 1920×1080 cho in ấn Proposal/Slide).
+* **Kiểm thử tự động đạt 20/20 PASS (`tests/test_pipeline.py`)** xác minh đầy đủ 4 video đồ họa 3D, bản Master 1080p và bản Web Pitch Reel.
+
 ## Phiên bản v8.0 (23/12/2026) — Phân Biệt Tay Ngửa ↔ Úp Đủ ±180°, Giao Diện Obsidian Minimalist & 4 Bản Vẽ CAD / Cơ Chế Trực Quan
 * **Khắc phục triệt để lỗi không phân biệt được Tay Úp ↔ Tay Ngửa (cả Front Cam lẫn Top-Down Cam):**
   * Mở rộng biên xoay cẳng tay (`arm_l/r_jyaw` ở `fixed_bench`, `arm_l/r_jroll` ở `anchored_reach`, `base_jroll/jyaw` ở `ShadowHand24`) từ `±40°` lên toàn dải **`±195°` (`±3.40 rad`)** kèm giải gói góc liên tục (`_unwrap`) tránh giật qua biên `±180°`.

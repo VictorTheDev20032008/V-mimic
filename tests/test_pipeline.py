@@ -820,7 +820,7 @@ def test_v80_full_180_palm_up_palm_down_and_engineering_plates() -> None:
         finally:
             sim.close()
 
-    # 3. Xác minh 4 bản vẽ CAD & Cơ chế độ phân giải cao đã xuất đồng bộ cho Slide, Proposal & Showcase!
+    # 3. Xác minh 4 bản vẽ CAD & Cơ chế + 4 Video Đồ Họa Chuyển Động 3D + Video Thuyết Minh 1080p đã xuất đồng bộ!
     plates = [
         "plate_01_shadow_hand_cad_blueprint.png",
         "plate_02_video_to_motion_mechanism.png",
@@ -831,3 +831,20 @@ def test_v80_full_180_palm_up_palm_down_and_engineering_plates() -> None:
         assert (ROOT / "proposal_round1" / "visual_plates" / fn).exists(), f"Missing visual plate {fn}"
         assert (ROOT / "proposal_round1" / "figures_bw" / fn).exists(), f"Missing B&W plate {fn}"
         assert (ROOT / "web_showcase" / "assets" / "plates" / fn).exists(), f"Missing web plate {fn}"
+
+    motions = [
+        "motion_01_shadow_cad_turntable.mp4",
+        "motion_02_video_to_motion_pipeline.mp4",
+        "motion_03_palm_flip_180_animation.mp4",
+        "motion_04_5maps_flythrough.mp4",
+    ]
+    for mf in motions:
+        mp = ROOT / "proposal_round1" / "motion_graphics" / mf
+        mw = ROOT / "web_showcase" / "assets" / "motion" / mf
+        assert mp.exists() and mp.stat().st_size > 50_000, f"Missing or corrupt motion video {mp}"
+        assert mw.exists() and mw.stat().st_size > 50_000, f"Missing or corrupt web motion video {mw}"
+
+    poc_hq = ROOT / "proposal_round1" / "V-Mimic_PoC_Highlight.mp4"
+    poc_web = ROOT / "web_showcase" / "assets" / "videos" / "V-Mimic_PoC_Highlight.mp4"
+    assert poc_hq.exists() and poc_hq.stat().st_size > 1_000_000, "Missing 1080p narrated pitch video"
+    assert poc_web.exists() and poc_web.stat().st_size > 500_000, "Missing web pitch reel video"

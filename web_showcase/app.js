@@ -48,16 +48,58 @@
   }
   window.addEventListener("scroll", syncNavOnScroll, { passive: true });
 
-  // 0C. Full-Screen Blueprint Plate Lightbox
+  // 0C. Full-Screen Motion Video & Blueprint Lightbox
   const lb = document.getElementById("plateLightbox");
   const lbImg = document.getElementById("lbImg");
+  const lbVid = document.getElementById("lbVid");
   const lbCap = document.getElementById("lbCap");
-  const closeLb = () => lb && lb.classList.add("hidden");
-  document.querySelectorAll(".plate-card[data-zoom]").forEach((card) => {
-    card.addEventListener("click", () => {
+  const closeLb = () => {
+    if (!lb) return;
+    lb.classList.add("hidden");
+    if (lbVid) {
+      lbVid.pause();
+      lbVid.removeAttribute("src");
+      lbVid.load();
+      lbVid.classList.add("hidden");
+    }
+    if (lbImg) {
+      lbImg.src = "";
+      lbImg.classList.add("hidden");
+    }
+  };
+  document.querySelectorAll(".plate-card[data-zoom-video], .plate-card[data-zoom]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      if (e.target && e.target.closest("a.plate-png-link")) return;
       if (!lb) return;
-      lbImg.src = card.dataset.zoom;
+      const vidSrc = card.dataset.zoomVideo || "";
+      const imgSrc = card.dataset.zoom || "";
       lbCap.textContent = card.dataset.cap || "";
+      if (vidSrc && lbVid) {
+        if (lbImg) lbImg.classList.add("hidden");
+        lbVid.src = vidSrc;
+        lbVid.classList.remove("hidden");
+        lbVid.currentTime = 0;
+        lbVid.play().catch(() => {});
+      } else if (imgSrc && lbImg) {
+        if (lbVid) lbVid.classList.add("hidden");
+        lbImg.src = imgSrc;
+        lbImg.classList.remove("hidden");
+      }
+      lb.classList.remove("hidden");
+    });
+  });
+  document.querySelectorAll("a.plate-png-link").forEach((lnk) => {
+    lnk.addEventListener("click", (e) => {
+      if (!lb || !lbImg) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (lbVid) {
+        lbVid.pause();
+        lbVid.classList.add("hidden");
+      }
+      lbImg.src = lnk.getAttribute("href") || "";
+      lbImg.classList.remove("hidden");
+      lbCap.textContent = lnk.dataset.cap || "Bản vẽ CAD tĩnh 1920×1080";
       lb.classList.remove("hidden");
     });
   });

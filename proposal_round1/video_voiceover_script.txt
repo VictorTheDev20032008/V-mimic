@@ -1,13 +1,15 @@
-[CH1] Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI theo cách cũ tốn tới 200 đô la mỗi giờ và cần robot thật.
+[CH1] Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI kiểu cũ tốn tới 200 đô la mỗi giờ và cần robot thật.
 
-[CH2] V-Mimic Studio giải quyết triệt để nút thắt đó. Chỉ cần đặt điện thoại quay bàn tay kèm giọng nói tiếng Việt, VNPT SmartVision tự làm mờ mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề, và hệ thống suy 21 khớp tay 3D theo thời gian thực.
+[CH2] V-Mimic Studio biến một video tay người 0 đô la thành nhà máy dữ liệu Physical AI khép kín: VNPT SmartVision ẩn danh khuôn mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề tiếng Việt, giải động học 3D, nhân bản hàng trăm lượt mô phỏng và xuất chuẩn LeRobot v2.1.
 
-[CH3] Khác biệt vượt trội so với robot đóng mở đơn giản, bộ giải DexPilot kết hợp bộ lọc One-Euro ánh xạ chuẩn xác sang bàn tay giống người 24 bậc tự do Shadow Hand chính hãng ở tốc độ 30 khung hình mỗi giây.
+[CH3] Mô hình cơ khí được xây dựng trực tiếp từ bản vẽ CAD thật của bàn tay 5 ngón thương mại Shadow Hand E3M5 với 24 bậc tự do mỗi tay, 20 động cơ cáp gân và 12 kênh cảm biến xúc giác thời gian thực.
 
-[CH4] Robot thực thi hoàn hảo các thao tác tinh xảo cực khó: dùng khớp vòm ngón út lật khối lập phương 6 màu hơn 120 độ trong lòng bàn tay, và dạng rộng 5 ngón vặn van công nghiệp 3 chấu quá 107 độ.
+[CH4] Hệ thống nhận diện trọn vẹn góc xoay 180 độ phân biệt rạch ròi tay ngửa và tay úp trên cả góc nhìn trước mặt lẫn từ trên xuống, đồng thời bắt chước độc lập từng đốt ngón tay.
 
-[CH5] Từ kẹp chốt linh kiện mảnh 18 milimét chỉ bằng ngón cái và ngón trỏ cho đến ôm cốc rỗng 5 ngón xoay cổ tay rót trọn 3 viên bi vào khay, cả bộ kiểm thử đạt 90 phần trăm và 91 phẩy 7 phần trăm dưới nhiễu OOD.
+[CH5] Người dùng chỉ cần chọn 1 trong 5 bản đồ công nghiệp, bấm quay tự do không cần lập trình; hệ thống tự động nhân bản song song trên MuJoCo và lưu kết quả tốt nhất vào thư viện mô phỏng.
 
-[CH6] Song song với Shadow Hand 24 bậc tự do và DexArm 22 bậc tự do, hệ thống nhân bản sang Panda và UR5e, chặn mẫu lỗi bằng Physics Gate cùng VNPT V Swift, nâng hiệu năng học vòng kín lên 91 phẩy 7 phần trăm.
+[CH6] Trên bộ 4 kỹ năng tiếp xúc tinh xảo như lật khối 6 màu, vặn van 3 chấu, kẹp chốt 18 milimét và rót cốc 5 ngón, bàn tay đạt 90 phần trăm thành công và 91 phẩy 7 phần trăm dưới nhiễu OOD.
 
-[CH7] V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay.
+[CH7] Cổng kiểm định vật lý Physics Gate kết hợp VNPT V Swift tự động chặn sạch mẫu trượt lỗi, đồng bộ đa hãng robot từ Panda đến UR5e và nâng hiệu năng học vòng kín lên 91 phẩy 7 phần trăm.
+
+[CH8] V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay.

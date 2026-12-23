@@ -33,6 +33,7 @@ import cv2
 import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from scipy.spatial.transform import Rotation as SciRot
 
 ROOT = Path(__file__).resolve().parent.parent
 SHADOW_DIR = ROOT / "assets" / "shadow_hand"
@@ -315,12 +316,12 @@ def build_shadow_hand_spec(
 
     <!-- Cổ tay tự do 6-DOF SE(3) mang Shadow Hand 24-DOF (tổng 30-DOF mượt ở 60 Hz) -->
     <body name="shadow_base_6dof" pos="{mount_pos}" gravcomp="1">
-      <joint name="base_jx" type="slide" axis="1 0 0" range="-0.36 0.36" damping="8.0" armature="0.05"/>
-      <joint name="base_jy" type="slide" axis="0 1 0" range="-0.36 0.36" damping="8.0" armature="0.05"/>
-      <joint name="base_jz" type="slide" axis="0 0 1" range="-0.36 0.36" damping="8.0" armature="0.05"/>
-      <joint name="base_jroll" type="hinge" axis="1 0 0" range="-2.85 2.85" damping="3.0" armature="0.02"/>
-      <joint name="base_jpitch" type="hinge" axis="0 1 0" range="-1.8 1.8" damping="3.0" armature="0.02"/>
-      <joint name="base_jyaw" type="hinge" axis="0 0 1" range="-2.6 2.6" damping="3.0" armature="0.02"/>
+      <joint name="base_jx" type="slide" axis="1 0 0" range="-0.48 0.48" damping="8.0" armature="0.05"/>
+      <joint name="base_jy" type="slide" axis="0 1 0" range="-0.48 0.48" damping="8.0" armature="0.05"/>
+      <joint name="base_jz" type="slide" axis="0 0 1" range="-0.48 0.48" damping="8.0" armature="0.05"/>
+      <joint name="base_jroll" type="hinge" axis="1 0 0" range="-3.14 3.14" damping="3.0" armature="0.02"/>
+      <joint name="base_jpitch" type="hinge" axis="0 1 0" range="-2.35 2.35" damping="3.0" armature="0.02"/>
+      <joint name="base_jyaw" type="hinge" axis="0 0 1" range="-3.14 3.14" damping="3.0" armature="0.02"/>
       <body name="hand_orient_mount" pos="{base_init_pos}" euler="{mount_euler}" gravcomp="1">
         <frame name="shadow_attach_frame"/>
       </body>
@@ -328,12 +329,12 @@ def build_shadow_hand_spec(
   </worldbody>
 
   <actuator>
-    <position name="base_a_x" joint="base_jx" kp="560" kv="48" ctrlrange="-0.36 0.36" forcerange="-90 90"/>
-    <position name="base_a_y" joint="base_jy" kp="560" kv="48" ctrlrange="-0.36 0.36" forcerange="-90 90"/>
-    <position name="base_a_z" joint="base_jz" kp="620" kv="52" ctrlrange="-0.36 0.36" forcerange="-100 100"/>
-    <position name="base_a_roll" joint="base_jroll" kp="110" kv="14" ctrlrange="-2.85 2.85" forcerange="-35 35"/>
-    <position name="base_a_pitch" joint="base_jpitch" kp="110" kv="14" ctrlrange="-1.8 1.8" forcerange="-35 35"/>
-    <position name="base_a_yaw" joint="base_jyaw" kp="110" kv="14" ctrlrange="-2.6 2.6" forcerange="-35 35"/>
+    <position name="base_a_x" joint="base_jx" kp="560" kv="48" ctrlrange="-0.48 0.48" forcerange="-90 90"/>
+    <position name="base_a_y" joint="base_jy" kp="560" kv="48" ctrlrange="-0.48 0.48" forcerange="-90 90"/>
+    <position name="base_a_z" joint="base_jz" kp="620" kv="52" ctrlrange="-0.48 0.48" forcerange="-100 100"/>
+    <position name="base_a_roll" joint="base_jroll" kp="110" kv="14" ctrlrange="-3.14 3.14" forcerange="-35 35"/>
+    <position name="base_a_pitch" joint="base_jpitch" kp="110" kv="14" ctrlrange="-2.35 2.35" forcerange="-35 35"/>
+    <position name="base_a_yaw" joint="base_jyaw" kp="110" kv="14" ctrlrange="-3.14 3.14" forcerange="-35 35"/>
   </actuator>
 </mujoco>
 """
@@ -359,17 +360,50 @@ def _angle_between(u: np.ndarray, v: np.ndarray) -> float:
     return float(np.arccos(np.clip(np.dot(un, vn), -1.0, 1.0)))
 
 
-def extract_palm_frame_and_local_landmarks(lm_3d: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+# Ma trận định hướng gốc của rh_palm trong ShadowHandLiveSimulator khi wrist_rpy = [0, 0, 0]
+# (Đo chính xác từ MuJoCo: +X_palm = -Y_world, +Y_dorsal ≈ +X_world, +Z_fingers ≈ +Z_world)
+R_PALM_NEUTRAL_WORLD = np.array([
+    [0.0, 0.94898, 0.31532],
+    [-1.0, 0.0, 0.0],
+    [0.0, -0.31532, 0.94898],
+], dtype=np.float64)
+
+# Ánh xạ hệ tọa độ Camera MediaPipe (+X phải, +Y xuống, +Z sâu vào màn hình) sang MuJoCo World (+X xa cam, +Y trái, +Z lên)
+R_CAM_TO_WORLD_FRONT = np.array([
+    [0.0, 0.0, 1.0],
+    [-1.0, 0.0, 0.0],
+    [0.0, -1.0, 0.0],
+], dtype=np.float64)
+
+R_CAM_TO_WORLD_TOPDOWN = np.array([
+    [0.0, -1.0, 0.0],
+    [-1.0, 0.0, 0.0],
+    [0.0, 0.0, -1.0],
+], dtype=np.float64)
+
+SHADOW_ORBIT_PRESETS: dict[str, dict[str, Any]] = {
+    "closeup_cam": {"azimuth": 43.0, "elevation": -14.0, "distance": 0.50, "lookat": [0.05, 0.00, 0.29]},
+    "hero_cam": {"azimuth": 41.0, "elevation": -18.0, "distance": 0.62, "lookat": [0.05, 0.00, 0.26]},
+    "top_down_cam": {"azimuth": 0.0, "elevation": -86.0, "distance": 0.56, "lookat": [0.06, 0.00, 0.20]},
+    "side_cam": {"azimuth": 90.0, "elevation": -8.0, "distance": 0.52, "lookat": [0.06, 0.00, 0.28]},
+}
+
+
+def extract_palm_frame_and_local_landmarks(
+    lm_3d: np.ndarray,
+    geometric_hand: str = "Right",
+    camera_view: str = "front",
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Chuẩn hóa 21 điểm 3D MediaPipe (`world_landmarks`, mét) về hệ tọa độ lòng bàn tay `rh_palm` của Shadow Hand:
       +Z: cổ tay (0) -> gốc các ngón tay (9)
       +X: phía ngón út (17) -> ngón trỏ (5) (radial / hướng về phía ngón cái)
       +Y: mu bàn tay (dorsal); -Y: mặt lòng bàn tay (palmar — chiều ngón tay gập vào!)
 
-    Trả về:
-      - `local_m`: (21, 3) điểm 3D trong hệ trục `rh_palm` đã chuẩn hóa tỷ lệ sang đúng kích thước bàn tay Shadow Hand (L_palm = 99 mm).
-      - `R_palm`: (3, 3) ma trận xoay 3D của bàn tay người trong khung camera.
-      - `wrist_rpy`: [roll, pitch, yaw] (radian) biểu diễn góc nghiêng/xoay cổ tay 3D.
+    Xử lý chuẩn xác cả:
+      - Tay Phải / Tay Trái và Webcam lật gương (`mirror=True` biến tay phải thành hình học tay trái!)
+      - Góc camera `front` (Webcam / điện thoại đặt trước mặt) lẫn `top_down` (đặt thẳng đứng trên mặt bàn)
+      - Trích xuất trực tiếp ma trận xoay SO(3) -> Euler nội tại XYZ cho khớp cổ tay (base_jroll, base_jpitch, base_jyaw)!
     """
     pts = np.asarray(lm_3d, dtype=np.float64).reshape(21, 3)
     wrist = pts[0]
@@ -377,34 +411,41 @@ def extract_palm_frame_and_local_landmarks(lm_3d: np.ndarray) -> tuple[np.ndarra
 
     z_axis = _safe_norm(knuckle_mid - wrist)
     x_raw = pts[5] - pts[17]
-    # Kiểm tra chiều mu bàn tay: với MediaPipe (ảnh nhìn lòng bàn tay hoặc mu bàn tay), cross(z, x) cho pháp tuyến chuẩn
-    y_axis = _safe_norm(np.cross(z_axis, x_raw))
-    x_axis = _safe_norm(np.cross(y_axis, z_axis))
 
-    R_palm = np.column_stack([x_axis, y_axis, z_axis])  # cột là các trục cơ sở bàn tay trong hệ camera
+    # Quy tắc bàn tay phải 3D trong hệ MediaPipe (+X phải, +Y xuống, +Z sâu vào màn hình):
+    # - Với bàn tay phải hình học (`geometric_hand == "Right"`): cross(z, x) LUÔN hướng ra MU BÀN TAY (Dorsal +Y).
+    # - Với bàn tay trái hình học (`geometric_hand == "Left"`, bao gồm tay phải qua gương mirror=True!):
+    #   cross(x, z) LUÔN hướng ra MU BÀN TAY (Dorsal +Y)!
+    is_geo_left = str(geometric_hand).lower().startswith("l")
+    y_dorsal = _safe_norm(np.cross(x_raw, z_axis) if is_geo_left else np.cross(z_axis, x_raw))
+    x_thumb = _safe_norm(x_raw - np.dot(x_raw, z_axis) * z_axis)
+    x_thumb = _safe_norm(x_thumb - np.dot(x_thumb, y_dorsal) * y_dorsal)
 
-    # Chuẩn hóa tỷ lệ theo chiều dài bàn tay người so với Shadow Hand (rh_mfknuckle.z = 0.099 m)
+    # Chiếu 21 điểm vào hệ cơ sở lòng bàn tay chuẩn Shadow Hand (x_thumb=+X, y_dorsal=+Y, z_axis=+Z)
     human_palm_len = float(np.linalg.norm(pts[9] - wrist))
-    scale = 0.099 / max(human_palm_len, 0.045)
-    local_m = ((pts - wrist) @ R_palm) * scale
+    scale = 0.099 / max(human_palm_len, 0.042)
+    rel = (pts - wrist) * scale
+    local_m = np.column_stack([
+        rel @ x_thumb,
+        rel @ y_dorsal,
+        rel @ z_axis,
+    ]).astype(np.float64)
 
-    # Đảm bảo mặt lòng bàn tay hướng -Y: kiểm tra vị trí ngón cái & chiều gập các ngón
-    # Ở bàn tay phải tự nhiên, đầu ngón cái có local_m[4, 0] > 0 (phía +X). Nếu bị lật gương tay trái/camera, giữ nhất quán.
-    if local_m[1, 0] < -0.005:
-        local_m[:, 0] *= -1.0
+    # Dựng ma trận xoay SO(3) chuẩn tay phải (det = +1) cho cổ tay 3D của Shadow Hand
+    x_rot = _safe_norm(np.cross(y_dorsal, z_axis))
+    R_palm_cam = np.column_stack([x_rot, y_dorsal, z_axis])  # det = +1 luôn luôn!
 
-    # Trích xuất Roll, Pitch, Yaw của cổ tay từ R_palm (kẹp biên an toàn mượt mà)
-    # Trong MediaPipe world_landmarks: +X phải, +Y xuống, +Z xa camera
-    # Dùng hướng z_axis & y_axis để tính 3 góc xoay tương đối quanh tư thế trung tính
-    yaw = float(np.arctan2(z_axis[0], -z_axis[1]))
-    pitch = float(np.arcsin(np.clip(-z_axis[2], -0.95, 0.95)))
-    roll = float(np.arctan2(x_axis[2], y_axis[2]))
+    R_c2w = R_CAM_TO_WORLD_TOPDOWN if camera_view == "top_down" else R_CAM_TO_WORLD_FRONT
+    R_target_world = R_c2w @ R_palm_cam
+    R_joints = R_target_world @ R_PALM_NEUTRAL_WORLD.T
+    euler_xyz = SciRot.from_matrix(R_joints).as_euler("XYZ", degrees=False)
+
     wrist_rpy = np.array([
-        float(np.clip(roll, -1.35, 1.35)),
-        float(np.clip(pitch, -1.05, 1.05)),
-        float(np.clip(yaw, -1.65, 1.65)),
+        float(np.clip(euler_xyz[0], -2.80, 2.80)),
+        float(np.clip(euler_xyz[1], -2.10, 2.10)),
+        float(np.clip(euler_xyz[2], -3.05, 3.05)),
     ], dtype=np.float64)
-    return local_m, R_palm, wrist_rpy
+    return local_m, R_palm_cam, wrist_rpy
 
 
 class ShadowDexPilotRetargeter:
@@ -545,85 +586,94 @@ class ShadowDexPilotRetargeter:
         per_finger_splay: dict[str, float] = {}
 
         for fname, (i_mcp, i_pip, i_dip, i_tip), idx_j4, idx_j3, idx_j0, splay_sign, neutral_ang in finger_chains:
+            v0 = local_m[i_mcp]  # vector từ cổ tay (0) -> gốc ngón (MCP)
             v1 = local_m[i_pip] - local_m[i_mcp]
             v2 = local_m[i_dip] - local_m[i_pip]
             v3 = local_m[i_tip] - local_m[i_dip]
 
-            # 1. MCP Flexion (góc hướng vào mặt lòng bàn tay -Y so với trục +Z)
-            mcp_flex = float(np.arctan2(-v1[1], max(v1[2], 1e-4)))
-            # 2. PIP & DIP Flexion (góc gập thực giữa các đốt 3D!)
+            # 1. MCP Flexion đầy đủ toàn dải [0..1.56 rad] (không bị cắt ở 90° khi nắm chặt tay!)
+            mcp_plane = float(np.arctan2(-v1[1], v1[2]))
+            # Bổ sung góc gập 3D thực giữa xương bàn tay (v0) và đốt gần (v1) chống lệch độ sâu MediaPipe
+            mcp_3d = _angle_between(v0, v1)
+            mcp_flex = 0.65 * mcp_plane + 0.35 * (mcp_3d if v1[1] < 0.008 else -0.35 * mcp_3d)
+            # 2. PIP & DIP Flexion 3D thực (tăng nhẹ hệ số 1.12x bù độ nén góc khi nắm chặt trên MediaPipe)
             pip_flex = _angle_between(v1, v2)
             dip_flex = _angle_between(v2, v3)
-            j0_flex = float(np.clip(pip_flex + dip_flex, 0.0, 3.05))
+            j0_flex = float(np.clip((pip_flex + dip_flex) * 1.12, 0.0, 3.10))
 
             # 3. MCP Abduction / Splay (góc xoạc ngang trong mặt phẳng X-Z)
             lat_ang = float(np.arctan2(v1[0], max(np.hypot(v1[1], v1[2]), 1e-4)))
-            # Quy đổi dấu khớp J4 của Shadow Hand: âm = xoạc ra ngoài, dương = khép vào trong
+            # Khi ngón đang gập sâu (> 1.0 rad), giảm bớt splay tránh va chéo đầu ngón giả
+            splay_damp = float(np.clip(1.25 - 0.55 * max(0.0, mcp_flex), 0.35, 1.0))
             rel_splay = (lat_ang - neutral_ang)
-            j4_val = float(np.clip(-splay_sign * rel_splay * 1.35, -0.34, 0.34))
+            j4_val = float(np.clip(-splay_sign * rel_splay * 1.40 * splay_damp, -0.34, 0.34))
 
             u[idx_j4] = j4_val
-            u[idx_j3] = float(np.clip(mcp_flex, -0.22, 1.55))
+            u[idx_j3] = float(np.clip(mcp_flex, -0.24, 1.56))
             u[idx_j0] = j0_flex
 
-            per_finger_curls[fname] = round(float(np.clip((mcp_flex + 0.55 * j0_flex) / 2.65, 0.0, 1.0)), 4)
+            per_finger_curls[fname] = round(float(np.clip((max(0.0, mcp_flex) + 0.58 * j0_flex) / 2.55, 0.0, 1.0)), 4)
             per_finger_splay[fname] = round(float(j4_val), 4)
 
         # Vòm lòng bàn tay LFJ5 (u[14]): kích hoạt khi ngón út hoặc áp út khum về phía ngón cái
         pinky_to_thumb = float(np.linalg.norm(local_m[20] - local_m[4]))
-        lfj5 = float(np.clip((0.115 - pinky_to_thumb) * 5.2, 0.0, 0.65))
+        lfj5 = float(np.clip((0.112 - pinky_to_thumb) * 5.6, 0.0, 0.72))
         u[14] = lfj5
 
-        # Ngón cái 5-DOF (u[0..4]: THJ5, THJ4, THJ3, THJ2, THJ1)
+        # Ngón cái 5-DOF chuẩn giải phẫu bất biến tỷ lệ (u[0..4]: THJ5, THJ4, THJ3, THJ2, THJ1)
         th_v1 = local_m[2] - local_m[1]
         th_v2 = local_m[3] - local_m[2]
         th_v3 = local_m[4] - local_m[3]
         th_tip = local_m[4]
+        th_span = th_tip - local_m[1]
 
-        # Tìm ngón gần đầu ngón cái nhất để hướng trục đối ngẫu THJ5 chính xác
         tip_indices = [8, 12, 16, 20]
         pinch_dists = np.array([float(np.linalg.norm(local_m[ti] - th_tip)) for ti in tip_indices], dtype=np.float64)
         min_d = float(np.min(pinch_dists))
         closest_idx = int(np.argmin(pinch_dists))
 
-        # Góc ngang (X vs -Y) của trục ngón cái: hướng về phía trong lòng bàn tay (-X) -> tăng THJ5
-        th_opp = float(np.clip((0.034 - th_tip[0]) * 12.0, -0.85, 0.98))
-        # Độ nhô ra phía lòng bàn tay (-Y) -> THJ4
-        th_abd = float(np.clip((-th_tip[1]) * 14.0 + 0.28, 0.15, 1.18))
+        # Góc quét ngang đối ngẫu (THJ5): ngón cái xòe ngoài (+X) -> âm, quét ngang lòng bàn tay (-X) -> dương!
+        th_dir = _safe_norm(th_span)
+        th_opp = float(np.clip((0.036 - th_tip[0]) * 12.5 - 0.25 * th_dir[0], -0.95, 1.02))
+        # Góc nhô ra phía lòng bàn tay (-Y) -> THJ4
+        th_abd = float(np.clip((-th_tip[1]) * 14.5 + 0.26, 0.08, 1.20))
         th_mcp = _angle_between(th_v1, th_v2)
         th_ip = _angle_between(th_v2, th_v3)
 
-        u[0] = float(np.clip(th_opp, -1.0, 1.0))         # THJ5
-        u[1] = float(np.clip(th_abd, 0.05, 1.20))        # THJ4
-        u[2] = float(np.clip(0.15 * th_mcp, -0.20, 0.20))  # THJ3
-        u[3] = float(np.clip((th_mcp - 0.35) * 0.8, -0.65, 0.65))  # THJ2
-        u[4] = float(np.clip(th_ip * 1.15, -0.20, 1.50))  # THJ1
+        u[0] = float(np.clip(th_opp, -1.04, 1.04))                # THJ5
+        u[1] = float(np.clip(th_abd, 0.05, 1.22))                 # THJ4
+        u[2] = float(np.clip(0.16 * th_mcp, -0.20, 0.20))         # THJ3
+        u[3] = float(np.clip((th_mcp - 0.30) * 0.95, -0.68, 0.68))  # THJ2
+        u[4] = float(np.clip(th_ip * 1.22, -0.22, 1.54))          # THJ1
 
-        per_finger_curls["thumb"] = round(float(np.clip((th_mcp + th_ip + max(0.0, th_opp) * 0.6) / 2.2, 0.0, 1.0)), 4)
+        per_finger_curls["thumb"] = round(float(np.clip((th_mcp + th_ip + max(0.0, th_opp) * 0.55) / 2.15, 0.0, 1.0)), 4)
 
-        # Phân loại cử chỉ / chế độ kẹp ngữ nghĩa thời gian thực (ưu tiên rõ ràng Peace / Point trước Pinch ẩn!)
+        # Phân loại cử chỉ / chế độ kẹp ngữ nghĩa thời gian thực (đầy đủ 10+ cử chỉ tay người!)
         pair_labels = ["TH-FF PINCH", "TH-MF PINCH", "TH-RF PINCH", "TH-LF PINCH"]
-        if (
-            per_finger_curls["index"] < 0.25
-            and per_finger_curls["middle"] < 0.25
-            and per_finger_curls["ring"] > 0.55
-            and per_finger_curls["pinky"] > 0.55
-        ):
+        c_th, c_i, c_m, c_r, c_p = (
+            per_finger_curls["thumb"],
+            per_finger_curls["index"],
+            per_finger_curls["middle"],
+            per_finger_curls["ring"],
+            per_finger_curls["pinky"],
+        )
+        if c_i < 0.28 and c_m < 0.28 and c_r > 0.52 and c_p > 0.52:
             gesture = "PEACE SPLAY"
-        elif (
-            per_finger_curls["index"] < 0.25
-            and per_finger_curls["middle"] > 0.55
-            and per_finger_curls["ring"] > 0.55
-            and per_finger_curls["pinky"] > 0.55
-        ):
+        elif c_i < 0.28 and c_p < 0.32 and c_m > 0.55 and c_r > 0.55:
+            gesture = "ROCK ON"
+        elif c_i < 0.28 and c_m > 0.55 and c_r > 0.55 and c_p > 0.55:
             gesture = "PRECISION POINT"
-        elif pinch_dists[0] < 0.045 and pinch_dists[1] < 0.052 and per_finger_curls["ring"] > 0.45:
+        elif c_th < 0.34 and c_i > 0.58 and c_m > 0.58 and c_r > 0.58 and c_p > 0.58:
+            gesture = "THUMBS UP"
+        elif pinch_dists[0] < 0.045 and pinch_dists[1] < 0.052 and c_r > 0.48 and c_p > 0.48 and c_i < 0.72:
             gesture = "TRIPOD HOLD"
-        elif min_d < 0.045:
+        elif (c_i + c_m + c_r + c_p) / 4.0 > 0.72 and c_th > 0.38:
+            gesture = "FIST / GRASP"
+        elif min_d < 0.044:
             gesture = pair_labels[closest_idx]
-        elif sum(per_finger_curls.values()) / 5.0 > 0.60:
-            gesture = "POWER GRASP"
-        elif abs(per_finger_splay["index"]) > 0.14 and abs(per_finger_splay["pinky"]) > 0.14 and sum(per_finger_curls.values()) / 5.0 < 0.25:
+        elif (c_i + c_m + c_r + c_p) / 4.0 > 0.60:
+            gesture = "FIST / GRASP"
+        elif abs(per_finger_splay["index"]) > 0.13 and abs(per_finger_splay["pinky"]) > 0.13 and (c_i + c_m + c_r + c_p) / 4.0 < 0.25:
             gesture = "WIDE SPLAY"
         else:
             gesture = "ARTICULATED FREE"
@@ -642,23 +692,27 @@ class ShadowDexPilotRetargeter:
         lm_3d: np.ndarray,
         timestamp: float | None = None,
         n_iters: int = 5,
+        geometric_hand: str = "Right",
+        camera_view: str = "front",
     ) -> dict[str, Any]:
         """
-        Chuyển đổi 21 điểm 3D tay người -> lệnh điều khiển 20 actuator của Shadow Hand + 3D Wrist RPY
-        bằng tối ưu hóa AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch-Projection (~2 ms/khung trên CPU!).
+        Chuyển đổi 21 điểm 3D tay người -> lệnh điều khiển 20 actuator của Shadow Hand + 3D Wrist RPY (SO(3) chuẩn xác)
+        bằng tối ưu hóa AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch-Projection + Khớp góc giải phẫu toàn phần.
         """
         t0 = time.perf_counter()
         pts = np.asarray(lm_3d, dtype=np.float64).reshape(21, 3)
         if self.filter_enabled:
             pts = self.lm_filter(pts, t=timestamp)
 
-        local_m, _R_palm, wrist_rpy = extract_palm_frame_and_local_landmarks(pts)
+        local_m, _R_palm, wrist_rpy = extract_palm_frame_and_local_landmarks(
+            pts, geometric_hand=geometric_hand, camera_view=camera_view
+        )
         if self.filter_enabled:
             wrist_rpy = self.rpy_filter(wrist_rpy, t=timestamp)
 
         # Bước 1: Khởi tạo giải phẫu chính xác 18 khớp ngón tay
         u_anat, info = self._anatomical_warmstart(local_m)
-        if abs(wrist_rpy[0]) > 0.55 and info["gesture_label"] in ("POWER GRASP", "TRIPOD HOLD"):
+        if abs(wrist_rpy[0]) > 0.55 and info["gesture_label"] in ("FIST / GRASP", "TRIPOD HOLD"):
             info["gesture_label"] = "WRIST 3D TILT"
 
         # Mục tiêu 3D đầu ngón trong hệ rh_palm (neo gốc vào đúng knuckle Shadow Hand!)
@@ -670,39 +724,39 @@ class ShadowDexPilotRetargeter:
         # Trọng số DexPilot Sigmoid Pinch-Distance-Preserving cho 4 cặp (Thumb <-> FF, MF, RF, LF)
         human_pinch_vecs = target_tips[1:5] - target_tips[0:1]  # (4, 3)
         human_pinch_dists = np.linalg.norm(human_pinch_vecs, axis=1)
-        pinch_weights = 1.0 / (1.0 + np.exp((human_pinch_dists - 0.044) / 0.0075))
+        pinch_weights = 1.0 / (1.0 + np.exp((human_pinch_dists - 0.042) / 0.0070))
         proj_pinch_vecs = np.zeros((4, 3), dtype=np.float64)
         for k in range(4):
             d_k = max(human_pinch_dists[k], 1e-4)
-            target_d = max(0.013, d_k * 0.58) if human_pinch_dists[k] < 0.044 else d_k
+            target_d = max(0.013, d_k * 0.58) if human_pinch_dists[k] < 0.042 else d_k
             proj_pinch_vecs[k] = (human_pinch_vecs[k] / d_k) * target_d
 
-        # Khởi chạy tối ưu hóa Gauss-Newton (vector hóa 100%, < 2.5 ms/frame!)
-        u = np.clip(0.60 * u_anat + 0.40 * self.prev_u, self.lo, self.hi)
+        # Khởi chạy tối ưu hóa Gauss-Newton (cân bằng giữa góc giải phẫu sạch + vector 3D đầu ngón + khóa kẹp DexPilot!)
+        u = np.clip(0.75 * u_anat + 0.25 * self.prev_u, self.lo, self.hi)
         lam2 = 0.045 ** 2
-        w_anat = np.full(18, 0.10, dtype=np.float64)
+        w_anat = np.full(18, 0.42, dtype=np.float64)
         for j4_i in (5, 8, 11, 15):
-            w_anat[j4_i] = 0.48
-        diag_reg = np.diag(w_anat + 0.035 + lam2)
+            w_anat[j4_i] = 0.72
+        diag_reg = np.diag(w_anat + 0.025 + lam2)
 
         for _ in range(n_iters):
             tips, J_tips = self._fk_palm_sites(u, need_jac=True)
             H_mat = diag_reg.copy()
-            g_vec = w_anat * (u_anat - u) + 0.035 * (self.prev_u - u)
+            g_vec = w_anat * (u_anat - u) + 0.025 * (self.prev_u - u)
 
             # Term 1: AnyTeleop Keypoint Vectors (5 đầu ngón)
             for i in range(5):
-                w_t = 16.0 if i == 0 else 12.0
+                w_t = 13.0 if i == 0 else 9.5
                 r_t = target_tips[i] - tips[i]
                 Jt = J_tips[i]
                 H_mat += w_t * (Jt.T @ Jt)
                 g_vec += w_t * (Jt.T @ r_t)
 
-            # Term 2: DexPilot Pinch-Distance-Preserving Projection (khóa đệm đầu ngón tiếp xúc sát!)
+            # Term 2: DexPilot Pinch-Distance-Preserving Projection (khóa đệm đầu ngón tiếp xúc sát khi kẹp!)
             for k in range(4):
                 pw = float(pinch_weights[k])
-                if pw > 0.06:
-                    w_p = 68.0 * pw
+                if pw > 0.08:
+                    w_p = 74.0 * pw
                     cur_vec = tips[k + 1] - tips[0]
                     r_p = proj_pinch_vecs[k] - cur_vec
                     Jp = J_tips[k + 1] - J_tips[0]
@@ -723,8 +777,8 @@ class ShadowDexPilotRetargeter:
         robot_pinch_mm = [round(float(np.linalg.norm(tips_final[k + 1] - tips_final[0]) * 1000.0), 1) for k in range(4)]
 
         ctrl_20 = np.zeros(20, dtype=np.float32)
-        ctrl_20[0] = float(np.clip(wrist_rpy[2] * 0.25, -0.48, 0.16))  # WRJ2
-        ctrl_20[1] = float(np.clip(wrist_rpy[1] * 0.35, -0.60, 0.44))  # WRJ1
+        ctrl_20[0] = float(np.clip(wrist_rpy[0] * 0.22, -0.48, 0.16))  # WRJ2 (radial/ulnar)
+        ctrl_20[1] = float(np.clip(wrist_rpy[1] * 0.28, -0.60, 0.44))  # WRJ1 (flex/ext)
         ctrl_20[2:20] = u_out.astype(np.float32)
 
         solve_ms = (time.perf_counter() - t0) * 1000.0
@@ -1013,6 +1067,11 @@ class ShadowHandLiveSimulator:
         self.last_ctrl_26 = np.zeros(26, dtype=np.float32)
         self.last_tactile_n = {"thumb": 0.0, "index": 0.0, "middle": 0.0, "ring": 0.0, "pinky": 0.0, "palm": 0.0}
         mujoco.mj_forward(self.model, self.data)
+        base_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "shadow_base_6dof")
+        palm_id = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "rh_palm")
+        # Vector từ tâm xoay cổ tay (shadow_base_6dof) lên tâm lòng bàn tay (rh_palm) lúc đứng yên
+        # Dùng để bù tay đòn khi nghiêng/lật cổ tay 3D giúp bàn tay xoay TẠI CHỖ giữa khung hình thay vì văng khỏi camera!
+        self._pivot_to_palm = (self.data.xpos[palm_id] - self.data.xpos[base_id]).copy()
 
     def step(
         self,
@@ -1021,14 +1080,20 @@ class ShadowHandLiveSimulator:
         hand_ctrl_20: np.ndarray,
         camera: str = "closeup_cam",
         substeps: int = 8,
+        orbit_cam: dict[str, Any] | None = None,
     ) -> tuple[np.ndarray, dict[str, float]]:
-        w_pos = np.clip(np.asarray(wrist_xyz, dtype=np.float64), [-0.16, -0.18, -0.10], [0.20, 0.18, 0.16])
-        w_rot = np.clip(np.asarray(wrist_rpy, dtype=np.float64), [-1.45, -1.15, -1.75], [1.45, 1.15, 1.75])
+        w_pos = np.clip(np.asarray(wrist_xyz, dtype=np.float64), [-0.22, -0.24, -0.18], [0.22, 0.24, 0.24])
+        w_rot = np.clip(np.asarray(wrist_rpy, dtype=np.float64), [-3.05, -2.20, -3.10], [3.05, 2.20, 3.10])
         h20 = np.asarray(hand_ctrl_20, dtype=np.float64)
 
-        w6 = np.concatenate([w_pos, w_rot])
+        # Bù tay đòn cẳng tay để mọi góc nghiêng/xoay/úp bàn tay (45°–180°) đều xoay quanh tâm lòng bàn tay!
+        R_j = SciRot.from_euler("XYZ", w_rot).as_matrix()
+        pivot_comp = self._pivot_to_palm - (R_j @ self._pivot_to_palm)
+        w_pos_eff = np.clip(w_pos + pivot_comp, [-0.46, -0.46, -0.46], [0.46, 0.46, 0.46])
+
+        w6_act = np.concatenate([w_pos_eff, w_rot])
         for k, aid in enumerate(self.wrist_act_ids):
-            self.data.ctrl[aid] = w6[k]
+            self.data.ctrl[aid] = w6_act[k]
         for k, aid in enumerate(self.hand_act_ids):
             lo, hi = self.model.actuator_ctrlrange[aid]
             self.data.ctrl[aid] = float(np.clip(h20[k], lo, hi))
@@ -1036,15 +1101,25 @@ class ShadowHandLiveSimulator:
         for _ in range(substeps):
             mujoco.mj_step(self.model, self.data)
 
-        self.last_ctrl_26 = np.concatenate([w6, h20]).astype(np.float32)
+        self.last_ctrl_26 = np.concatenate([w_pos, w_rot, h20]).astype(np.float32)
         keys = ("thumb", "index", "middle", "ring", "pinky", "palm")
         self.last_tactile_n = {
             k: round(float(self.data.sensordata[adr]), 2)
             for k, adr in zip(keys, self.touch_adrs)
         }
 
-        cam_use = camera if camera in ("closeup_cam", "hero_cam", "top_down_cam", "side_cam") else "closeup_cam"
-        self.renderer.update_scene(self.data, camera=cam_use)
+        if orbit_cam is not None:
+            cam = mujoco.MjvCamera()
+            cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+            cam.azimuth = float(orbit_cam.get("azimuth", 43.0))
+            cam.elevation = float(np.clip(orbit_cam.get("elevation", -12.0), -88.0, 85.0))
+            cam.distance = float(np.clip(orbit_cam.get("distance", 0.44), 0.18, 1.45))
+            lk = orbit_cam.get("lookat", [0.05, 0.00, 0.27])
+            cam.lookat[:] = [float(lk[0]), float(lk[1]), float(lk[2])]
+            self.renderer.update_scene(self.data, camera=cam)
+        else:
+            cam_use = camera if camera in ("closeup_cam", "hero_cam", "top_down_cam", "side_cam") else "closeup_cam"
+            self.renderer.update_scene(self.data, camera=cam_use)
         rgb = self.renderer.render().copy()
         return rgb, self.last_tactile_n
 

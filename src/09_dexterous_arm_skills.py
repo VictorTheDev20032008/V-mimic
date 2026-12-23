@@ -644,6 +644,7 @@ class DexArm22Controller:
         hand_16: np.ndarray,
         camera: str = "hero_cam",
         substeps: int = 8,
+        orbit_cam: dict[str, Any] | None = None,
     ) -> np.ndarray:
         """Bước mô phỏng thời gian thực (~25-30 Hz) điều khiển trực tiếp cả cánh tay 6-DOF lẫn bàn tay 5 ngón 16-DOF."""
         clamped_xyz = np.array([
@@ -660,7 +661,17 @@ class DexArm22Controller:
         for _ in range(substeps):
             mujoco.mj_step(self.model, self.data)
         self.measure_hand_contact_force_n()
-        self.renderer.update_scene(self.data, camera=camera)
+        if orbit_cam is not None:
+            cam = mujoco.MjvCamera()
+            cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+            cam.azimuth = float(orbit_cam.get("azimuth", 125.0))
+            cam.elevation = float(np.clip(orbit_cam.get("elevation", -26.0), -88.0, 85.0))
+            cam.distance = float(np.clip(orbit_cam.get("distance", 0.98), 0.25, 2.20))
+            lk = orbit_cam.get("lookat", [0.06, 0.00, 0.15])
+            cam.lookat[:] = [float(lk[0]), float(lk[1]), float(lk[2])]
+            self.renderer.update_scene(self.data, camera=cam)
+        else:
+            self.renderer.update_scene(self.data, camera=camera)
         return self.renderer.render().copy()
 
     def move_smooth(

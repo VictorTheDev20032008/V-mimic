@@ -6,8 +6,30 @@
   let currentRotate = 0;
   let currentCamView = "top_down";
   let currentSimCam = "closeup_cam";
+  let currentZSens = 1.2;
   let selectedFile = null;
   let currentSubtasks = [];
+
+  function syncCamViewUI(view) {
+    currentCamView = view;
+    document.querySelectorAll("#camViewGroup .cam-view-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === view);
+    });
+    if ($("zDepthTitle")) {
+      $("zDepthTitle").textContent = view === "front" ? "Front Z-Axis (Lên / Xuống)" : "Top-Down Z-Depth";
+    }
+    if ($("calBtnRow")) {
+      $("calBtnRow").classList.toggle("hidden", view === "front");
+    }
+  }
+
+  function updateOrbitReadout(cam) {
+    if (!cam || !$("orbitReadout")) return;
+    const az = Math.round(cam.azimuth ?? 43);
+    const el = Math.round(cam.elevation ?? -12);
+    const d = (cam.distance ?? 0.44).toFixed(2);
+    $("orbitReadout").textContent = `${az}° · ${el}° · ${d}m`;
+  }
 
   function robotDisplayName(val) {
     if (val === "ShadowHand24") return "Shadow Hand 24-DOF (DexPilot IK)";
@@ -55,23 +77,31 @@
       $("liveActions").classList.toggle("hidden", isVideo);
       $("liveExtras").classList.toggle("hidden", isVideo);
       $("videoActions").classList.toggle("hidden", !isVideo);
+      // Tự động tối ưu góc camera & lật gương theo nguồn: Webcam -> Front + Mirror ON; DroidCam -> Top-Down + Mirror OFF
+      if (currentSource === "webcam") {
+        syncCamViewUI("front");
+        if ($("chkCamMirror")) $("chkCamMirror").checked = true;
+      } else if (currentSource === "droidcam") {
+        syncCamViewUI("top_down");
+        if ($("chkCamMirror")) $("chkCamMirror").checked = false;
+      }
       setError("");
     });
   });
 
-  document.querySelectorAll(".mini-btn").forEach((btn) => {
+  document.querySelectorAll("#panel-droidcam .mini-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       dcSubMode = btn.dataset.dc;
-      document.querySelectorAll(".mini-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#panel-droidcam .mini-btn").forEach((b) => b.classList.toggle("active", b === btn));
       $("dcWifiBox").classList.toggle("hidden", dcSubMode !== "wifi");
       $("dcUsbBox").classList.toggle("hidden", dcSubMode !== "usb");
     });
   });
 
-  document.querySelectorAll(".rot-btn").forEach((btn) => {
+  document.querySelectorAll("#rotGroup .rot-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       currentRotate = Number(btn.dataset.rot);
-      document.querySelectorAll(".rot-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#rotGroup .rot-btn").forEach((b) => b.classList.toggle("active", b === btn));
       await fetch("/api/camera/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,10 +118,31 @@
     }).catch(() => {});
   });
 
-  document.querySelectorAll(".cam-view-btn").forEach((btn) => {
+  if ($("chkCamMirror")) {
+    $("chkCamMirror").addEventListener("change", async () => {
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mirror: $("chkCamMirror").checked }),
+      }).catch(() => {});
+    });
+  }
+
+  if ($("inZSens")) {
+    $("inZSens").addEventListener("input", () => {
+      currentZSens = Number($("inZSens").value);
+      $("lblZSens").textContent = `${currentZSens.toFixed(1)}x`;
+      fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ z_sensitivity: currentZSens }),
+      }).catch(() => {});
+    });
+  }
+
+  document.querySelectorAll("#camViewGroup .cam-view-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      currentCamView = btn.dataset.view;
-      document.querySelectorAll(".cam-view-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      syncCamViewUI(btn.dataset.view);
       await fetch("/api/camera/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -100,17 +151,175 @@
     });
   });
 
-  document.querySelectorAll(".sim-cam-btn").forEach((btn) => {
+  document.querySelectorAll("#simCamGroup .sim-cam-btn").forEach((btn) => {
     btn.addEventListener("click", async () => {
       currentSimCam = btn.dataset.simcam;
-      document.querySelectorAll(".sim-cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      await fetch("/api/camera/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sim_camera: currentSimCam }),
-      }).catch(() => {});
+      document.querySelectorAll("#simCamGroup .sim-cam-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      try {
+        const r = await fetch("/api/camera/orbit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ preset: currentSimCam }),
+        });
+        const d = await r.json();
+        if (d.orbit_cam) updateOrbitReadout(d.orbit_cam);
+      } catch {}
     });
   });
+
+  // ------------------------------------------------------------------
+  // 2B. INTERACTIVE 3D ORBIT / ZOOM / PAN ON MUJOCO DIGITAL TWIN
+  // ------------------------------------------------------------------
+  (function initDigitalTwinOrbit() {
+    const vp = $("robotViewport");
+    if (!vp) return;
+
+    let dragging = false;
+    let panMode = false;
+    let lastX = 0;
+    let lastY = 0;
+    let activePointers = new Map();
+    let prevPinchDist = null;
+
+    // Bộ gom delta thông minh gửi tối đa ~30 Hz (0 nghẽn request, xoay 3D cực mượt!)
+    const pending = { d_az: 0, d_el: 0, d_dist: 0, d_pan_x: 0, d_pan_y: 0 };
+    let flushing = false;
+    let flushTimer = null;
+
+    async function flushOrbit() {
+      flushTimer = null;
+      if (flushing) return;
+      if (
+        Math.abs(pending.d_az) < 1e-4 &&
+        Math.abs(pending.d_el) < 1e-4 &&
+        Math.abs(pending.d_dist) < 1e-4 &&
+        Math.abs(pending.d_pan_x) < 1e-4 &&
+        Math.abs(pending.d_pan_y) < 1e-4
+      ) return;
+      const body = { ...pending };
+      pending.d_az = pending.d_el = pending.d_dist = pending.d_pan_x = pending.d_pan_y = 0;
+      flushing = true;
+      try {
+        const r = await fetch("/api/camera/orbit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const d = await r.json();
+        if (d.orbit_cam) updateOrbitReadout(d.orbit_cam);
+      } catch {} finally {
+        flushing = false;
+        if (
+          Math.abs(pending.d_az) > 1e-4 ||
+          Math.abs(pending.d_el) > 1e-4 ||
+          Math.abs(pending.d_dist) > 1e-4 ||
+          Math.abs(pending.d_pan_x) > 1e-4 ||
+          Math.abs(pending.d_pan_y) > 1e-4
+        ) {
+          scheduleFlush();
+        }
+      }
+    }
+
+    function scheduleFlush() {
+      if (!flushTimer && !flushing) {
+        flushTimer = setTimeout(flushOrbit, 28);
+      }
+    }
+
+    function queueOrbit(dAz, dEl, dDist, dPanX, dPanY) {
+      pending.d_az += dAz;
+      pending.d_el += dEl;
+      pending.d_dist += dDist;
+      pending.d_pan_x += dPanX;
+      pending.d_pan_y += dPanY;
+      scheduleFlush();
+    }
+
+    vp.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    vp.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".orbit-hud")) return;
+      e.preventDefault();
+      vp.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        dragging = true;
+        panMode = (e.button === 2) || e.shiftKey || (e.button === 1);
+        lastX = e.clientX;
+        lastY = e.clientY;
+        vp.classList.add("dragging");
+      } else if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+    });
+
+    vp.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        const curDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (prevPinchDist && prevPinchDist > 4) {
+          const deltaScale = (prevPinchDist - curDist) / 180.0;
+          queueOrbit(0, 0, deltaScale, 0, 0);
+        }
+        prevPinchDist = curDist;
+        return;
+      }
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      if (panMode || e.shiftKey) {
+        const rect = vp.getBoundingClientRect();
+        queueOrbit(0, 0, 0, dx / Math.max(120, rect.width), dy / Math.max(120, rect.height));
+      } else {
+        // Kéo sang phải -> xoay Digital Twin sang phải; kéo xuống -> nhìn từ trên cao xuống!
+        queueOrbit(-dx * 0.50, -dy * 0.42, 0, 0, 0);
+      }
+    });
+
+    function endPtr(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) prevPinchDist = null;
+      if (activePointers.size === 0) {
+        dragging = false;
+        vp.classList.remove("dragging");
+      }
+    }
+    vp.addEventListener("pointerup", endPtr);
+    vp.addEventListener("pointercancel", endPtr);
+
+    vp.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const step = Math.sign(e.deltaY) * 0.11;
+      queueOrbit(0, 0, step, 0, 0);
+    }, { passive: false });
+
+    async function resetOrbit() {
+      try {
+        const r = await fetch("/api/camera/orbit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reset: true }),
+        });
+        const d = await r.json();
+        if (d.orbit_cam) updateOrbitReadout(d.orbit_cam);
+      } catch {}
+    }
+
+    vp.addEventListener("dblclick", (e) => {
+      if (e.target.closest(".orbit-hud")) return;
+      resetOrbit();
+    });
+
+    if ($("btnOrbitIn")) $("btnOrbitIn").addEventListener("click", () => queueOrbit(0, 0, -0.14, 0, 0));
+    if ($("btnOrbitOut")) $("btnOrbitOut").addEventListener("click", () => queueOrbit(0, 0, 0.16, 0, 0));
+    if ($("btnOrbitReset")) $("btnOrbitReset").addEventListener("click", resetOrbit);
+  })();
 
   document.querySelectorAll(".pose-pill").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -202,11 +411,12 @@
       droidcam_ip: $("dcIpInput").value.trim(),
       camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
       rotate_deg: currentRotate,
-      mirror: !isDemo && currentSource === "webcam" && currentCamView !== "top_down",
+      mirror: !isDemo && ($("chkCamMirror") ? $("chkCamMirror").checked : (currentSource === "webcam")),
       robot: $("selRobot").value,
       task: $("selTask").value,
       camera_view: currentCamView,
       sim_camera: currentSimCam,
+      z_sensitivity: currentZSens,
       robot_mirror: $("chkRobotMirror").checked,
     };
     try {
@@ -303,6 +513,7 @@
       if ($("telPinchMm")) $("telPinchMm").textContent = `${(t.min_pinch_mm ?? 85).toFixed(1)} mm`;
       const rpy = t.wrist_rpy_deg || [0, 0, 0];
       if ($("telRpy")) $("telRpy").textContent = `${Math.round(rpy[0] || 0)}°/${Math.round(rpy[1] || 0)}°/${Math.round(rpy[2] || 0)}°`;
+      if (t.orbit_cam) updateOrbitReadout(t.orbit_cam);
 
       const gLabel = t.gesture_label || (t.gripper_closed ? "GRASP" : "OPEN");
       $("telGrip").textContent = gLabel;

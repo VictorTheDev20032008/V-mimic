@@ -247,11 +247,21 @@ class DexHandLiveSimulator:
         for _ in range(15):
             mujoco.mj_step(self.model, self.data)
 
-    def step(self, ctrl_16: np.ndarray, substeps: int = 8) -> np.ndarray:
+    def step(self, ctrl_16: np.ndarray, substeps: int = 8, orbit_cam: dict | None = None) -> np.ndarray:
         self.data.ctrl[:] = np.asarray(ctrl_16, dtype=np.float32)[:16]
         for _ in range(substeps):
             mujoco.mj_step(self.model, self.data)
-        self.renderer.update_scene(self.data, camera="hand_cam")
+        if orbit_cam is not None:
+            cam = mujoco.MjvCamera()
+            cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+            cam.azimuth = float(orbit_cam.get("azimuth", 108.0))
+            cam.elevation = float(np.clip(orbit_cam.get("elevation", -16.0), -88.0, 85.0))
+            cam.distance = float(np.clip(orbit_cam.get("distance", 0.48), 0.18, 1.50))
+            lk = orbit_cam.get("lookat", [0.00, 0.00, 0.14])
+            cam.lookat[:] = [float(lk[0]), float(lk[1]), float(lk[2])]
+            self.renderer.update_scene(self.data, camera=cam)
+        else:
+            self.renderer.update_scene(self.data, camera="hand_cam")
         return self.renderer.render().copy()
 
     def get_qpos(self) -> np.ndarray:

@@ -64,6 +64,34 @@ DEXARM_SKILLS = ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign")
 SHADOW_SKILLS = ("InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour")
 VALID_SIM_CAMS = ("closeup_cam", "hero_cam", "top_down_cam", "side_cam")
 
+ORBIT_PRESETS_BY_ROBOT: dict[str, dict[str, dict[str, Any]]] = {
+    "ShadowHand24": shadow_mod.SHADOW_ORBIT_PRESETS,
+    "DexArm5": {
+        "closeup_cam": {"azimuth": 125.0, "elevation": -20.0, "distance": 0.60, "lookat": [0.08, 0.00, 0.15]},
+        "hero_cam":    {"azimuth": 125.0, "elevation": -26.0, "distance": 0.98, "lookat": [0.06, 0.00, 0.15]},
+        "top_down_cam":{"azimuth": 0.0,   "elevation": -86.0, "distance": 0.82, "lookat": [0.06, 0.00, 0.08]},
+        "side_cam":    {"azimuth": 90.0,  "elevation": -10.0, "distance": 0.68, "lookat": [0.06, 0.00, 0.14]},
+    },
+    "DexHand5": {
+        "closeup_cam": {"azimuth": 108.0, "elevation": -16.0, "distance": 0.48, "lookat": [0.00, 0.00, 0.14]},
+        "hero_cam":    {"azimuth": 118.0, "elevation": -20.0, "distance": 0.56, "lookat": [0.00, 0.00, 0.14]},
+        "top_down_cam":{"azimuth": 0.0,   "elevation": -82.0, "distance": 0.52, "lookat": [0.00, 0.00, 0.10]},
+        "side_cam":    {"azimuth": 180.0, "elevation": -10.0, "distance": 0.46, "lookat": [0.00, 0.00, 0.14]},
+    },
+}
+
+
+def _get_orbit_preset(robot_name: str, cam_name: str) -> dict[str, Any]:
+    by_robot = ORBIT_PRESETS_BY_ROBOT.get(robot_name, ORBIT_PRESETS_BY_ROBOT["ShadowHand24"])
+    default_cam = "hero_cam" if robot_name == "DexArm5" else "closeup_cam"
+    p = by_robot.get(cam_name) or by_robot[default_cam]
+    return {
+        "azimuth": float(p["azimuth"]),
+        "elevation": float(p["elevation"]),
+        "distance": float(p["distance"]),
+        "lookat": [float(v) for v in p["lookat"]],
+    }
+
 
 def _encode_jpeg(bgr_or_rgb: np.ndarray, is_rgb: bool = False, quality: int = 78) -> bytes:
     img = cv2.cvtColor(bgr_or_rgb, cv2.COLOR_RGB2BGR) if is_rgb else bgr_or_rgb
@@ -106,8 +134,10 @@ class RealTimeStudioEngine:
         self.camera_view = "top_down"   # top_down | front
         self.sim_camera = "closeup_cam"  # closeup_cam | hero_cam | top_down_cam | side_cam
         self.demo_pose_id = "auto"
-        self.s_table = 0.115
-        self.s_high = 0.260
+        self.s_table = 0.150
+        self.s_high = 0.340
+        self.z_sensitivity = 1.20
+        self.orbit_cam: dict[str, Any] = _get_orbit_preset(self.robot_name, self.sim_camera)
 
         # Latest raw frame & processed JPEG buffers
         self._latest_raw_bgr: np.ndarray | None = None
@@ -125,6 +155,8 @@ class RealTimeStudioEngine:
             "robot_fps": 0.0,
             "resolved_source": "",
             "hand_detected": False,
+            "handedness": "Right",
+            "mirror": False,
             "gripper_closed": False,
             "faces_masked": 0,
             "wrist_xyz": [0.0, 0.0, 0.0],
@@ -133,10 +165,12 @@ class RealTimeStudioEngine:
             "wrist_rpy_deg": [0.0, 0.0, 0.0],
             "palm_scale": 0.0,
             "height_ratio": 0.5,
-            "s_table": 0.115,
-            "s_high": 0.260,
+            "s_table": 0.150,
+            "s_high": 0.340,
+            "z_sensitivity": 1.20,
             "camera_view": "top_down",
             "sim_camera": "closeup_cam",
+            "orbit_cam": dict(self.orbit_cam),
             "demo_pose_id": "auto",
             "gesture_label": "WIDE SPLAY",
             "ik_ms": 0.0,
@@ -180,6 +214,7 @@ class RealTimeStudioEngine:
         robot_mirror: bool = True,
         camera_view: str = "top_down",
         sim_camera: str = "closeup_cam",
+        z_sensitivity: float = 1.20,
     ) -> dict[str, Any]:
         self.stop()
         is_demo = (isinstance(source, str) and source == "DEMO_TOPDOWN")
@@ -205,6 +240,8 @@ class RealTimeStudioEngine:
         self.task_name = task
         self.camera_view = camera_view if camera_view in ("top_down", "front") else "top_down"
         self.sim_camera = sim_camera if sim_camera in VALID_SIM_CAMS else "closeup_cam"
+        self.z_sensitivity = float(np.clip(z_sensitivity, 0.50, 2.50))
+        self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera)
         self.robot_mirror_enabled = robot_mirror
 
         with self._lock:
@@ -213,8 +250,11 @@ class RealTimeStudioEngine:
                 "resolved_source": resolved,
                 "robot_name": self.robot_name,
                 "task_name": self.task_name,
+                "mirror": self.mirror,
+                "z_sensitivity": round(self.z_sensitivity, 2),
                 "camera_view": self.camera_view,
                 "sim_camera": self.sim_camera,
+                "orbit_cam": dict(self.orbit_cam),
                 "robot_mirror": self.robot_mirror_enabled,
                 "error": "",
             })
@@ -483,6 +523,68 @@ class RealTimeStudioEngine:
             self.telemetry["demo_pose_id"] = pid
         return pid
 
+    def update_orbit(
+        self,
+        d_az: float = 0.0,
+        d_el: float = 0.0,
+        d_dist: float = 0.0,
+        d_pan_x: float = 0.0,
+        d_pan_y: float = 0.0,
+        preset: str | None = None,
+        reset: bool = False,
+    ) -> dict[str, Any]:
+        """Điều khiển góc xoay 3D tự do (Orbit Azimuth/Elevation, Zoom Distance, Pan Lookat) trực tiếp trên MuJoCo Twin."""
+        with self._lock:
+            if preset and preset in VALID_SIM_CAMS:
+                self.sim_camera = preset
+                self.orbit_cam = _get_orbit_preset(self.robot_name, preset)
+                self.telemetry["sim_camera"] = preset
+            elif reset:
+                self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera)
+            else:
+                az = float(self.orbit_cam["azimuth"]) + float(d_az)
+                # Quấn góc phương vị về [-180, 180] mượt mà khi xoay vòng 360°
+                az = ((az + 180.0) % 360.0) - 180.0
+                el = float(np.clip(float(self.orbit_cam["elevation"]) + float(d_el), -88.0, 85.0))
+                d_lo = 0.20 if self.robot_name != "DexArm5" else 0.28
+                d_hi = 1.65 if self.robot_name != "DexArm5" else 2.20
+                dist = float(np.clip(float(self.orbit_cam["distance"]) * (1.0 + float(d_dist)), d_lo, d_hi))
+                lk = list(self.orbit_cam["lookat"])
+
+                if abs(d_pan_x) > 1e-6 or abs(d_pan_y) > 1e-6:
+                    # Tính trục Right & Up trên mặt phẳng màn hình từ (azimuth, elevation) của MjvCamera
+                    az_r = np.radians(az)
+                    el_r = np.radians(el)
+                    fwd = np.array([
+                        np.cos(az_r) * np.cos(el_r),
+                        np.sin(az_r) * np.cos(el_r),
+                        np.sin(el_r),
+                    ], dtype=np.float64)
+                    up_world = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+                    right = np.cross(fwd, up_world)
+                    r_norm = float(np.linalg.norm(right))
+                    if r_norm < 1e-5:
+                        right = np.array([-np.sin(az_r), np.cos(az_r), 0.0], dtype=np.float64)
+                    else:
+                        right /= r_norm
+                    up_cam = np.cross(right, fwd)
+                    scale = dist * 0.85
+                    shift = (-float(d_pan_x) * right + float(d_pan_y) * up_cam) * scale
+                    lk = [
+                        float(np.clip(lk[0] + shift[0], -0.45, 0.55)),
+                        float(np.clip(lk[1] + shift[1], -0.45, 0.45)),
+                        float(np.clip(lk[2] + shift[2], -0.10, 0.65)),
+                    ]
+
+                self.orbit_cam = {
+                    "azimuth": round(az, 2),
+                    "elevation": round(el, 2),
+                    "distance": round(dist, 3),
+                    "lookat": [round(v, 4) for v in lk],
+                }
+            self.telemetry["orbit_cam"] = dict(self.orbit_cam)
+            return dict(self.orbit_cam)
+
     def update_settings(
         self,
         rotate_deg: int | None = None,
@@ -493,13 +595,20 @@ class RealTimeStudioEngine:
         task: str | None = None,
         camera_view: str | None = None,
         sim_camera: str | None = None,
+        z_sensitivity: float | None = None,
     ) -> None:
         if rotate_deg is not None:
             self.rotate_deg = rotate_deg
         if mirror is not None:
             self.mirror = mirror
+            with self._lock:
+                self.telemetry["mirror"] = mirror
         if pinch_thresh is not None:
             self.pinch_thresh = pinch_thresh
+        if z_sensitivity is not None:
+            self.z_sensitivity = float(np.clip(z_sensitivity, 0.50, 2.50))
+            with self._lock:
+                self.telemetry["z_sensitivity"] = round(self.z_sensitivity, 2)
         if camera_view is not None and camera_view in ("top_down", "front"):
             self.camera_view = camera_view
             with self._lock:
@@ -507,12 +616,16 @@ class RealTimeStudioEngine:
         if sim_camera is not None and sim_camera in VALID_SIM_CAMS:
             self.sim_camera = sim_camera
             with self._lock:
+                self.orbit_cam = _get_orbit_preset(self.robot_name, sim_camera)
                 self.telemetry["sim_camera"] = sim_camera
+                self.telemetry["orbit_cam"] = dict(self.orbit_cam)
         need_restart_robot = False
         if robot is not None and robot != self.robot_name:
             self.robot_name = robot
             with self._lock:
+                self.orbit_cam = _get_orbit_preset(robot, self.sim_camera)
                 self.telemetry["robot_name"] = robot
+                self.telemetry["orbit_cam"] = dict(self.orbit_cam)
             need_restart_robot = True
         if task is not None and task != self.task_name:
             self.task_name = task
@@ -535,20 +648,20 @@ class RealTimeStudioEngine:
     def calibrate_topdown(self, point: str) -> dict[str, Any]:
         with self._lock:
             if point == "reset":
-                self.s_table = 0.115
-                self.s_high = 0.260
+                self.s_table = 0.150
+                self.s_high = 0.340
             else:
                 if not self.telemetry.get("hand_detected") or self.telemetry.get("palm_scale", 0.0) < 0.03:
                     raise RuntimeError("Chưa nhận diện bàn tay trong khung hình để hiệu chuẩn độ cao Z.")
                 cur_s = float(self.telemetry["palm_scale"])
                 if point == "table":
-                    self.s_table = float(np.clip(cur_s, 0.04, 0.35))
+                    self.s_table = float(np.clip(cur_s, 0.04, 0.55))
                     if self.s_high < self.s_table + 0.04:
-                        self.s_high = round(self.s_table + 0.08, 4)
+                        self.s_high = round(self.s_table + 0.09, 4)
                 elif point == "high":
-                    self.s_high = float(np.clip(cur_s, 0.09, 0.55))
+                    self.s_high = float(np.clip(cur_s, 0.10, 0.75))
                     if self.s_table > self.s_high - 0.04:
-                        self.s_table = round(max(0.04, self.s_high - 0.08), 4)
+                        self.s_table = round(max(0.04, self.s_high - 0.09), 4)
                 else:
                     raise ValueError(f"Điểm hiệu chuẩn không hợp lệ: {point}")
             self.telemetry["s_table"] = round(self.s_table, 4)
@@ -606,8 +719,9 @@ class RealTimeStudioEngine:
         fps_frames = 0
         prev_smooth: np.ndarray | None = None
         prev_td_xyz: np.ndarray | None = None
+        prev_front_pos: np.ndarray | None = None
         prev_td_yaw: float = 0.0
-        ema_alpha = 0.42
+        ema_alpha = 0.45
         prev_closed = False
         had_grasp = False
         shadow_ret = None
@@ -615,9 +729,9 @@ class RealTimeStudioEngine:
         with mp_hands.Hands(
             static_image_mode=False,
             max_num_hands=1,
-            model_complexity=0,  # Lite model -> 25-30 FPS real-time trên CPU!
-            min_detection_confidence=0.45,
-            min_tracking_confidence=0.45,
+            model_complexity=1,  # Full 3D world_landmarks chuẩn xác cao (giữ 25-30 FPS nhờ khung 560px!)
+            min_detection_confidence=0.50,
+            min_tracking_confidence=0.50,
         ) as hands:
             while not self._stop_event.is_set():
                 with self._lock:
@@ -647,6 +761,7 @@ class RealTimeStudioEngine:
                 res = hands.process(rgb)
 
                 hand_detected = False
+                geometric_hand = str(self.telemetry.get("handedness", "Right"))
                 gripper_closed = False
                 wrist_xyz = [0.0, 0.0, 0.0]
                 table_xyz = list(self.telemetry["table_xyz"])
@@ -675,22 +790,63 @@ class RealTimeStudioEngine:
                     mp_draw.draw_landmarks(bgr, hlm, mp_hands.HAND_CONNECTIONS, draw_spec_lm, draw_spec_conn)
                     lm = hlm.landmark
                     lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
+
+                    # Đọc chính xác thuận tay hình học trong ảnh (MediaPipe mặc định giả định ảnh selfie lật gương:
+                    # label=='Left' => tay phải hình học; label=='Right' => tay trái hình học, bao gồm tay phải khi bật Mirror!)
+                    mp_label = "Left"
+                    if getattr(res, "multi_handedness", None):
+                        mp_label = res.multi_handedness[0].classification[0].label
+                    geometric_hand = "Right" if mp_label == "Left" else "Left"
+
                     raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
                     curr = raw_curr if prev_smooth is None else (ema_alpha * raw_curr + (1.0 - ema_alpha) * prev_smooth)
                     wrist_xyz = [round(float(curr[0]), 4), round(float(curr[1]), 4), round(float(curr[2]), 4)]
                     pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
                     curls = cap_mod._compute_five_finger_curls(lm)
 
-                    # Hình học Camera đặt thẳng đứng từ trên xuống (Top-Down Overhead)
+                    # Tính vị trí 3D tách biệt chuẩn xác theo góc đặt Camera (Front trực diện vs Top-Down trên bàn)
                     td = cap_mod.compute_topdown_hand_pose(lm, s_table=self.s_table, s_high=self.s_high)
-                    raw_td_xyz = np.array(td["table_xyz"], dtype=np.float32)
-                    td_xyz = raw_td_xyz if prev_td_xyz is None else (ema_alpha * raw_td_xyz + (1.0 - ema_alpha) * prev_td_xyz)
+                    palm_scale = float(td["palm_scale"])
+                    z_sens = float(self.z_sensitivity)
+
+                    if self.camera_view == "front":
+                        # Camera trực diện / Webcam: Di chuyển tay LÊN/XUỐNG trên màn hình -> Robot LÊN/XUỐNG ngay lập tức!
+                        cx_h = float(0.25 * (lm[0].x + lm[5].x + lm[9].x + lm[17].x))
+                        cy_h = float(0.25 * (lm[0].y + lm[5].y + lm[9].y + lm[17].y))
+                        raw_fp = np.array([cx_h, cy_h, palm_scale], dtype=np.float32)
+                        fp = raw_fp if prev_front_pos is None else (ema_alpha * raw_fp + (1.0 - ema_alpha) * prev_front_pos)
+                        prev_front_pos = fp
+                        fx, fy, f_sc = float(fp[0]), float(fp[1]), float(fp[2])
+                        height_ratio = float(np.clip(0.50 + (0.55 - fy) * 1.45 * z_sens, 0.0, 1.0))
+                        front_z_m = 0.022 + height_ratio * (0.280 - 0.022)
+                        raw_td_xyz = np.array([
+                            float(np.clip(0.06 + (0.21 - f_sc) * 0.45, -0.11, 0.23)),
+                            float(np.clip((fx - 0.50) * 0.48, -0.24, 0.24)),
+                            float(front_z_m),
+                        ], dtype=np.float32)
+                        td_xyz = raw_td_xyz
+                        shadow_wrist_xyz = [
+                            float(np.clip((0.21 - f_sc) * 0.55, -0.15, 0.15)),
+                            float(np.clip((0.50 - fx) * 0.42, -0.20, 0.20)),
+                            float(np.clip((0.55 - fy) * 0.46 * z_sens, -0.18, 0.22)),
+                        ]
+                    else:
+                        # Camera thẳng đứng từ trên xuống (Top-Down Overhead): kích thước xương bàn tay -> độ cao Z + độ nhạy z_sens
+                        prev_front_pos = None
+                        height_ratio = float(np.clip(0.50 + (float(td["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
+                        td_z_m = 0.022 + height_ratio * (0.280 - 0.022)
+                        raw_td_xyz = np.array([td["table_xyz"][0], td["table_xyz"][1], td_z_m], dtype=np.float32)
+                        td_xyz = raw_td_xyz if prev_td_xyz is None else (ema_alpha * raw_td_xyz + (1.0 - ema_alpha) * prev_td_xyz)
+                        shadow_wrist_xyz = [
+                            float(np.clip(td_xyz[0] - 0.06, -0.18, 0.18)),
+                            float(np.clip(td_xyz[1], -0.20, 0.20)),
+                            float(np.clip((height_ratio - 0.50) * 0.38, -0.18, 0.20)),
+                        ]
+
                     wrist_yaw = float(td["wrist_yaw"] if prev_td_xyz is None else (ema_alpha * td["wrist_yaw"] + (1.0 - ema_alpha) * prev_td_yaw))
                     table_xyz = [round(float(td_xyz[0]), 4), round(float(td_xyz[1]), 4), round(float(td_xyz[2]), 4)]
-                    palm_scale = float(td["palm_scale"])
-                    height_ratio = float(td["height_ratio"])
 
-                    # SOTA 24-DOF DexPilot + AnyTeleop IK từ MediaPipe 3D World Landmarks (đơn vị mét thật!)
+                    # SOTA 24-DOF DexPilot + AnyTeleop IK từ MediaPipe 3D World Landmarks (đơn vị mét thật + đúng chiều gương & thuận tay!)
                     if self.robot_name == "ShadowHand24":
                         if shadow_ret is None:
                             shadow_ret = shadow_mod.ShadowDexPilotRetargeter(filter_enabled=True)
@@ -699,14 +855,15 @@ class RealTimeStudioEngine:
                             lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
                         else:
                             lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
-                        sret = shadow_ret.retarget(lm3d, timestamp=time.monotonic(), n_iters=4)
+                        sret = shadow_ret.retarget(
+                            lm3d,
+                            timestamp=time.monotonic(),
+                            n_iters=5,
+                            geometric_hand=geometric_hand,
+                            camera_view=self.camera_view,
+                        )
                         shadow_ctrl_20 = sret["ctrl_20"].tolist()
                         shadow_wrist_rpy = [float(a) for a in sret["wrist_rpy"]]
-                        shadow_wrist_xyz = [
-                            float(np.clip(td_xyz[0] - 0.06, -0.14, 0.14)),
-                            float(np.clip(td_xyz[1], -0.15, 0.15)),
-                            float(np.clip((td_xyz[2] - 0.14) * 0.75, -0.08, 0.12)),
-                        ]
                         wrist_rpy_deg = [round(float(np.degrees(a)), 1) for a in shadow_wrist_rpy]
                         min_pinch_mm = float(sret["min_pinch_mm"])
                         gesture_label = str(sret["gesture_label"])
@@ -739,7 +896,7 @@ class RealTimeStudioEngine:
                             delta_cmd = [
                                 float(np.clip(-delta[2] * 22.0, -0.85, 0.85)),
                                 float(np.clip(-delta[0] * 18.0, -0.85, 0.85)),
-                                float(np.clip(-delta[1] * 18.0, -0.85, 0.85)),
+                                float(np.clip(-delta[1] * 18.0 * z_sens, -0.85, 0.85)),
                                 1.0 if gripper_closed else -1.0,
                             ]
                     else:
@@ -750,6 +907,7 @@ class RealTimeStudioEngine:
                 else:
                     prev_smooth = None
                     prev_td_xyz = None
+                    prev_front_pos = None
 
                 phase = cap_mod._infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                 prev_closed = gripper_closed
@@ -767,18 +925,17 @@ class RealTimeStudioEngine:
                 # HUD siêu gọn góc trên video
                 badge_col = (16, 185, 129) if gripper_closed else (59, 130, 246)
                 if self.camera_view == "top_down":
-                    hud_text = f"{cur_fps:4.1f} FPS | Z:{int(round(table_xyz[2]*100)):2d}cm | {'GRASP' if gripper_closed else 'OPEN'}"
-                    box_w = 262
+                    hud_text = f"{cur_fps:4.1f} FPS | TOP-DOWN | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
                 else:
-                    hud_text = f"{cur_fps:4.1f} FPS | {'GRASP' if gripper_closed else 'OPEN'}"
-                    box_w = 195
+                    hud_text = f"{cur_fps:4.1f} FPS | FRONT | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
+                box_w = min(w_img - 16, 18 + len(hud_text) * 9)
                 cv2.rectangle(bgr, (10, 10), (box_w, 38), (15, 23, 42), -1)
                 cv2.putText(
                     bgr,
                     hud_text,
                     (18, 29),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    0.50,
+                    0.46,
                     badge_col,
                     1,
                     cv2.LINE_AA,
@@ -793,6 +950,7 @@ class RealTimeStudioEngine:
                     self.telemetry.update({
                         "fps": cur_fps,
                         "hand_detected": hand_detected,
+                        "handedness": geometric_hand,
                         "gripper_closed": gripper_closed,
                         "faces_masked": len(cached_faces),
                         "wrist_xyz": wrist_xyz,
@@ -930,12 +1088,14 @@ class RealTimeStudioEngine:
                         s_rpy = list(self.telemetry["shadow_wrist_rpy"])
                         s_c20 = list(self.telemetry["shadow_ctrl_20"])
                         cam_name = self.sim_camera
+                        cur_orbit = dict(self.orbit_cam)
                     sim_rgb, tac6 = shadow_sim.step(
                         np.asarray(s_xyz, dtype=np.float64),
                         np.asarray(s_rpy, dtype=np.float64),
                         np.asarray(s_c20, dtype=np.float64),
                         camera=cam_name,
                         substeps=6,
+                        orbit_cam=cur_orbit,
                     )
                     with self._lock:
                         self._latest_shadow_ctrl_26 = shadow_sim.last_ctrl_26.copy()
@@ -947,12 +1107,14 @@ class RealTimeStudioEngine:
                         t_yaw = float(self.telemetry["wrist_yaw"])
                         hand16 = list(self.telemetry["dexarm_hand_16"])
                         cam_name = self.sim_camera if self.sim_camera in ("hero_cam", "top_down_cam") else "hero_cam"
+                        cur_orbit = dict(self.orbit_cam)
                     sim_rgb = dexarm_sim.step_live(
                         np.asarray(t_xyz, dtype=np.float64),
                         t_yaw,
                         np.asarray(hand16, dtype=np.float32),
                         camera=cam_name,
                         substeps=6,
+                        orbit_cam=cur_orbit,
                     )
                     with self._lock:
                         self._latest_q_arm_6 = dexarm_sim.q_arm_target.astype(np.float32).copy()
@@ -960,7 +1122,8 @@ class RealTimeStudioEngine:
                 elif desired_robot == "DexHand5" and dex_sim is not None:
                     with self._lock:
                         ctrl16 = list(self.telemetry["dex_ctrl_16"])
-                    sim_rgb = dex_sim.step(np.asarray(ctrl16, dtype=np.float32), substeps=6)
+                        cur_orbit = dict(self.orbit_cam)
+                    sim_rgb = dex_sim.step(np.asarray(ctrl16, dtype=np.float32), substeps=6, orbit_cam=cur_orbit)
                     sleep_dt = 0.012
                 elif env is not None:
                     with self._lock:
@@ -1095,14 +1258,14 @@ class RealTimeStudioEngine:
             with self._lock:
                 jpg = self._latest_robot_jpeg
             yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg + b"\r\n"
-            time.sleep(0.05)  # ~20 FPS
+            time.sleep(0.033)  # ~30 FPS mượt khi xoay góc 3D Digital Twin!
 
 
 # ============================================================================
 # FastAPI App + Clean Production Endpoints
 # ============================================================================
 
-app = FastAPI(title="V-Mimic Studio API", version="5.0")
+app = FastAPI(title="V-Mimic Studio API", version="5.1")
 engine = RealTimeStudioEngine()
 adapter = vnpt_mod.VNPTAIAdapter()
 
@@ -1215,6 +1378,7 @@ class CameraStartReq(BaseModel):
     task: str = "InHandCubeRotate"
     camera_view: str = "top_down"
     sim_camera: str = "closeup_cam"
+    z_sensitivity: float = 1.20
     robot_mirror: bool = True
 
 
@@ -1239,6 +1403,7 @@ def start_camera(req: CameraStartReq):
             robot_mirror=req.robot_mirror,
             camera_view=req.camera_view,
             sim_camera=req.sim_camera,
+            z_sensitivity=req.z_sensitivity,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1259,6 +1424,7 @@ class CameraSettingsReq(BaseModel):
     task: str | None = None
     camera_view: str | None = None
     sim_camera: str | None = None
+    z_sensitivity: float | None = None
 
 
 @app.post("/api/camera/settings")
@@ -1272,8 +1438,33 @@ def update_camera_settings(req: CameraSettingsReq):
         task=req.task,
         camera_view=req.camera_view,
         sim_camera=req.sim_camera,
+        z_sensitivity=req.z_sensitivity,
     )
     return {"status": "updated"}
+
+
+class OrbitCamReq(BaseModel):
+    d_az: float = 0.0
+    d_el: float = 0.0
+    d_dist: float = 0.0
+    d_pan_x: float = 0.0
+    d_pan_y: float = 0.0
+    preset: str | None = None
+    reset: bool = False
+
+
+@app.post("/api/camera/orbit")
+def orbit_digital_twin_camera(req: OrbitCamReq):
+    cam = engine.update_orbit(
+        d_az=req.d_az,
+        d_el=req.d_el,
+        d_dist=req.d_dist,
+        d_pan_x=req.d_pan_x,
+        d_pan_y=req.d_pan_y,
+        preset=req.preset,
+        reset=req.reset,
+    )
+    return {"status": "updated", "orbit_cam": cam}
 
 
 class DemoPoseReq(BaseModel):

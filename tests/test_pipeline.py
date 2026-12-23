@@ -15,6 +15,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 
 def _load(filename: str, mod_name: str):
@@ -146,8 +148,8 @@ def test_topdown_overhead_inverse_depth_geometry() -> None:
             pts[tip] = SimpleNamespace(x=cx + 0.02 * (1.0 - finger_curl), y=cy - 0.12 * (1.0 - finger_curl), z=0.0)
         return pts
 
-    far_table = cap_mod.compute_topdown_hand_pose(_lm(0.12))   # Xa camera -> sát mặt bàn
-    near_cam = cap_mod.compute_topdown_hand_pose(_lm(0.25))    # Gần camera -> cao xa bàn
+    far_table = cap_mod.compute_topdown_hand_pose(_lm(0.15))   # Xa camera -> sát mặt bàn
+    near_cam = cap_mod.compute_topdown_hand_pose(_lm(0.32))    # Gần camera -> cao xa bàn
     assert near_cam["table_xyz"][2] > far_table["table_xyz"][2] + 0.12
     assert near_cam["height_ratio"] > 0.85 and far_table["height_ratio"] < 0.30
 
@@ -314,3 +316,112 @@ def test_studio_v5_shadow24_live_poses_and_lerobot_26dof() -> None:
     assert data["state_dim"] == 32
     assert data["tactile_channels"] == 6
     assert data["zip_url"] == "/api/files/lerobot_shadow24.zip"
+
+
+def test_v51_mirrored_webcam_handedness_and_pivot_stability() -> None:
+    import mujoco
+    sh_ret = _load("10_shadow_dexpilot_retargeting.py", "test_shadow_ret_v51")
+
+    ret = sh_ret.ShadowDexPilotRetargeter(filter_enabled=False)
+
+    def _mirror_x(lm: np.ndarray) -> np.ndarray:
+        out = lm.copy()
+        out[:, 0] *= -1.0
+        return out
+
+    # 1. Nắm tay chặt, Thumbs Up, Rock On trên Webcam lật gương (geometric_hand='Left') phải bắt chước chính xác!
+    fist_lm = _mirror_x(sh_ret.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (1.42, 1.48, 1.0), "middle": (1.45, 1.50, 1.0), "ring": (1.45, 1.50, 1.0), "pinky": (1.45, 1.48, 1.0)},
+        thumb_opp=0.68, thumb_abd=0.58, thumb_flex=(0.68, 0.72),
+    ))
+    r_fist = ret.retarget(fist_lm, n_iters=5, geometric_hand="Left", camera_view="front")
+    assert r_fist["gesture_label"] == "FIST / GRASP"
+    assert r_fist["curls"]["index"] > 0.75 and r_fist["curls"]["middle"] > 0.75
+
+    thumbs_lm = _mirror_x(sh_ret.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (1.42, 1.48, 1.0), "middle": (1.45, 1.50, 1.0), "ring": (1.45, 1.50, 1.0), "pinky": (1.45, 1.48, 1.0)},
+        thumb_opp=-0.35, thumb_abd=0.15, thumb_flex=(0.04, 0.04),
+    ))
+    ret.reset()
+    r_th = ret.retarget(thumbs_lm, n_iters=5, geometric_hand="Left", camera_view="front")
+    assert r_th["gesture_label"] == "THUMBS UP"
+
+    rock_lm = _mirror_x(sh_ret.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (0.04, 0.04, 0.04), "middle": (1.42, 1.48, 0.95), "ring": (1.42, 1.48, 0.95), "pinky": (0.04, 0.04, 0.04)},
+        thumb_opp=0.55, thumb_abd=0.50, thumb_flex=(0.45, 0.45),
+    ))
+    ret.reset()
+    r_rock = ret.retarget(rock_lm, n_iters=5, geometric_hand="Left", camera_view="front")
+    assert r_rock["gesture_label"] == "ROCK ON"
+
+    # 2. Xoay lật mu bàn tay 180° -> góc wrist_rpy[2] (yaw) phải quay sát ±pi rad!
+    back_lm = sh_ret.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (0.06, 0.06, 0.05), "middle": (0.06, 0.06, 0.05), "ring": (0.06, 0.06, 0.05), "pinky": (0.06, 0.06, 0.05)},
+        wrist_rpy=(0.0, 3.05, 0.0),
+    )
+    ret.reset()
+    r_back = ret.retarget(back_lm, n_iters=5, geometric_hand="Right", camera_view="front")
+    assert abs(r_back["wrist_rpy"][2]) > 2.4, f"Expected ~180 deg spin, got {r_back['wrist_rpy']}"
+
+    # 3. Kiểm chứng bù tay đòn cổ tay: nghiêng 45° vẫn giữ tâm lòng bàn tay ổn định giữa khung hình (so với ~19 cm khi chưa bù!)
+    sim = sh_ret.ShadowHandLiveSimulator(width=160, height=120)
+    palm_id = mujoco.mj_name2id(sim.model, mujoco.mjtObj.mjOBJ_BODY, "rh_palm")
+    p0 = sim.data.xpos[palm_id].copy()
+    for _ in range(24):
+        sim.step(np.zeros(3), np.array([0.78, -0.32, 0.0]), np.zeros(20), substeps=8)
+    p1 = sim.data.xpos[palm_id].copy()
+    sim.close()
+    drift_cm = float(np.linalg.norm(p1 - p0) * 100.0)
+    assert drift_cm < 6.0, f"Palm drifted {drift_cm:.2f} cm during 45 deg tilt!"
+
+
+def test_v51_interactive_3d_orbit_and_z_sensitivity_api() -> None:
+    import time
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+
+    # 1. Kiểm thử API điều chỉnh độ nhạy Z, gương và góc xoay 3D tự do (drag/zoom/pan/preset/reset)
+    r_set = client.post("/api/camera/settings", json={"camera_view": "front", "z_sensitivity": 1.6, "mirror": True})
+    assert r_set.status_code == 200
+    st0 = client.get("/api/status").json()
+    assert st0["camera_view"] == "front"
+    assert abs(st0["z_sensitivity"] - 1.6) < 1e-3
+    assert st0["mirror"] is True
+
+    r_start = client.post(
+        "/api/camera/start",
+        json={"mode": "demo_sim", "robot": "ShadowHand24", "task": "InHandCubeRotate", "camera_view": "front", "z_sensitivity": 1.5},
+    )
+    assert r_start.status_code == 200
+    try:
+        time.sleep(1.3)
+        with srv.engine._lock:
+            jpg_before = bytes(srv.engine._latest_robot_jpeg)
+
+        # Xoay 3D + Zoom + Pan trực tiếp như người dùng kéo chuột trên Digital Twin
+        r_orb = client.post(
+            "/api/camera/orbit",
+            json={"d_az": 135.0, "d_el": -18.0, "d_dist": -0.18, "d_pan_x": 0.06, "d_pan_y": -0.04},
+        )
+        assert r_orb.status_code == 200
+        cam_after = r_orb.json()["orbit_cam"]
+        assert abs(cam_after["azimuth"] - 178.0) < 1.0
+        assert cam_after["distance"] < 0.44
+
+        time.sleep(0.45)
+        with srv.engine._lock:
+            jpg_after = bytes(srv.engine._latest_robot_jpeg)
+        assert jpg_after != jpg_before, "Robot viewport frame did not re-render after 3D orbit!"
+
+        # Chuyển preset & Reset về gốc
+        r_pre = client.post("/api/camera/orbit", json={"preset": "top_down_cam"})
+        assert r_pre.status_code == 200
+        assert r_pre.json()["orbit_cam"]["elevation"] < -75.0
+
+        r_rst = client.post("/api/camera/orbit", json={"reset": True})
+        assert r_rst.status_code == 200
+    finally:
+        client.post("/api/camera/stop")
+        client.post("/api/camera/settings", json={"camera_view": "top_down", "z_sensitivity": 1.2, "mirror": False, "sim_camera": "closeup_cam"})

@@ -5,6 +5,20 @@
 
 ---
 
+## Phiên bản v5.1 (23/12/2026) — Tương Tác Xoay 3D Digital Twin Tự Do, Fix Độ Nhạy Trục Z & Bắt Chước Toàn Vẹn Cử Chỉ Tay Thật
+* **Tương tác xoay 3D trực tiếp trên Digital Twin (`#robotViewport` + `POST /api/camera/orbit`):**
+  * Cho phép người dùng **kéo chuột trái / chạm 1 ngón** để xoay 360° mọi góc nhìn (`azimuth` / `elevation`), **cuộn chuột / chụm 2 ngón** để zoom gần–xa mượt, **giữ Shift + kéo / kéo chuột phải** để dịch chuyển tâm nhìn (`pan`) và **nhấp đúp / bấm nút `⟲`** để đặt lại góc nhìn trên cả 3 mô hình MuJoCo (`Shadow Hand 24-DOF`, `DexArm-22`, `DexHand-16`) ở tốc độ **30 FPS**.
+  * Bổ sung HUD mini góc khung hình hiển thị góc thực (`Az · El · Dist`) cùng các nút `+`, `−`, `⟲` và đồng bộ mượt với 4 preset góc máy (`Cận cảnh`, `Hero 3/4`, `Top-Down`, `Mặt bên`).
+* **Khắc phục triệt để độ nhạy lên/xuống (`Z`) — không còn phải đưa camera ra rất xa mới điều khiển được độ cao:**
+  * **Chế độ `Front` (Webcam / Camera trước mặt):** Ánh xạ trực tiếp tọa độ dọc màn hình (`cy`) sang độ cao trục `Z` của robot (`±20 cm`) và tọa độ ngang (`cx`) sang trái/phải (`±20 cm`), đồng thời tự động bật `Front + Lật gương` khi chọn tab `Webcam`.
+  * **Chế độ `Top-Down` (Camera thẳng đứng trên bàn):** Nâng chuẩn kích thước bàn tay thực tế trên bàn từ `[0.115..0.260]` lên **`[0.150..0.340]`** để không bị bão hòa ở khoảng cách tay tự nhiên `30–50 cm`.
+  * Bổ sung thanh trượt **`Độ nhạy lên / xuống (Z)` (`0.6x–2.2x`, mặc định `1.2x`)** và công tắc **`Lật gương (Mirror)`** ngay trên bảng điều khiển.
+* **Nâng cấp thuật toán bắt chước tay thật toàn vẹn (`src/10_shadow_dexpilot_retargeting.py` + `src/studio_server.py`):**
+  * Nâng MediaPipe lên **`model_complexity=1`** (tọa độ 3D mét thực chính xác hơn) và đọc **`multi_handedness`** (phân biệt chính xác tay trái / tay phải / Webcam lật gương), xóa bỏ hoàn toàn lỗi ngược pháp tuyến lòng bàn tay khiến ngón tay bị đơ hoặc gập sai chiều.
+  * Thay thế công thức Euler cũ bằng **phép biến đổi ma trận xoay 3D `SO(3)` chuẩn xác** (`SciRot.as_euler("XYZ")`, mở rộng biên độ cổ tay `±180°`) kết hợp **bù tay đòn cẳng tay tại tâm lòng bàn tay** giúp khi nghiêng 45°, lật mu bàn tay 180° hay úp tay Top-Down bàn tay robot xoay tại chỗ đẹp giữa khung hình.
+  * Cải thiện dải gập toàn phần các khớp đốt ngón (`atan2` + góc 3D thực) giúp bắt chước trọn vẹn **Nắm chặt (`FIST`), Giơ ngón cái (`THUMBS UP`), `ROCK ON`, `PEACE V`, Kẹp `OK`, Chỉ trỏ, Kẹp từng ngón & xoay cổ tay 3D**.
+  * Vá 3 lỗi chọn nút UI (`rot-btn` vs `sim-cam-btn`, `mini-btn` vs `cam-view-btn`, ID nút `precision_point` & `wrist_pour_3d`) và mở rộng bộ `pytest` lên **12/12 PASS**.
+
 ## Phiên bản v5.0 (23/12/2026) — Đột Phá Bàn Tay Giống Người 24-DOF (`Shadow Hand CAD`), DexPilot/AnyTeleop IK & 4 Kỹ Năng Tiếp Xúc Phức Tạp
 * **Tích hợp chính thức Bàn tay giống người 24-DOF `Shadow Dexterous Hand E3M5` (Google DeepMind `mujoco_menagerie`, Apache-2.0, 14 mesh CAD thật trong `assets/shadow_hand/`) + Cổ tay 6-DOF SE(3) + 6 cảm biến xúc giác `<touch>` (`thumb, index, middle, ring, pinky, palm`):** Xóa bỏ hoàn toàn cảm giác "đơ / chỉ đóng-mở" nhờ 4 khớp dạng ngón độc lập (`FFJ4..LFJ4`), khớp vòm lòng bàn tay ngón út (`LFJ5`) và ngón cái 5-DOF đối ngẫu chuẩn giải phẫu người.
 * **Xây dựng bộ giải Retargeting SOTA `ShadowDexPilotRetargeter` (`src/10_shadow_dexpilot_retargeting.py`):** Đọc trực tiếp tọa độ 3D mét thực **`multi_hand_world_landmarks`** của MediaPipe, khử rung thích nghi bằng **One-Euro Filter**, trích xuất góc cổ tay 3D (`Roll/Pitch/Yaw`) và tối ưu hóa 24-DOF bằng **AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch-Distance-Preserving Projection** qua Jacobian `mj_jacSite` vector hóa (**8,4–12,8 ms/khung** trên CPU). Đã kiểm định trực quan 8/8 cử chỉ phức tạp (`Wide Splay`, `OK Pinch 23mm`, `Tripod`, `Peace V`, `Middle Pinch`, `Vòm Út LFJ5 26mm`, `Index Point`, `Wrist 3D Tilt`).

@@ -212,8 +212,8 @@ def _compute_five_finger_curls(lm) -> dict[str, float]:
 
 def compute_topdown_hand_pose(
     lm,
-    s_table: float = 0.115,
-    s_high: float = 0.260,
+    s_table: float = 0.150,
+    s_high: float = 0.340,
     z_min: float = 0.022,
     z_max: float = 0.260,
 ) -> dict[str, Any]:
@@ -393,8 +393,8 @@ def extract_and_retarget_from_source(
     mirror: bool = False,
     pinch_threshold: float = 0.065,
     camera_view: str = "top_down",
-    s_table: float = 0.115,
-    s_high: float = 0.260,
+    s_table: float = 0.150,
+    s_high: float = 0.340,
     show_cv_window: bool = False,
     progress_callback: Callable[[float, np.ndarray | None, str], None] | None = None,
 ) -> dict[str, Any]:
@@ -548,13 +548,35 @@ def extract_and_retarget_from_source(
                         delta = np.zeros(3, dtype=np.float32)
 
                     if is_shadow24:
+                        mp_label = "Left"
+                        if getattr(res, "multi_handedness", None):
+                            mp_label = res.multi_handedness[0].classification[0].label
+                        geom_hand = "Right" if mp_label == "Left" else "Left"
                         if getattr(res, "multi_hand_world_landmarks", None):
                             wlm = res.multi_hand_world_landmarks[0].landmark
                             lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
                         else:
                             lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
-                        sret = shadow_ret.retarget(lm3d, n_iters=4)
-                        w_xyz = np.array(topdown["table_xyz"], dtype=np.float64) - np.array([0.06, 0.0, 0.16])
+                        sret = shadow_ret.retarget(
+                            lm3d,
+                            n_iters=5,
+                            geometric_hand=geom_hand,
+                            camera_view=camera_view,
+                        )
+                        if camera_view == "front":
+                            cx_h = float(0.25 * (lm[0].x + lm[5].x + lm[9].x + lm[17].x))
+                            cy_h = float(0.25 * (lm[0].y + lm[5].y + lm[9].y + lm[17].y))
+                            w_xyz = np.array([
+                                float(np.clip((0.21 - topdown["palm_scale"]) * 0.55, -0.14, 0.14)),
+                                float(np.clip((0.50 - cx_h) * 0.42, -0.18, 0.18)),
+                                float(np.clip((0.55 - cy_h) * 0.46, -0.18, 0.22)),
+                            ], dtype=np.float64)
+                        else:
+                            w_xyz = np.array([
+                                float(np.clip(topdown["table_xyz"][0] - 0.06, -0.16, 0.16)),
+                                float(np.clip(topdown["table_xyz"][1], -0.18, 0.18)),
+                                float(np.clip((topdown["height_ratio"] - 0.5) * 0.36, -0.16, 0.20)),
+                            ], dtype=np.float64)
                         w_rpy = np.asarray(sret["wrist_rpy"], dtype=np.float64)
                         sim_rgb, _tac6 = shadow_sim.step(w_xyz, w_rpy, sret["ctrl_20"], camera="closeup_cam", substeps=6)
                         act = shadow_sim.last_ctrl_26.copy()

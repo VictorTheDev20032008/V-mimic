@@ -50,8 +50,15 @@
                 <span class="vp-title" id="robotVpTitle">MuJoCo Twin · Shadow Hand 24-DOF (DexPilot IK)</span>
                 <span class="vp-badge" id="robotStateBadge">IDLE</span>
               </div>
-              <div class="vp-body">
-                <img id="robotFeed" src="/api/stream/robot" alt="Live MuJoCo Twin" />
+              <div class="vp-body vp-interactive" id="robotViewport">
+                <img id="robotFeed" src="/api/stream/robot" alt="Live MuJoCo Twin" draggable="false" />
+                <div class="orbit-hint">Kéo xoay 3D · Cuộn zoom · Shift+kéo dịch</div>
+                <div class="orbit-hud" id="orbitHud">
+                  <span class="orbit-readout" id="orbitReadout">43° · -14° · 0.50m</span>
+                  <button type="button" class="orbit-btn" id="btnOrbitIn" title="Phóng to">+</button>
+                  <button type="button" class="orbit-btn" id="btnOrbitOut" title="Thu nhỏ">−</button>
+                  <button type="button" class="orbit-btn" id="btnOrbitReset" title="Đặt lại góc nhìn (nhấp đúp)">⟲</button>
+                </div>
               </div>
             </div>
           </div>
@@ -66,8 +73,8 @@
             <button class="pose-pill" data-pose="peace_splay">Peace V</button>
             <button class="pose-pill" data-pose="middle_pinch">Cái–Giữa</button>
             <button class="pose-pill" data-pose="pinky_opposition">Vòm Út LFJ5</button>
-            <button class="pose-pill" data-pose="index_point">Chỉ định vị</button>
-            <button class="pose-pill" data-pose="wrist_pour">Nghiêng 3D</button>
+            <button class="pose-pill" data-pose="precision_point">Chỉ định vị</button>
+            <button class="pose-pill" data-pose="wrist_pour_3d">Nghiêng 3D</button>
             <button class="pose-pill" data-pose="piano_wave">Lướt Piano</button>
           </div>
 
@@ -242,10 +249,20 @@
             </div>
 
             <div class="field-row" id="liveExtras">
-              <label class="switch-row">
-                <input type="checkbox" id="chkRobotMirror" checked />
-                <span>MuJoCo Robot Twin (Real-Time)</span>
-              </label>
+              <div class="slider-row">
+                <label class="field-label" style="margin-bottom:4px;">Độ nhạy lên / xuống (Z): <strong id="lblZSens">1.2x</strong></label>
+                <input type="range" id="inZSens" min="0.6" max="2.2" step="0.1" value="1.2" class="range-full" />
+              </div>
+              <div class="switch-grid">
+                <label class="switch-row">
+                  <input type="checkbox" id="chkRobotMirror" checked />
+                  <span>MuJoCo Twin</span>
+                </label>
+                <label class="switch-row">
+                  <input type="checkbox" id="chkCamMirror" />
+                  <span>Lật gương (Mirror)</span>
+                </label>
+              </div>
             </div>
 
             <!-- Action Buttons -->
@@ -282,11 +299,11 @@
             </div>
             <div class="z-cal-wrap">
               <div class="z-cal-head">
-                <span>Top-Down Z-Depth</span>
+                <span id="zDepthTitle">Top-Down Z-Depth</span>
                 <span id="telScale">s = 0.000</span>
               </div>
               <div class="z-track"><div class="z-fill" id="barHeightZ"></div></div>
-              <div class="cal-btn-row">
+              <div class="cal-btn-row" id="calBtnRow">
                 <button class="cal-btn" id="btnCalTable">Sát bàn</button>
                 <button class="cal-btn" id="btnCalHigh">Nâng cao</button>
                 <button class="cal-btn" id="btnCalReset">Reset</button>

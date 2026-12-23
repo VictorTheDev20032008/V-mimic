@@ -608,7 +608,7 @@ def _export_bimanual_lerobot_v21(
             "length": n_s,
             "quality_score": r["quality_score"],
             "seed": r["seed"],
-            "physics_gate_verified": True,
+            "physics_gate_verified": bool(r.get("passed", False)),
         })
         episodes_stats.append({
             "episode_index": ep_i,
@@ -981,8 +981,18 @@ def process_recorded_skill(
 
     results.sort(key=lambda r: (1 if r["passed"] else 0, r["quality_score"]), reverse=True)
     passed_list = [r for r in results if r["passed"]]
-    export_pool = passed_list if passed_list else results[: min(5, len(results))]
-    best_r = export_pool[0]
+    failed_list = [r for r in results if not r["passed"]]
+    # M1 Safety Fix (Finding F): NEVER export failed rollouts as verified training data!
+    export_pool = passed_list
+    preview_pool = passed_list if passed_list else results[:1]
+    best_r = preview_pool[0]
+    pass_rate_prelim = round(100.0 * len(passed_list) / max(1, n_roll), 1)
+    if not passed_list:
+        verification_status = "REJECTED"
+    elif pass_rate_prelim >= 50.0:
+        verification_status = "VERIFIED"
+    else:
+        verification_status = "EXPERIMENTAL"
 
     critic_summary = adapter.critique_rollouts_v_flash(
         skill_name=skill_name,
@@ -1003,10 +1013,10 @@ def process_recorded_skill(
     cam_render = ws_mod.get_workstation_orbit_preset(mount_mode, "hero_cam" if mount_mode == "anchored_reach" else "laptop_front")
     rendered_videos: dict[int, list[np.ndarray]] = {}
     rw, rh = (360, 260) if cloud_lite else (560, 400)
-    top_k_vid = 1 if cloud_lite else min(3, len(export_pool))
+    top_k_vid = 1 if cloud_lite else min(3, len(preview_pool))
     render_sim = ws_mod.BimanualWorkstationSimulator(map_id=map_id, mount_mode=mount_mode, width=rw, height=rh, headless=False)
     try:
-        for top_r in export_pool[:top_k_vid]:
+        for top_r in preview_pool[:top_k_vid]:
             rr = _run_single_rollout(
                 rollout_idx=top_r["rollout_idx"],
                 seed=top_r["seed"],
@@ -1062,23 +1072,59 @@ def process_recorded_skill(
     mid_rgb = best_frames[len(best_frames) // 2]
     cv2.imwrite(str(thumb_path), cv2.cvtColor(mid_rgb, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 86])
 
-    # Xuất gói LeRobotDataset v2.1 (.zip) kèm lời nói thật & báo cáo sửa sai!
-    lr_summary = _export_bimanual_lerobot_v21(
-        passed_rollouts=export_pool,
-        rendered_videos=rendered_videos,
-        skill_dir=skill_dir,
-        skill_name=skill_name,
-        map_id=map_id,
-        mount_mode=mount_mode,
-        fps=20,
-        voice_intent_dict=intent_dict,
-        repair_report_dict=repair_report_dict,
-    )
+    # Quarantine failed rollouts separately so zero unverified rollouts enter LeRobot exports or Vault!
+    quarantine_path: Path | None = None
+    if failed_list:
+        quarantine_path = skill_dir / "quarantine_failures.json"
+        quarantine_payload = {
+            "skill_id": skill_id,
+            "skill_name": skill_name,
+            "verification_status": verification_status,
+            "failed_count": len(failed_list),
+            "passed_count": len(passed_list),
+            "failures": [
+                {
+                    "rollout_idx": r["rollout_idx"],
+                    "seed": r["seed"],
+                    "quality_score": r["quality_score"],
+                    "peak_force_n": r["peak_force_n"],
+                    "reason": r["reason"],
+                }
+                for r in failed_list
+            ],
+        }
+        quarantine_path.write_text(json.dumps(quarantine_payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Vòng lặp 2: Lưu Quỹ Đạo Vàng + Chữ Ký CV 16 Chiều + CV Bias vào Kho Kinh Nghiệm (Experience Vault)
+    if export_pool:
+        # Xuất gói LeRobotDataset v2.1 (.zip) CHỈ TỪ CÁC ROLLOUT ĐẠT PHYSICS GATE!
+        lr_summary = _export_bimanual_lerobot_v21(
+            passed_rollouts=export_pool,
+            rendered_videos=rendered_videos,
+            skill_dir=skill_dir,
+            skill_name=skill_name,
+            map_id=map_id,
+            mount_mode=mount_mode,
+            fps=20,
+            voice_intent_dict=intent_dict,
+            repair_report_dict=repair_report_dict,
+        )
+        lerobot_verified = True
+    else:
+        lr_summary = {
+            "total_episodes": 0,
+            "total_frames": 0,
+            "total_videos": 0,
+            "zip_path": "",
+            "train_cmd": "",
+            "quarantined": True,
+            "physics_gate_verified": False,
+        }
+        lerobot_verified = False
+
+    # Vòng lặp 2: CHỈ lưu vào Experience Vault khi có ít nhất 1 rollout vượt Physics Gate!
     vault_entry: dict[str, Any] | None = None
     cv_bias_state: dict[str, Any] | None = None
-    if save_to_vault:
+    if save_to_vault and passed_list:
         if progress_cb:
             progress_cb(0.95, "Đang ghi nhớ kinh nghiệm vào Experience Vault để lần sau tự nhận diện...", None)
         pref_h = goal.get("active_hand") if goal.get("active_hand") in ("left", "right") else None
@@ -1125,10 +1171,15 @@ def process_recorded_skill(
         "market_compatible": ["Shadow Hand E3M5", "Inspire RH56DFX (Unitree G1)", "LEAP Hand 16-DOF"],
         "elapsed_sec": elapsed_s,
         "num_rollouts": n_roll,
+        "total_rollouts_evaluated": len(results),
         "passed_rollouts": len(passed_list),
+        "failed_rollouts_count": len(failed_list),
         "pass_rate_pct": pass_rate,
+        "verification_status": verification_status,
+        "physics_gate_verified": bool(passed_list),
+        "lerobot_exported_verified": lerobot_verified,
         "best_quality_score": best_r["quality_score"],
-        "mean_passed_score": round(float(np.mean([r["quality_score"] for r in export_pool])), 1),
+        "mean_passed_score": round(float(np.mean([r["quality_score"] for r in export_pool])), 1) if export_pool else 0.0,
         "denoise_stats": denoise_stats,
         "voice_intent": intent_dict,
         "repair_report": repair_report_dict,
@@ -1166,9 +1217,11 @@ def process_recorded_skill(
     files_dict = {
         "best_video": str(best_video_path.relative_to(out_root)).replace("\\", "/"),
         "thumbnail": str(thumb_path.relative_to(out_root)).replace("\\", "/"),
-        "lerobot_zip": str(Path(lr_summary["zip_path"]).relative_to(out_root)).replace("\\", "/"),
+        "lerobot_zip": str(Path(lr_summary["zip_path"]).relative_to(out_root)).replace("\\", "/") if lr_summary.get("zip_path") else "",
         "audit_json": str(audit_path.relative_to(out_root)).replace("\\", "/"),
     }
+    if quarantine_path and quarantine_path.exists():
+        files_dict["quarantine_json"] = str(quarantine_path.relative_to(out_root)).replace("\\", "/")
     if before_raw_path and before_raw_path.exists():
         files_dict["before_raw_video"] = str(before_raw_path.relative_to(out_root)).replace("\\", "/")
 
@@ -1185,7 +1238,11 @@ def process_recorded_skill(
         "market_compatible": audit_report["market_compatible"],
         "num_rollouts": n_roll,
         "passed_rollouts": len(passed_list),
+        "failed_rollouts_count": len(failed_list),
         "pass_rate_pct": pass_rate,
+        "verification_status": verification_status,
+        "physics_gate_verified": bool(passed_list),
+        "lerobot_exported_verified": lerobot_verified,
         "best_quality_score": best_r["quality_score"],
         "elapsed_sec": elapsed_s,
         "goal_summary_vi": goal["summary_vi"],

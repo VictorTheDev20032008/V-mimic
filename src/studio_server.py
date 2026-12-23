@@ -2069,7 +2069,11 @@ def get_status():
     engine.ensure_robot_preview_running()
     with engine._lock:
         tel = dict(engine.telemetry)
-    tel["vnpt_gateway"] = "live" if adapter.live_mode else "active"
+    tel["vnpt_execution_mode"] = adapter.execution_mode
+    tel["vnpt_gateway"] = (
+        "live" if adapter.execution_mode == "LIVE_VNPT"
+        else ("mock" if adapter.execution_mode == "MOCK_CONTRACT" else "local")
+    )
     return tel
 
 

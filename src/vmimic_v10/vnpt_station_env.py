@@ -1,0 +1,881 @@
+"""
+V-Mimic v10.0 — VNPT Internet Equipment Preparation Station (MuJoCo Environment)
+---------------------------------------------------------------------------------
+Directly aligned with VNPT AI Hackathon 2026 Problem 05 (Physical AI for service
+centers, retail stores, and transaction points).
+
+Features:
+  - 100% real rigid-body MuJoCo contact physics (freejoint objects, hollow-walled
+    trays, compliant parallel-jaw gripper, zero magic welds).
+  - Dual robot embodiments for genuine cross-embodiment transfer:
+      * `vnpt_arm_7dof`    : Industrial 7-DOF articulated service arm (longer reach)
+      * `compact_arm_6dof` : Compact 6-DOF counter arm (shorter links, different mount)
+  - Equipment kit items:
+      * `vnpt_modem`     (white Wi-Fi ONT modem w/ green LED, fragile force limit 22 N)
+      * `power_adapter`  (charcoal 12V power brick, heavier)
+      * `cable_pack`     (amber fiber/LAN cable box)
+      * `sim_kit`        (cyan activation/SIM pack)
+      * `distractor_box` (purple unrelated retail accessory)
+  - Interactive disturbances (callable before or mid-execution):
+      * move_object, drop_object, place_obstacle, clear_obstacle,
+        move_tray / swap_trays, set_human_intrusion.
+  - Strict post-release settle verification (`verify_task_success`).
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+import mujoco
+import numpy as np
+
+Embodiment = Literal["vnpt_arm_7dof", "compact_arm_6dof"]
+
+# Canonical item base half-sizes (hx, hy, hz) in meters, mass (kg), fragile flag
+ITEM_SPECS: dict[str, dict[str, Any]] = {
+    "vnpt_modem": {
+        "half_size": (0.036, 0.025, 0.014),
+        "mass": 0.085,
+        "fragile": True,
+        "force_limit_n": 22.0,
+        "rgba": "0.97 0.98 0.99 1",
+        "category": "fiber_home",
+        "label_vi": "Modem Wi-Fi VNPT",
+        "default_xy": (0.04, 0.08),
+    },
+    "power_adapter": {
+        "half_size": (0.026, 0.020, 0.016),
+        "mass": 0.115,
+        "fragile": False,
+        "force_limit_n": 34.0,
+        "rgba": "0.13 0.15 0.19 1",
+        "category": "fiber_home",
+        "label_vi": "Nguồn 12V",
+        "default_xy": (0.03, -0.09),
+    },
+    "cable_pack": {
+        "half_size": (0.024, 0.024, 0.014),
+        "mass": 0.065,
+        "fragile": False,
+        "force_limit_n": 30.0,
+        "rgba": "0.95 0.68 0.08 1",
+        "category": "fiber_home",
+        "label_vi": "Hộp cáp quang/LAN",
+        "default_xy": (-0.03, 0.00),
+    },
+    "sim_kit": {
+        "half_size": (0.028, 0.020, 0.011),
+        "mass": 0.035,
+        "fragile": True,
+        "force_limit_n": 20.0,
+        "rgba": "0.08 0.78 0.90 1",
+        "category": "express_business",
+        "label_vi": "Bộ SIM kích hoạt",
+        "default_xy": (0.10, -0.01),
+    },
+    "distractor_box": {
+        "half_size": (0.022, 0.022, 0.015),
+        "mass": 0.060,
+        "fragile": False,
+        "force_limit_n": 30.0,
+        "rgba": "0.64 0.28 0.88 1",
+        "category": "accessory",
+        "label_vi": "Phụ kiện khác (nhiễu)",
+        "default_xy": (0.01, 0.21),
+    },
+}
+
+EMBODIMENT_SPECS: dict[str, dict[str, Any]] = {
+    "vnpt_arm_7dof": {
+        "base_pos": (-0.28, 0.0, 0.0),
+        "shoulder_z": 0.16,
+        "upper_len": 0.39,
+        "forearm_len": 0.37,
+        "has_elbow_twist": True,
+        "grip_max_half_gap": 0.048,
+        "q_home": np.array([-0.55, -0.35, 0.0, 1.35, 1.25, 0.0, 0.0], dtype=np.float64),
+        "accent_rgba": "0.08 0.56 0.92 1",
+    },
+    "compact_arm_6dof": {
+        "base_pos": (-0.24, 0.0, 0.0),
+        "shoulder_z": 0.14,
+        "upper_len": 0.35,
+        "forearm_len": 0.34,
+        "has_elbow_twist": False,
+        "grip_max_half_gap": 0.045,
+        "q_home": np.array([-0.55, -0.30, 1.30, 1.25, 0.0, 0.0], dtype=np.float64),
+        "accent_rgba": "0.08 0.72 0.52 1",
+    },
+}
+
+TRAY_INNER_HALF = 0.070
+TRAY_WALL_H = 0.017
+TRAY_WALL_T = 0.005
+
+
+@dataclass
+class SceneConfig:
+    seed: int = 42
+    embodiment: Embodiment = "vnpt_arm_7dof"
+    target_object: str = "vnpt_modem"
+    swap_trays: bool = False
+    tray_red_xy: tuple[float, float] = (0.21, 0.16)
+    tray_blue_xy: tuple[float, float] = (0.21, -0.16)
+    include_distractor: bool = True
+    randomize: bool = True
+    pos_jitter_x: float = 0.045
+    pos_jitter_y: float = 0.055
+    tray_jitter_xy: float = 0.025
+    yaw_range_rad: float = 0.55
+    dim_scale_range: tuple[float, float] = (0.90, 1.12)
+    mass_scale_range: tuple[float, float] = (0.78, 1.28)
+    friction_scale_range: tuple[float, float] = (0.72, 1.32)
+    camera_width: int = 320
+    camera_height: int = 240
+    headless: bool = False
+    extra_object_overrides: dict[str, tuple[float, float, float]] = field(default_factory=dict)
+
+
+def _quat_from_yaw(yaw: float) -> tuple[float, float, float, float]:
+    c = math.cos(0.5 * yaw)
+    s = math.sin(0.5 * yaw)
+    return (c, 0.0, 0.0, s)
+
+
+def _yaw_from_quat(quat_wxyz: np.ndarray) -> float:
+    w, x, y, z = float(quat_wxyz[0]), float(quat_wxyz[1]), float(quat_wxyz[2]), float(quat_wxyz[3])
+    return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+
+def _hollow_tray_xml(name: str, x: float, y: float, rgba: str) -> str:
+    hx = hy = TRAY_INNER_HALF
+    wh = TRAY_WALL_H
+    wt = TRAY_WALL_T
+    return f"""
+    <body name="{name}" mocap="true" pos="{x:.4f} {y:.4f} 0.0">
+      <geom name="{name}_floor" type="box" pos="0 0 0.0025" size="{hx:.4f} {hy:.4f} 0.0025"
+            rgba="{rgba}" condim="4" friction="1.2 0.02 0.002"/>
+      <geom name="{name}_w1" type="box" pos="{hx + wt:.4f} 0 {wh:.4f}" size="{wt:.4f} {hy + 2*wt:.4f} {wh:.4f}"
+            rgba="{rgba}" condim="3" friction="0.8 0.01 0.001"/>
+      <geom name="{name}_w2" type="box" pos="-{hx + wt:.4f} 0 {wh:.4f}" size="{wt:.4f} {hy + 2*wt:.4f} {wh:.4f}"
+            rgba="{rgba}" condim="3" friction="0.8 0.01 0.001"/>
+      <geom name="{name}_w3" type="box" pos="0 {hy + wt:.4f} {wh:.4f}" size="{hx:.4f} {wt:.4f} {wh:.4f}"
+            rgba="{rgba}" condim="3" friction="0.8 0.01 0.001"/>
+      <geom name="{name}_w4" type="box" pos="0 -{hy + wt:.4f} {wh:.4f}" size="{hx:.4f} {wt:.4f} {wh:.4f}"
+            rgba="{rgba}" condim="3" friction="0.8 0.01 0.001"/>
+    </body>
+    """
+
+
+def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
+    cfg = EMBODIMENT_SPECS[emb]
+    bx, by, bz = cfg["base_pos"]
+    sz = cfg["shoulder_z"]
+    lu = cfg["upper_len"]
+    lf = cfg["forearm_len"]
+    accent = cfg["accent_rgba"]
+    gap = cfg["grip_max_half_gap"]
+
+    if cfg["has_elbow_twist"]:
+        twist_open = """
+          <body name="arm_elbow_twist" pos="0 0 0.05" gravcomp="1">
+            <joint name="arm_j3_twist" type="hinge" axis="0 0 1" range="-2.6 2.6" damping="1.8"/>
+            <geom name="twist_link" type="cylinder" pos="0 0 0.02" size="0.028 0.02" rgba="0.22 0.28 0.36 1" mass="0.35" contype="0" conaffinity="0"/>"""
+        twist_close = "          </body>"
+        forearm_pos = "0 0 0.04"
+        arm_jnames = ["arm_j1_yaw", "arm_j2_shoulder", "arm_j3_twist", "arm_j4_elbow", "arm_j5_wrist_pitch", "arm_j6_wrist_roll", "arm_j7_wrist_yaw"]
+        arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6", "a_j7"]
+        twist_act = '<position name="a_j3" joint="arm_j3_twist" kp="950" kv="28" ctrlrange="-2.6 2.6" forcerange="-180 180"/>'
+        j_elbow_name = "arm_j4_elbow"
+        j_wp_name = "arm_j5_wrist_pitch"
+        j_wr_name = "arm_j6_wrist_roll"
+        j_wy_name = "arm_j7_wrist_yaw"
+        a_elbow, a_wp, a_wr, a_wy = "a_j4", "a_j5", "a_j6", "a_j7"
+    else:
+        twist_open = ""
+        twist_close = ""
+        forearm_pos = f"0 0 {lu:.3f}"
+        arm_jnames = ["arm_j1_yaw", "arm_j2_shoulder", "arm_j3_elbow", "arm_j4_wrist_pitch", "arm_j5_wrist_roll", "arm_j6_wrist_yaw"]
+        arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6"]
+        twist_act = ""
+        j_elbow_name = "arm_j3_elbow"
+        j_wp_name = "arm_j4_wrist_pitch"
+        j_wr_name = "arm_j5_wrist_roll"
+        j_wy_name = "arm_j6_wrist_yaw"
+        a_elbow, a_wp, a_wr, a_wy = "a_j3", "a_j4", "a_j5", "a_j6"
+
+    upper_parent_pos = f"0 0 {lu:.3f}" if cfg["has_elbow_twist"] else f"0 0 {lu:.3f}"
+
+    if cfg["has_elbow_twist"]:
+        body_xml = f"""
+    <body name="robot_pedestal" pos="{bx:.4f} {by:.4f} {bz:.4f}" gravcomp="1">
+      <geom name="pedestal_col" type="cylinder" pos="0 0 {0.5*sz:.4f}" size="0.062 {0.5*sz:.4f}" rgba="0.14 0.18 0.25 1" mass="4.0" contype="0" conaffinity="0"/>
+      <body name="arm_turret" pos="0 0 {sz:.4f}" gravcomp="1">
+        <joint name="arm_j1_yaw" type="hinge" axis="0 0 1" range="-2.8 2.8" damping="0.9"/>
+        <geom name="turret_g" type="cylinder" pos="0 0 0.032" size="0.048 0.032" rgba="{accent}" mass="1.6" contype="0" conaffinity="0"/>
+        <body name="arm_upper" pos="0 0 0.068" gravcomp="1">
+          <joint name="arm_j2_shoulder" type="hinge" axis="0 1 0" range="-1.35 1.55" damping="1.2"/>
+          <geom name="upper_g" type="capsule" fromto="0 0 0 0 0 {lu:.3f}" size="0.031" rgba="0.88 0.91 0.95 1" mass="1.5" contype="0" conaffinity="0"/>
+          <body name="arm_elbow_twist" pos="0 0 {lu:.3f}" gravcomp="1">
+            <joint name="arm_j3_twist" type="hinge" axis="0 0 1" range="-2.4 2.4" damping="0.9"/>
+            <geom name="elbow_g" type="sphere" size="0.036" rgba="{accent}" mass="0.6" contype="0" conaffinity="0"/>
+            <body name="arm_forearm" pos="0 0 0.015" gravcomp="1">
+              <joint name="{j_elbow_name}" type="hinge" axis="0 1 0" range="-0.2 2.65" damping="1.0"/>
+              <geom name="forearm_g" type="capsule" fromto="0 0 0 0 0 {lf:.3f}" size="0.026" rgba="0.88 0.91 0.95 1" mass="1.1" contype="0" conaffinity="0"/>
+              <body name="arm_wrist_pitch" pos="0 0 {lf:.3f}" gravcomp="1">
+                <joint name="{j_wp_name}" type="hinge" axis="0 1 0" range="-1.8 2.4" damping="0.8"/>
+                <geom name="wp_g" type="sphere" size="0.028" rgba="0.18 0.22 0.30 1" mass="0.4" contype="0" conaffinity="0"/>
+                <body name="arm_wrist_roll" pos="0 0 0.032" gravcomp="1">
+                  <joint name="{j_wr_name}" type="hinge" axis="1 0 0" range="-1.4 1.4" damping="0.8"/>
+                  <geom name="wr_g" type="cylinder" pos="0 0 0.014" size="0.022 0.014" rgba="{accent}" mass="0.2" contype="0" conaffinity="0"/>
+                  <body name="eef_palm" pos="0 0 0.028" gravcomp="1">
+                    <joint name="{j_wy_name}" type="hinge" axis="0 0 1" range="-3.0 3.0" damping="0.6"/>
+                    <geom name="palm_block" type="box" pos="0 0 0.014" size="0.022 0.056 0.014" rgba="0.14 0.19 0.28 1" mass="0.25"/>
+                    <site name="grasp_site" pos="0 0 0.084" size="0.005" rgba="0.05 0.90 0.55 0.45"/>
+                    <body name="finger_left" pos="0 {gap:.4f} 0.028" gravcomp="1">
+                      <joint name="grip_l" type="slide" axis="0 -1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                      <geom name="pad_left" type="box" pos="0 0 0.038" size="0.022 0.006 0.036" rgba="{accent}"
+                            mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                    </body>
+                    <body name="finger_right" pos="0 -{gap:.4f} 0.028" gravcomp="1">
+                      <joint name="grip_r" type="slide" axis="0 1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                      <geom name="pad_right" type="box" pos="0 0 0.038" size="0.022 0.006 0.036" rgba="{accent}"
+                            mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+        """
+    else:
+        body_xml = f"""
+    <body name="robot_pedestal" pos="{bx:.4f} {by:.4f} {bz:.4f}" gravcomp="1">
+      <geom name="pedestal_col" type="cylinder" pos="0 0 {0.5*sz:.4f}" size="0.058 {0.5*sz:.4f}" rgba="0.14 0.18 0.25 1" mass="3.8" contype="0" conaffinity="0"/>
+      <body name="arm_turret" pos="0 0 {sz:.4f}" gravcomp="1">
+        <joint name="arm_j1_yaw" type="hinge" axis="0 0 1" range="-2.8 2.8" damping="0.9"/>
+        <geom name="turret_g" type="cylinder" pos="0 0 0.030" size="0.044 0.030" rgba="{accent}" mass="1.4" contype="0" conaffinity="0"/>
+        <body name="arm_upper" pos="0 0 0.064" gravcomp="1">
+          <joint name="arm_j2_shoulder" type="hinge" axis="0 1 0" range="-1.35 1.55" damping="1.2"/>
+          <geom name="upper_g" type="capsule" fromto="0 0 0 0 0 {lu:.3f}" size="0.029" rgba="0.86 0.90 0.94 1" mass="1.3" contype="0" conaffinity="0"/>
+          <body name="arm_forearm" pos="0 0 {lu:.3f}" gravcomp="1">
+            <joint name="{j_elbow_name}" type="hinge" axis="0 1 0" range="-0.2 2.65" damping="1.0"/>
+            <geom name="elbow_g" type="sphere" size="0.034" rgba="{accent}" mass="0.55" contype="0" conaffinity="0"/>
+            <geom name="forearm_g" type="capsule" fromto="0 0 0 0 0 {lf:.3f}" size="0.025" rgba="0.86 0.90 0.94 1" mass="1.0" contype="0" conaffinity="0"/>
+            <body name="arm_wrist_pitch" pos="0 0 {lf:.3f}" gravcomp="1">
+              <joint name="{j_wp_name}" type="hinge" axis="0 1 0" range="-1.8 2.4" damping="0.8"/>
+              <geom name="wp_g" type="sphere" size="0.027" rgba="0.18 0.22 0.30 1" mass="0.35" contype="0" conaffinity="0"/>
+              <body name="arm_wrist_roll" pos="0 0 0.030" gravcomp="1">
+                <joint name="{j_wr_name}" type="hinge" axis="1 0 0" range="-1.4 1.4" damping="0.8"/>
+                <geom name="wr_g" type="cylinder" pos="0 0 0.013" size="0.021 0.013" rgba="{accent}" mass="0.2" contype="0" conaffinity="0"/>
+                <body name="eef_palm" pos="0 0 0.026" gravcomp="1">
+                  <joint name="{j_wy_name}" type="hinge" axis="0 0 1" range="-3.0 3.0" damping="0.6"/>
+                  <geom name="palm_block" type="box" pos="0 0 0.013" size="0.020 0.052 0.013" rgba="0.14 0.19 0.28 1" mass="0.22"/>
+                  <site name="grasp_site" pos="0 0 0.080" size="0.005" rgba="0.05 0.90 0.55 0.45"/>
+                  <body name="finger_left" pos="0 {gap:.4f} 0.026" gravcomp="1">
+                    <joint name="grip_l" type="slide" axis="0 -1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                    <geom name="pad_left" type="box" pos="0 0 0.037" size="0.021 0.006 0.035" rgba="{accent}"
+                          mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                  </body>
+                  <body name="finger_right" pos="0 -{gap:.4f} 0.026" gravcomp="1">
+                    <joint name="grip_r" type="slide" axis="0 1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                    <geom name="pad_right" type="box" pos="0 0 0.037" size="0.021 0.006 0.035" rgba="{accent}"
+                          mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+        """
+
+    act_xml = f"""
+    <position name="a_j1" joint="arm_j1_yaw" kp="1800" kv="48" ctrlrange="-2.8 2.8" forcerange="-280 280"/>
+    <position name="a_j2" joint="arm_j2_shoulder" kp="1800" kv="48" ctrlrange="-1.35 1.55" forcerange="-300 300"/>
+    {twist_act}
+    <position name="{a_elbow}" joint="{j_elbow_name}" kp="1800" kv="48" ctrlrange="-0.2 2.65" forcerange="-280 280"/>
+    <position name="{a_wp}" joint="{j_wp_name}" kp="950" kv="28" ctrlrange="-1.8 2.4" forcerange="-180 180"/>
+    <position name="{a_wr}" joint="{j_wr_name}" kp="950" kv="28" ctrlrange="-1.4 1.4" forcerange="-140 140"/>
+    <position name="{a_wy}" joint="{j_wy_name}" kp="950" kv="28" ctrlrange="-3.0 3.0" forcerange="-120 120"/>
+    <position name="a_grip_l" joint="grip_l" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
+    <position name="a_grip_r" joint="grip_r" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
+    """
+    return body_xml, act_xml, arm_jnames, arm_anames
+
+
+class VNPTStationEnv:
+    """MuJoCo tabletop simulator for VNPT Internet Equipment Preparation Station."""
+
+    def __init__(self, config: SceneConfig | None = None) -> None:
+        self.cfg = config or SceneConfig()
+        self.rng = np.random.default_rng(self.cfg.seed)
+        self.emb = self.cfg.embodiment
+        self.emb_cfg = EMBODIMENT_SPECS[self.emb]
+        self.gap = float(self.emb_cfg["grip_max_half_gap"])
+
+        self.model: mujoco.MjModel
+        self.data: mujoco.MjData
+        self.ik_data: mujoco.MjData
+        self.renderer: mujoco.Renderer | None = None
+        self.trays_meta: dict[str, dict[str, Any]] = {}
+        self.items_meta: dict[str, dict[str, Any]] = {}
+        self.arm_jnames: list[str] = []
+        self.arm_anames: list[str] = []
+        self.obstacle_active: bool = False
+        self.human_intruding: bool = False
+        self.grip_cmd_norm: float = -1.0  # -1 open, +1 closed
+        self.q_target: np.ndarray = self.emb_cfg["q_home"].copy()
+        self.step_count: int = 0
+
+        self.build(self.cfg)
+
+    def build(self, cfg: SceneConfig) -> None:
+        if self.renderer is not None:
+            try:
+                self.renderer.close()
+            except Exception:
+                pass
+            self.renderer = None
+
+        self.cfg = cfg
+        self.rng = np.random.default_rng(cfg.seed)
+        self.emb = cfg.embodiment
+        self.emb_cfg = EMBODIMENT_SPECS[self.emb]
+        self.gap = float(self.emb_cfg["grip_max_half_gap"])
+
+        # Tray layout (swappable & jitterable)
+        rx, ry = cfg.tray_red_xy
+        bx, by = cfg.tray_blue_xy
+        if cfg.swap_trays:
+            rx, ry, bx, by = bx, by, rx, ry
+        if cfg.randomize and cfg.tray_jitter_xy > 0.0:
+            rx += float(self.rng.uniform(-cfg.tray_jitter_xy, cfg.tray_jitter_xy))
+            ry += float(self.rng.uniform(-cfg.tray_jitter_xy * 0.6, cfg.tray_jitter_xy * 0.6))
+            bx += float(self.rng.uniform(-cfg.tray_jitter_xy, cfg.tray_jitter_xy))
+            by += float(self.rng.uniform(-cfg.tray_jitter_xy * 0.6, cfg.tray_jitter_xy * 0.6))
+
+        self.trays_meta = {
+            "tray_red": {"pos": [rx, ry, 0.005], "color": "red", "category": "fiber_home", "radius": TRAY_INNER_HALF},
+            "tray_blue": {"pos": [bx, by, 0.005], "color": "blue", "category": "express_business", "radius": TRAY_INNER_HALF},
+        }
+
+        # Build equipment bodies with domain randomization
+        items_xml_parts: list[str] = []
+        self.items_meta = {}
+        active_items = ["vnpt_modem", "power_adapter", "cable_pack", "sim_kit"]
+        if cfg.include_distractor:
+            active_items.append("distractor_box")
+
+        placed_xy: list[tuple[float, float]] = []
+        for name in active_items:
+            spec = ITEM_SPECS[name]
+            dim_s = float(self.rng.uniform(*cfg.dim_scale_range)) if cfg.randomize else 1.0
+            mass_s = float(self.rng.uniform(*cfg.mass_scale_range)) if cfg.randomize else 1.0
+            fric_s = float(self.rng.uniform(*cfg.friction_scale_range)) if cfg.randomize else 1.0
+            hx, hy, hz = [d * dim_s for d in spec["half_size"]]
+            mass = float(spec["mass"] * mass_s)
+            fric = float(1.35 * fric_s)
+
+            if name in cfg.extra_object_overrides:
+                ox, oy, oyaw = cfg.extra_object_overrides[name]
+            else:
+                dx0, dy0 = spec["default_xy"]
+                ox, oy, oyaw = dx0, dy0, 0.0
+                if cfg.randomize:
+                    for _ in range(30):
+                        cx = dx0 + float(self.rng.uniform(-cfg.pos_jitter_x, cfg.pos_jitter_x))
+                        cy = dy0 + float(self.rng.uniform(-cfg.pos_jitter_y, cfg.pos_jitter_y))
+                        cx = float(np.clip(cx, -0.08, 0.11))
+                        cy = float(np.clip(cy, -0.24, 0.24))
+                        # Avoid overlapping other items or trays
+                        ok_others = all(math.hypot(cx - px, cy - py) > 0.088 for px, py in placed_xy)
+                        ok_trays = all(math.hypot(cx - tr["pos"][0], cy - tr["pos"][1]) > 0.135 for tr in self.trays_meta.values())
+                        if ok_others and ok_trays:
+                            ox, oy = cx, cy
+                            break
+                    oyaw = float(self.rng.uniform(-cfg.yaw_range_rad, cfg.yaw_range_rad))
+            placed_xy.append((ox, oy))
+            qw, qx, qy, qz = _quat_from_yaw(oyaw)
+
+            # Visual details for VNPT ONT modem (green LED strip + 2 stub antennas)
+            modem_decals = ""
+            if name == "vnpt_modem":
+                modem_decals = (
+                    f'<geom name="modem_led" type="box" pos="{hx - 0.004:.4f} 0 {hz + 0.001:.4f}" '
+                    f'size="0.003 {0.6*hy:.4f} 0.001" rgba="0.05 0.85 0.45 1" contype="0" conaffinity="0" mass="0"/>'
+                    f'<geom name="modem_ant1" type="capsule" fromto="-{0.7*hx:.4f} {0.55*hy:.4f} {hz:.4f} -{0.8*hx:.4f} {0.55*hy:.4f} {hz + 0.018:.4f}" '
+                    f'size="0.0022" rgba="0.82 0.85 0.90 1" contype="0" conaffinity="0" mass="0"/>'
+                    f'<geom name="modem_ant2" type="capsule" fromto="-{0.7*hx:.4f} -{0.55*hy:.4f} {hz:.4f} -{0.8*hx:.4f} -{0.55*hy:.4f} {hz + 0.018:.4f}" '
+                    f'size="0.0022" rgba="0.82 0.85 0.90 1" contype="0" conaffinity="0" mass="0"/>'
+                )
+
+            items_xml_parts.append(f"""
+    <body name="{name}" pos="{ox:.4f} {oy:.4f} {hz + 0.001:.4f}" quat="{qw:.5f} {qx:.5f} {qy:.5f} {qz:.5f}">
+      <freejoint name="fj_{name}"/>
+            <geom name="g_{name}" type="box" size="{hx:.4f} {hy:.4f} {hz:.4f}" mass="{mass:.4f}"
+            rgba="{spec['rgba']}" condim="6" friction="{fric:.3f} 0.05 0.01"
+            solref="0.008 1" solimp="0.95 0.99 0.001"/>
+      {modem_decals}
+    </body>""")
+            self.items_meta[name] = {
+                "dims": [2 * hx, 2 * hy, 2 * hz],
+                "half_size": [hx, hy, hz],
+                "mass": round(mass, 4),
+                "friction": round(fric, 3),
+                "fragile": bool(spec["fragile"]),
+                "force_limit_n": float(spec["force_limit_n"]),
+                "category": spec["category"],
+                "label_vi": spec["label_vi"],
+                "init_pos": [ox, oy, hz + 0.001],
+                "init_yaw": oyaw,
+            }
+
+        arm_body, arm_act, self.arm_jnames, self.arm_anames = _build_arm_xml(self.emb)
+        trays_xml = (
+            _hollow_tray_xml("tray_red", rx, ry, "0.86 0.16 0.18 1")
+            + _hollow_tray_xml("tray_blue", bx, by, "0.12 0.42 0.90 1")
+        )
+
+        xml = f"""
+<mujoco model="vmimic_v10_vnpt_station_{self.emb}">
+  <compiler angle="radian" coordinate="local"/>
+  <option gravity="0 0 -9.81" timestep="0.002" integrator="implicitfast" impratio="20" cone="elliptic"/>
+
+  <visual>
+    <global offwidth="1024" offheight="768"/>
+    <headlight diffuse="0.28 0.30 0.34" ambient="0.18 0.20 0.23" specular="0.10 0.10 0.12"/>
+    <rgba haze="0.08 0.11 0.16 1"/>
+    <quality shadowsize="1024"/>
+  </visual>
+
+  <worldbody>
+    <light pos="0.50 -0.55 1.35" dir="-0.28 0.34 -0.90" diffuse="0.54 0.54 0.52" specular="0.16 0.16 0.16" castshadow="true"/>
+    <light pos="-0.55 0.60 1.15" dir="0.35 -0.35 -0.86" diffuse="0.22 0.24 0.28" specular="0.08 0.08 0.08" castshadow="false"/>
+
+    <!-- Overhead calibrated perception camera -->
+    <camera name="overhead_cam" pos="0.09 0.00 0.86" xyaxes="0 1 0 -1 0 0" fovy="48"/>
+    <!-- 3/4 judge hero camera -->
+    <camera name="hero_cam" pos="0.58 -0.66 0.54" xyaxes="0.75 0.66 0 -0.36 0.41 0.84" fovy="44"/>
+
+    <!-- Floor & VNPT service counter tabletop -->
+    <geom name="floor" type="plane" pos="0 0 -0.45" size="4 4 0.05" rgba="0.09 0.12 0.18 1"/>
+    <geom name="worktable" type="box" pos="0.08 0.0 -0.025" size="0.42 0.40 0.025"
+          rgba="0.50 0.54 0.58 1" condim="4" friction="1.1 0.02 0.002"/>
+    <geom name="table_trim" type="box" pos="0.08 0.0 -0.042" size="0.435 0.415 0.016"
+          rgba="0.18 0.20 0.23 1" contype="0" conaffinity="0"/>
+    <!-- Restricted human handover zone visual ring -->
+    <geom name="human_zone_ring" type="cylinder" pos="0.28 0.0 0.0008" size="0.155 0.0008"
+          rgba="0.96 0.72 0.12 0.14" contype="0" conaffinity="0"/>
+
+    {trays_xml}
+    {"".join(items_xml_parts)}
+
+    <!-- Movable obstacle (parked off-table at x=-0.80 when inactive) -->
+    <body name="obstacle_block" mocap="true" pos="-0.80 0.0 0.055">
+      <geom name="g_obstacle" type="box" size="0.028 0.036 0.055" rgba="0.90 0.36 0.10 1" condim="3"/>
+    </body>
+
+    <!-- Human hand intrusion indicator (parked off-table when inactive) -->
+    <body name="human_hand_zone" mocap="true" pos="-0.80 0.40 0.14">
+      <geom name="g_human_palm" type="box" size="0.040 0.030 0.012" rgba="0.95 0.30 0.35 0.85" contype="0" conaffinity="0"/>
+      <geom name="g_human_wrist" type="capsule" fromto="0.04 0 0 0.14 0 0.02" size="0.018" rgba="0.95 0.30 0.35 0.70" contype="0" conaffinity="0"/>
+    </body>
+
+    {arm_body}
+  </worldbody>
+
+  <equality>
+    <joint name="gripper_sync" joint1="grip_l" joint2="grip_r" polycoef="0 1 0 0 0" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+  </equality>
+
+  <actuator>
+    {arm_act}
+  </actuator>
+</mujoco>
+"""
+        self.model = mujoco.MjModel.from_xml_string(xml)
+        self.data = mujoco.MjData(self.model)
+        self.ik_data = mujoco.MjData(self.model)
+
+        self.arm_qadr = [int(self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, n)]) for n in self.arm_jnames]
+        self.arm_dadr = [int(self.model.jnt_dofadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, n)]) for n in self.arm_jnames]
+        self.arm_aids = [int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, n)) for n in self.arm_anames]
+        self.arm_lo = np.array([self.model.actuator_ctrlrange[a, 0] for a in self.arm_aids], dtype=np.float64)
+        self.arm_hi = np.array([self.model.actuator_ctrlrange[a, 1] for a in self.arm_aids], dtype=np.float64)
+
+        self.grip_l_aid = int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, "a_grip_l"))
+        self.grip_r_aid = int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_ACTUATOR, "a_grip_r"))
+        self.grip_l_qadr = int(self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "grip_l")])
+        self.grip_r_qadr = int(self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "grip_r")])
+        self.site_id = int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_SITE, "grasp_site"))
+
+        self.q_target = self.emb_cfg["q_home"].copy()
+        for k, adr in enumerate(self.arm_qadr):
+            self.data.qpos[adr] = self.q_target[k]
+        for k, aid in enumerate(self.arm_aids):
+            self.data.ctrl[aid] = self.q_target[k]
+        self.grip_cmd_norm = -1.0
+        self._apply_gripper(-1.0)
+
+        self.obstacle_active = False
+        self.human_intruding = False
+        self.step_count = 0
+
+        for _ in range(30):
+            mujoco.mj_step(self.model, self.data)
+
+        if not cfg.headless:
+            self.renderer = mujoco.Renderer(self.model, height=cfg.camera_height, width=cfg.camera_width)
+
+    def ensure_renderer(self) -> mujoco.Renderer:
+        if self.renderer is None:
+            self.renderer = mujoco.Renderer(self.model, height=self.cfg.camera_height, width=self.cfg.camera_width)
+        return self.renderer
+
+    def _apply_gripper(self, cmd_norm: float) -> None:
+        # -1 => open (ctrl=0), +1 => fully closed (ctrl=max)
+        u = float(np.clip(0.5 * (cmd_norm + 1.0), 0.0, 1.0))
+        lo, hi = self.model.actuator_ctrlrange[self.grip_l_aid]
+        val = lo + u * (hi - lo)
+        self.data.ctrl[self.grip_l_aid] = val
+        self.data.ctrl[self.grip_r_aid] = val
+        self.grip_cmd_norm = float(np.clip(cmd_norm, -1.0, 1.0))
+
+    def get_eef_pos(self) -> np.ndarray:
+        return self.data.site_xpos[self.site_id].copy()
+
+    def get_eef_yaw(self) -> float:
+        rmat = self.data.site_xmat[self.site_id].reshape(3, 3)
+        return math.atan2(float(-rmat[1, 0]), float(-rmat[0, 0]))
+
+    def get_gripper_width(self) -> float:
+        # Total inner distance between gripper pads (meters)
+        gl = float(self.data.qpos[self.grip_l_qadr])
+        gr = float(self.data.qpos[self.grip_r_qadr])
+        return max(0.0, 2.0 * (self.gap - 0.0055) - (gl + gr))
+
+    def solve_ik(
+        self,
+        target_pos: np.ndarray,
+        target_yaw: float = 0.0,
+        q_seed: np.ndarray | None = None,
+        n_iters: int = 36,
+    ) -> tuple[np.ndarray, float]:
+        """Damped-Least-Squares IK keeping palm pointing straight down (-Z) with desired world yaw."""
+        c, s = math.cos(target_yaw), math.sin(target_yaw)
+        r_des = np.array(
+            [
+                [-c, -s, 0.0],
+                [-s, c, 0.0],
+                [0.0, 0.0, -1.0],
+            ],
+            dtype=np.float64,
+        )
+
+        self.ik_data.qpos[:] = self.data.qpos[:]
+        q = (self.q_target if q_seed is None else np.asarray(q_seed, dtype=np.float64)).copy()
+        for k, adr in enumerate(self.arm_qadr):
+            self.ik_data.qpos[adr] = q[k]
+
+        jacp = np.zeros((3, self.model.nv), dtype=np.float64)
+        jacr = np.zeros((3, self.model.nv), dtype=np.float64)
+        lam = 0.032
+
+        for _ in range(n_iters):
+            mujoco.mj_fwdPosition(self.model, self.ik_data)
+            cur_p = self.ik_data.site_xpos[self.site_id]
+            cur_r = self.ik_data.site_xmat[self.site_id].reshape(3, 3)
+            err_p = target_pos - cur_p
+            err_r = 0.5 * (
+                np.cross(cur_r[:, 0], r_des[:, 0])
+                + np.cross(cur_r[:, 1], r_des[:, 1])
+                + np.cross(cur_r[:, 2], r_des[:, 2])
+            )
+            if np.linalg.norm(err_p) < 0.0008 and np.linalg.norm(err_r) < 0.015:
+                break
+            mujoco.mj_jacSite(self.model, self.ik_data, jacp, jacr, self.site_id)
+            J = np.vstack([jacp[:, self.arm_dadr], 0.45 * jacr[:, self.arm_dadr]])
+            err = np.concatenate([err_p, 0.45 * err_r])
+            JT = J.T
+            dq = JT @ np.linalg.solve(J @ JT + (lam ** 2) * np.eye(6), err)
+            q = np.clip(q + 0.78 * dq, self.arm_lo, self.arm_hi)
+            for k, adr in enumerate(self.arm_qadr):
+                self.ik_data.qpos[adr] = q[k]
+
+        mujoco.mj_fwdPosition(self.model, self.ik_data)
+        err_mm = float(np.linalg.norm(target_pos - self.ik_data.site_xpos[self.site_id]) * 1000.0)
+        return q, err_mm
+
+    def step_eef(
+        self,
+        target_xyz: np.ndarray,
+        target_yaw: float,
+        grip_cmd: float,
+        substeps: int = 12,
+        grip_force_scale: float = 1.0,
+    ) -> dict[str, Any]:
+        """Executes one deterministic low-level IK + physics step."""
+        q_goal, ik_err_mm = self.solve_ik(np.asarray(target_xyz, dtype=np.float64), target_yaw=target_yaw)
+        self.q_target = q_goal
+        for k, aid in enumerate(self.arm_aids):
+            self.data.ctrl[aid] = q_goal[k]
+
+        # Scale gripper actuator force range safely within hardware limit (gentle compliant grasp!)
+        base_f = 14.0 * float(np.clip(grip_force_scale, 0.75, 1.35))
+        self.model.actuator_forcerange[self.grip_l_aid] = [-base_f, base_f]
+        self.model.actuator_forcerange[self.grip_r_aid] = [-base_f, base_f]
+        self._apply_gripper(grip_cmd)
+
+        for _ in range(substeps):
+            mujoco.mj_step(self.model, self.data)
+        self.step_count += 1
+
+        forces = self.get_contact_forces()
+        return {
+            "step": self.step_count,
+            "eef_pos": self.get_eef_pos(),
+            "eef_yaw": self.get_eef_yaw(),
+            "ik_err_mm": ik_err_mm,
+            "gripper_width_m": self.get_gripper_width(),
+            "forces": forces,
+        }
+
+    def settle(self, n_substeps: int = 40) -> None:
+        for _ in range(n_substeps):
+            mujoco.mj_step(self.model, self.data)
+
+    def get_contact_forces(self) -> dict[str, float]:
+        """Separates real MuJoCo contact forces by pair type (N)."""
+        obj_f = 0.0
+        table_f = 0.0
+        obs_f = 0.0
+        cf = np.zeros(6, dtype=np.float64)
+        for i in range(self.data.ncon):
+            con = self.data.contact[i]
+            g1 = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, con.geom1) or ""
+            g2 = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_GEOM, con.geom2) or ""
+            is_hand = ("pad_" in g1 or "pad_" in g2 or "palm_" in g1 or "palm_" in g2)
+            if not is_hand:
+                continue
+            mujoco.mj_contactForce(self.model, self.data, i, cf)
+            mag = float(np.linalg.norm(cf[:3]))
+            if "g_obstacle" in g1 or "g_obstacle" in g2:
+                obs_f = max(obs_f, mag)
+            elif "worktable" in g1 or "worktable" in g2 or "_floor" in g1 or "_w" in g1 or "_floor" in g2 or "_w" in g2:
+                table_f = max(table_f, mag)
+            elif any(k in g1 or k in g2 for k in ("g_vnpt_", "g_power_", "g_cable_", "g_sim_", "g_distractor_")):
+                obj_f = max(obj_f, mag)
+        return {
+            "finger_object_n": round(obj_f, 2),
+            "hand_table_n": round(table_f, 2),
+            "hand_obstacle_n": round(obs_f, 2),
+            "peak_n": round(max(obj_f, table_f, obs_f), 2),
+        }
+
+    def get_object_pose(self, obj_id: str) -> tuple[np.ndarray, float]:
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, obj_id)
+        if bid < 0:
+            raise KeyError(f"Unknown object: {obj_id}")
+        return self.data.xpos[bid].copy(), _yaw_from_quat(self.data.xquat[bid])
+
+    def is_object_grasped(self, obj_id: str) -> bool:
+        """Observable grasp check using gripper finger-object contact & proximity + non-empty gap."""
+        eef = self.get_eef_pos()
+        opos, _ = self.get_object_pose(obj_id)
+        dist = float(np.linalg.norm(eef - opos))
+        forces = self.get_contact_forces()
+        width = self.get_gripper_width()
+        # Object is grasped if grip is closed, fingers aren't pinched empty, near object, and elevated or touching
+        return (
+            self.grip_cmd_norm > 0.2
+            and dist < 0.068
+            and width > 0.015
+            and (forces["finger_object_n"] > 0.4 or opos[2] > float(self.items_meta[obj_id]["half_size"][2]) + 0.018)
+        )
+
+    def get_privileged_state(self) -> dict[str, Any]:
+        """Ground-truth simulator state (explicitly labeled as PRIVILEGED_SIM!)."""
+        objects: dict[str, dict[str, Any]] = {}
+        for name, meta in self.items_meta.items():
+            pos, yaw = self.get_object_pose(name)
+            objects[name] = {
+                "pos_xyz": pos.tolist(),
+                "yaw_rad": float(yaw),
+                "dims_xyz": list(meta["dims"]),
+                "fragile": bool(meta["fragile"]),
+                "force_limit_n": float(meta["force_limit_n"]),
+                "category": meta["category"],
+                "confidence": 1.0,
+                "source": "PRIVILEGED_SIM",
+            }
+        obs_pos = self.get_obstacle_pose()
+        return {
+            "source": "PRIVILEGED_SIM",
+            "embodiment": self.emb,
+            "eef_pos": self.get_eef_pos().tolist(),
+            "eef_yaw": float(self.get_eef_yaw()),
+            "gripper_width_m": float(self.get_gripper_width()),
+            "objects": objects,
+            "trays": {k: dict(v) for k, v in self.trays_meta.items()},
+            "obstacle_xyz": obs_pos.tolist() if obs_pos is not None else None,
+            "human_hand_in_zone": bool(self.human_intruding),
+            "forces": self.get_contact_forces(),
+        }
+
+    def get_obstacle_pose(self) -> np.ndarray | None:
+        if not self.obstacle_active:
+            return None
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
+        return self.data.xpos[bid].copy()
+
+    def _set_freejoint_pose(self, obj_id: str, xyz: np.ndarray, yaw: float) -> None:
+        jid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, f"fj_{obj_id}")
+        if jid < 0:
+            return
+        qadr = int(self.model.jnt_qposadr[jid])
+        dadr = int(self.model.jnt_dofadr[jid])
+        qw, qx, qy, qz = _quat_from_yaw(yaw)
+        self.data.qpos[qadr : qadr + 3] = xyz
+        self.data.qpos[qadr + 3 : qadr + 7] = [qw, qx, qy, qz]
+        self.data.qvel[dadr : dadr + 6] = 0.0
+        mujoco.mj_forward(self.model, self.data)
+
+    # ------------------------------------------------------------------
+    # Interactive Disturbance Injection API (Judge-Testable!)
+    # ------------------------------------------------------------------
+
+    def disturb_move_object(self, obj_id: str, dx: float = 0.05, dy: float = -0.05, dyaw: float = 0.35) -> dict[str, Any]:
+        pos, yaw = self.get_object_pose(obj_id)
+        hz = float(self.items_meta[obj_id]["half_size"][2])
+        new_pos = np.array([
+            float(np.clip(pos[0] + dx, -0.09, 0.12)),
+            float(np.clip(pos[1] + dy, -0.23, 0.23)),
+            hz + 0.002,
+        ])
+        new_yaw = yaw + dyaw
+        self._set_freejoint_pose(obj_id, new_pos, new_yaw)
+        return {"disturbance": "move_object", "obj_id": obj_id, "new_pos": new_pos.tolist(), "new_yaw": new_yaw}
+
+    def disturb_drop_object(self, obj_id: str, drop_xy: tuple[float, float] | None = None) -> dict[str, Any]:
+        """Simulates slip/drop onto the tabletop away from gripper."""
+        hz = float(self.items_meta[obj_id]["half_size"][2])
+        if drop_xy is None:
+            pos, yaw = self.get_object_pose(obj_id)
+            dx = -0.03 if pos[0] > 0.05 else 0.03
+            dy = 0.04 if pos[1] < 0.0 else -0.04
+            tx = float(np.clip(pos[0] + dx, -0.08, 0.13))
+            ty = float(np.clip(pos[1] + dy, -0.20, 0.20))
+        else:
+            tx, ty = drop_xy
+            _, yaw = self.get_object_pose(obj_id)
+        self._apply_gripper(-1.0)
+        new_pos = np.array([tx, ty, hz + 0.002])
+        self._set_freejoint_pose(obj_id, new_pos, yaw)
+        return {"disturbance": "drop_object", "obj_id": obj_id, "dropped_to": new_pos.tolist()}
+
+    def disturb_place_obstacle(self, xyz: tuple[float, float, float] | None = None) -> dict[str, Any]:
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
+        mid = int(self.model.body_mocapid[bid])
+        if xyz is None:
+            xyz = (0.12, 0.06, 0.055)
+        self.data.mocap_pos[mid] = list(xyz)
+        self.obstacle_active = True
+        mujoco.mj_forward(self.model, self.data)
+        return {"disturbance": "place_obstacle", "obstacle_xyz": list(xyz)}
+
+    def disturb_clear_obstacle(self) -> dict[str, Any]:
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
+        mid = int(self.model.body_mocapid[bid])
+        self.data.mocap_pos[mid] = [-0.80, 0.0, 0.055]
+        self.obstacle_active = False
+        mujoco.mj_forward(self.model, self.data)
+        return {"disturbance": "clear_obstacle"}
+
+    def disturb_move_tray(self, tray_id: str, new_xy: tuple[float, float]) -> dict[str, Any]:
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, tray_id)
+        mid = int(self.model.body_mocapid[bid])
+        nx = float(np.clip(new_xy[0], 0.14, 0.30))
+        ny = float(np.clip(new_xy[1], -0.24, 0.24))
+        self.data.mocap_pos[mid] = [nx, ny, 0.0]
+        self.trays_meta[tray_id]["pos"] = [nx, ny, 0.005]
+        mujoco.mj_forward(self.model, self.data)
+        return {"disturbance": "move_tray", "tray_id": tray_id, "new_xy": [nx, ny]}
+
+    def disturb_swap_trays(self) -> dict[str, Any]:
+        p_red = list(self.trays_meta["tray_red"]["pos"][:2])
+        p_blue = list(self.trays_meta["tray_blue"]["pos"][:2])
+        self.disturb_move_tray("tray_red", (p_blue[0], p_blue[1]))
+        self.disturb_move_tray("tray_blue", (p_red[0], p_red[1]))
+        return {"disturbance": "swap_trays", "tray_red": p_blue, "tray_blue": p_red}
+
+    def disturb_human_intrusion(self, present: bool = True) -> dict[str, Any]:
+        bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "human_hand_zone")
+        mid = int(self.model.body_mocapid[bid])
+        self.human_intruding = bool(present)
+        if present:
+            self.data.mocap_pos[mid] = [0.24, 0.0, 0.14]
+        else:
+            self.data.mocap_pos[mid] = [-0.80, 0.40, 0.14]
+        mujoco.mj_forward(self.model, self.data)
+        return {"disturbance": "human_intrusion", "present": self.human_intruding}
+
+    # ------------------------------------------------------------------
+    # Camera Rendering & Verification Gate
+    # ------------------------------------------------------------------
+
+    def render_rgb_depth(self, camera: str = "overhead_cam") -> tuple[np.ndarray, np.ndarray]:
+        ren = self.ensure_renderer()
+        ren.disable_depth_rendering()
+        ren.update_scene(self.data, camera=camera)
+        rgb = ren.render().copy()
+        ren.enable_depth_rendering()
+        ren.update_scene(self.data, camera=camera)
+        depth = ren.render().copy()
+        ren.disable_depth_rendering()
+        return rgb, depth
+
+    def render_rgb(self, camera: str = "hero_cam") -> np.ndarray:
+        ren = self.ensure_renderer()
+        ren.disable_depth_rendering()
+        ren.update_scene(self.data, camera=camera)
+        return ren.render().copy()
+
+    def verify_task_success(self, obj_id: str, target_tray_id: str, settle_steps: int = 40) -> dict[str, Any]:
+        """Strictly checks task completion AFTER gripper is open and object settles physically."""
+        if settle_steps > 0:
+            self.settle(settle_steps)
+        opos, _ = self.get_object_pose(obj_id)
+        tpos = np.asarray(self.trays_meta[target_tray_id]["pos"], dtype=np.float64)
+        dx = abs(float(opos[0] - tpos[0]))
+        dy = abs(float(opos[1] - tpos[1]))
+        inside_tray_xy = (dx <= TRAY_INNER_HALF - 0.004) and (dy <= TRAY_INNER_HALF - 0.004)
+        resting_in_tray = bool(0.005 <= float(opos[2]) <= 0.060)
+        gripper_released = bool(self.grip_cmd_norm < 0.0)
+        dist_xy_cm = float(math.hypot(dx, dy) * 100.0)
+        passed = bool(inside_tray_xy and resting_in_tray and gripper_released)
+        return {
+            "passed": passed,
+            "obj_id": obj_id,
+            "target_tray_id": target_tray_id,
+            "obj_pos": [round(float(v), 4) for v in opos],
+            "tray_pos": [round(float(v), 4) for v in tpos],
+            "dist_to_center_cm": round(dist_xy_cm, 2),
+            "inside_tray_xy": bool(inside_tray_xy),
+            "resting_in_tray": bool(resting_in_tray),
+            "gripper_released": bool(gripper_released),
+        }
+
+    def close(self) -> None:
+        if self.renderer is not None:
+            try:
+                self.renderer.close()
+            except Exception:
+                pass
+            self.renderer = None

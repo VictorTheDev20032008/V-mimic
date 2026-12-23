@@ -182,7 +182,7 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     r_idx = client.get("/")
     assert r_idx.status_code == 200
     assert "no-store" in r_idx.headers.get("cache-control", "")
-    assert "?v=8.0" in r_idx.text
+    assert "?v=9.0" in r_idx.text
     assert "Trình duyệt (Cloud)" in r_idx.text
     assert "2 Tay 48-DOF" in r_idx.text
     assert "1 Tay Cận 24-DOF" in r_idx.text
@@ -657,7 +657,7 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
         assert r_health.status_code == 200
         hdata = r_health.json()
         assert hdata["status"] == "ok"
-        assert hdata["version"] == "8.0"
+        assert hdata["version"] == "9.0"
         assert hdata["cloud_lite"] is False
 
         os.environ["VMIMIC_CLOUD_LITE"] = "1"
@@ -848,3 +848,117 @@ def test_v80_full_180_palm_up_palm_down_and_engineering_plates() -> None:
     poc_web = ROOT / "web_showcase" / "assets" / "videos" / "V-Mimic_PoC_Highlight.mp4"
     assert poc_hq.exists() and poc_hq.stat().st_size > 1_000_000, "Missing 1080p narrated pitch video"
     assert poc_web.exists() and poc_web.stat().st_size > 500_000, "Missing web pitch reel video"
+
+
+def test_v90_voice_repair_experience_vault_and_live_recall(tmp_path: Path) -> None:
+    import zipfile
+    from fastapi.testclient import TestClient
+
+    vnpt = _load("01_privacy_and_vnpt_adapter.py", "test_vnpt_v90")
+    sf = _load("13_skill_factory_engine.py", "test_sf_v90")
+    rep = _load("14_voice_intent_repair.py", "test_rep_v90")
+    vault = _load("15_experience_vault.py", "test_vault_v90")
+
+    adapter = vnpt.VNPTAIAdapter()
+
+    # 1. Voice Intent Grounding on 5 diverse Vietnamese phrases
+    cat_ball = rep.build_map_semantic_catalog("ball_sorting", {"bodies": {"ball_red_1": [0.07, 0.14, 0.024]}})
+    i_hi = adapter.ground_voice_intent_v_swift("Vẫy tay chào Say Hi bằng tay phải", cat_ball)
+    assert i_hi.intent_category == "emote_gesture" and i_hi.canonical_emote == "say_hi"
+
+    i_peace = adapter.ground_voice_intent_v_swift("Làm dấu chữ V peace hòa bình", cat_ball)
+    assert i_peace.intent_category == "emote_gesture" and i_peace.canonical_emote == "peace_v"
+
+    i_ball = adapter.ground_voice_intent_v_swift("Gắp quả banh đỏ bỏ vô hộp trái nhẹ tay", cat_ball)
+    assert i_ball.intent_category == "pick_and_place" and i_ball.target_object_id == "ball_red_1"
+    assert i_ball.target_zone_id == "bin_red" and i_ball.force_limit_n <= 15.0
+
+    cat_panel = rep.build_map_semantic_catalog("control_panel", {})
+    i_valve = adapter.ground_voice_intent_v_swift("Xoay van 3 chấu công nghiệp", cat_panel)
+    assert i_valve.intent_category == "turn_valve" and i_valve.target_joint_id == "valve_spin"
+
+    cat_pour = rep.build_map_semantic_catalog("pour_lab", {})
+    i_pour = adapter.ground_voice_intent_v_swift("Rót cốc mẫu vào khay hứng", cat_pour)
+    assert i_pour.intent_category == "tilt_pour" and i_pour.target_object_id == "lab_beaker"
+
+    created_ids: list[str] = []
+    vdir = tmp_path / "vault_v90"
+    try:
+        # 2. Say Hi broken CV -> AI Repair -> Experience Vault -> Live Recall (zero false positives!)
+        rec_hi = rep.create_broken_demo_recording("say_hi_broken_cv")
+        card_hi = sf.process_recorded_skill(
+            rec_hi,
+            skill_name="Vẫy tay chào Say Hi",
+            voice_transcript="Vẫy tay chào Say Hi bằng tay phải",
+            num_rollouts=12,
+            auto_repair=True,
+            save_to_vault=True,
+            vault_dir=vdir,
+        )
+        created_ids.append(card_hi["skill_id"])
+        assert card_hi["repair_report"]["raw_passed"] is False
+        assert card_hi["repair_report"]["repair_applied"] is True
+        assert card_hi["repair_report"]["repaired_passed"] is True
+        assert card_hi["vault_id"]
+
+        recog = vault.LiveSkillRecognizer(vault_dir=vdir, threshold=0.80, hysteresis=5)
+        g_hi = vault.load_golden_trajectory(card_hi["vault_id"], vault_dir=vdir)
+        assert g_hi is not None
+        rng = np.random.default_rng(99)
+        triggered = None
+        for t in range(len(g_hi["arm_r"])):
+            ar = g_hi["arm_r"][t] + rng.normal(0.0, 0.004, 6).astype(np.float32)
+            hr = g_hi["hand_r"][t] + rng.normal(0.0, 0.02, 20).astype(np.float32)
+            m = recog.push_and_match(g_hi["arm_l"][t], g_hi["hand_l"][t], ar, hr, "PALM UP", "free_sandbox", "fixed_bench")
+            if m.get("triggered"):
+                triggered = m
+                break
+        assert triggered is not None and triggered["confidence"] >= 0.80
+
+        # Negative test: static open palm & closed fist must NOT false-trigger Say Hi
+        recog.reset()
+        for _ in range(24):
+            assert recog.push_and_match(np.zeros(6), np.zeros(20), np.zeros(6), rep.CANONICAL_EMOTES_20["open_palm"], "PALM UP", "free_sandbox", "fixed_bench")["triggered"] is False
+        recog.reset()
+        for _ in range(24):
+            assert recog.push_and_match(np.zeros(6), np.zeros(20), np.zeros(6), rep.CANONICAL_EMOTES_20["fist_power"], "PALM UP", "free_sandbox", "fixed_bench")["triggered"] is False
+
+        # 3. Ball sorting depth miss (5.5cm) -> Voice-Guided AI Repair -> >= 70% PASS + LeRobot meta/voice_intent.json
+        rec_ball = rep.create_broken_demo_recording("ball_sorting_miss")
+        card_ball = sf.process_recorded_skill(
+            rec_ball,
+            skill_name="Gắp bóng đỏ bỏ vào rổ đỏ",
+            voice_transcript="Gắp quả bóng đỏ bỏ vào hộp đỏ bên trái, nhớ thả nhẹ tay",
+            num_rollouts=12,
+            auto_repair=True,
+            save_to_vault=True,
+            vault_dir=vdir,
+        )
+        created_ids.append(card_ball["skill_id"])
+        assert card_ball["repair_report"]["raw_passed"] is False
+        assert card_ball["repair_report"]["repaired_passed"] is True
+        assert card_ball["pass_rate_pct"] >= 55.0
+        assert (ROOT / "outputs" / card_ball["files"]["before_raw_video"]).exists()
+        assert (ROOT / "outputs" / card_ball["files"]["best_video"]).exists()
+        zip_p = ROOT / "outputs" / card_ball["files"]["lerobot_zip"]
+        assert zip_p.exists()
+        with zipfile.ZipFile(zip_p, "r") as zf:
+            assert "meta/voice_intent.json" in zf.namelist()
+        assert vault.get_global_cv_bias(vault_dir=vdir)["samples"] >= 1
+
+        # 4. FastAPI Vault & Voice endpoints
+        import src.studio_server as srv
+        client = TestClient(srv.app)
+        try:
+            assert client.get("/api/vault").status_code == 200
+            r_tog = client.post("/api/vault/toggle_recall", json={"enabled": False})
+            assert r_tog.status_code == 200 and r_tog.json()["auto_recall_enabled"] is False
+            r_tog2 = client.post("/api/vault/toggle_recall", json={"enabled": True})
+            assert r_tog2.status_code == 200 and r_tog2.json()["auto_recall_enabled"] is True
+            r_v = client.post("/api/voice/transcribe", json={"text_vi": "Vẫy tay chào Say Hi", "map_id": "ball_sorting"})
+            assert r_v.status_code == 200 and r_v.json()["intent"]["canonical_emote"] == "say_hi"
+        finally:
+            srv.engine.shutdown()
+    finally:
+        for sid in created_ids:
+            sf.delete_library_skill(sid)

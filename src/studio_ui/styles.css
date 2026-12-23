@@ -418,6 +418,57 @@ body {
 @media (max-width: 960px) { .lib-grid { grid-template-columns: 1fr; } }
 .lib-card {
   background: var(--panel); border: 1px solid var(--border);
+}
+
+/* V9.0 VOICE SUBTITLE, LIVE RECALL BANNER & EXPERIENCE VAULT */
+.recall-banner {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 12;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(6, 78, 59, 0.92); border: 1px solid rgba(52, 211, 153, 0.72);
+  color: #ecfdf5; font-size: 12px; font-weight: 700; letter-spacing: 0.02em;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.25); pointer-events: none;
+  white-space: nowrap;
+}
+.voice-sub-bar {
+  margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.35);
+  display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: #e2e8f0;
+}
+.voice-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: #38bdf8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25); flex: 0 0 auto;
+}
+.voice-dot.live { background: #f87171; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.25); }
+.voice-preset-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 8px; }
+.voice-chip {
+  padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(15, 23, 42, 0.9); color: #7dd3fc; font-size: 11px; cursor: pointer;
+}
+.voice-chip:hover { border-color: #34d399; color: #34d399; }
+.sf-checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0 10px; font-size: 12px; color: #cbd5e1; }
+.sf-checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ba-toggle-row { display: flex; gap: 6px; padding: 6px 10px; background: rgba(9, 11, 16, 0.9); border-bottom: 1px solid var(--border); }
+.ba-btn {
+  padding: 3px 10px; border-radius: 5px; border: 1px solid var(--border);
+  background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer;
+}
+.ba-btn.active { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.5); }
+.ba-btn.raw.active { background: rgba(248, 113, 113, 0.16); color: #fca5a5; border-color: rgba(248, 113, 113, 0.45); }
+.repair-pill {
+  margin-top: 6px; padding: 5px 8px; border-radius: 6px; font-size: 11.5px;
+  background: rgba(16, 185, 129, 0.10); border: 1px solid rgba(16, 185, 129, 0.30); color: #a7f3d0;
+}
+.vault-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 1020px) { .vault-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .vault-grid { grid-template-columns: 1fr; } }
+.vault-card {
+  background: linear-gradient(155deg, rgba(6, 78, 59, 0.18), rgba(15, 23, 42, 0.92));
+  border: 1px solid rgba(52, 211, 153, 0.32); border-radius: 9px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.vault-title { font-size: 13px; font-weight: 700; color: #f8fafc; }
+.vault-meta { font-size: 11.5px; color: #94a3b8; }
+.vault-actions { display: flex; gap: 6px; margin-top: 4px; }
   border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
 }
 .lib-card-head {

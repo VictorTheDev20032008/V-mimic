@@ -28,6 +28,44 @@
   let lastRecordingId = null;
   let selectedFile = null;
   let toastTimer = null;
+  // V9.0: Web Speech API (vi-VN) live voice capture during Record
+  let voiceRecog = null;
+  let capturedVoiceText = "";
+
+  function startVoiceCapture() {
+    capturedVoiceText = "";
+    const chk = $("chkVoiceMic");
+    if (!chk || !chk.checked) return;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      voiceRecog = new SR();
+      voiceRecog.lang = "vi-VN";
+      voiceRecog.continuous = true;
+      voiceRecog.interimResults = true;
+      if ($("voiceSubBar")) $("voiceSubBar").classList.remove("hidden");
+      if ($("voiceDot")) $("voiceDot").classList.add("live");
+      if ($("voiceSubText")) $("voiceSubText").textContent = "Đang nghe lời nói (vi-VN)...";
+      voiceRecog.onresult = (ev) => {
+        let txt = "";
+        for (let i = 0; i < ev.results.length; i++) {
+          txt += ev.results[i][0].transcript + " ";
+        }
+        capturedVoiceText = txt.trim();
+        if ($("voiceSubText")) $("voiceSubText").textContent = capturedVoiceText ? `🎙️ "${capturedVoiceText}"` : "Đang nghe lời nói (vi-VN)...";
+      };
+      voiceRecog.onerror = () => {};
+      voiceRecog.start();
+    } catch {}
+  }
+
+  function stopVoiceCapture() {
+    if (voiceRecog) {
+      try { voiceRecog.stop(); } catch {}
+      voiceRecog = null;
+    }
+    if ($("voiceDot")) $("voiceDot").classList.remove("live");
+  }
 
   function showToast(msg) {
     const el = $("captureToast");
@@ -245,6 +283,25 @@
 
   $("chkCamMirror").addEventListener("change", () => {
     postSettings({ mirror: $("chkCamMirror").checked });
+  });
+
+  if ($("chkAutoRecall")) {
+    $("chkAutoRecall").addEventListener("change", async () => {
+      try {
+        await fetch("/api/vault/toggle_recall", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: $("chkAutoRecall").checked }),
+        });
+        showToast($("chkAutoRecall").checked ? "Đã bật Tự nhận diện Kho Kinh Nghiệm" : "Đã tắt Auto-Recall");
+      } catch {}
+    });
+  }
+
+  document.querySelectorAll(".voice-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      if ($("inVoiceTranscript")) $("inVoiceTranscript").value = chip.dataset.voice || "";
+    });
   });
 
   $("inZSens").addEventListener("input", () => {
@@ -614,12 +671,14 @@
     setError("");
     const r = await fetch("/api/record/start", { method: "POST" });
     if (r.ok) {
+      startVoiceCapture();
       $("btnRecord").classList.add("hidden");
       $("btnStopRecord").classList.remove("hidden");
     }
   });
 
   $("btnStopRecord").addEventListener("click", async () => {
+    stopVoiceCapture();
     $("btnStopRecord").disabled = true;
     $("btnStopRecord").textContent = "Đang lưu bản quay...";
     try {
@@ -632,9 +691,12 @@
         $("skillFactoryPanel").classList.remove("hidden");
         $("sfProgressWrap").classList.add("hidden");
         $("sfDoneBar").classList.add("hidden");
-        $("sfRecMeta").textContent = `Đã ghi ${data.total_frames} khung (${data.duration_sec}s) trên Map "${MAP_LABELS[data.map_id] || data.map_id}" — đặt tên skill để AI nhân bản song song!`;
+        $("sfRecMeta").textContent = `Đã ghi ${data.total_frames} khung (${data.duration_sec}s) trên Map "${MAP_LABELS[data.map_id] || data.map_id}" — kiểm tra lời nói để AI hiểu ý định, sửa sai & lưu Kho Kinh Nghiệm!`;
         if (!$("inSkillName").value.trim()) {
           $("inSkillName").value = `${MAP_LABELS[data.map_id] || "Kỹ năng tùy chỉnh"} (${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`;
+        }
+        if ($("inVoiceTranscript") && capturedVoiceText) {
+          $("inVoiceTranscript").value = capturedVoiceText;
         }
         $("skillFactoryPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -664,14 +726,16 @@
   if ($("btnRunSkillFactory")) {
     $("btnRunSkillFactory").addEventListener("click", async () => {
       const sName = ($("inSkillName").value || "").trim() || "Kỹ năng 2 tay tùy chỉnh";
-      const sNotes = ($("inSkillNotes").value || "").trim();
+      const vTxt = ($("inVoiceTranscript") ? $("inVoiceTranscript").value : "").trim();
+      const autoRep = $("chkAutoRepair") ? $("chkAutoRepair").checked : true;
+      const saveVault = $("chkSaveVault") ? $("chkSaveVault").checked : true;
       setError("");
       $("btnRunSkillFactory").disabled = true;
       $("sfDoneBar").classList.add("hidden");
       $("sfProgressWrap").classList.remove("hidden");
       $("sfProgressFill").style.width = "5%";
       $("sfProgressPct").textContent = "5%";
-      $("sfProgressMsg").textContent = `Đang khởi chạy ${selectedRollouts} mô phỏng vật lý song song...`;
+      $("sfProgressMsg").textContent = `Đang phân tích lời nói, sửa lỗi & nhân bản ${selectedRollouts} mô phỏng...`;
 
       try {
         const r = await fetch("/api/skill/process", {
@@ -680,7 +744,10 @@
           body: JSON.stringify({
             recording_id: lastRecordingId,
             skill_name: sName,
-            skill_notes: sNotes,
+            skill_notes: vTxt,
+            voice_transcript: vTxt,
+            auto_repair: autoRep,
+            save_to_vault: saveVault,
             num_rollouts: selectedRollouts,
           }),
         });
@@ -699,11 +766,17 @@
               clearInterval(poll);
               $("btnRunSkillFactory").disabled = false;
               const card = job.result;
+              const rep = card.repair_report || {};
+              const repTag = rep.repair_applied
+                ? ` · AI Sửa Sai (${rep.raw_passed ? "PASS" : "FAIL"} → ${rep.repaired_passed ? "PASS" : "Cải thiện"}, giữ ${rep.style_preservation_pct || 0}% phong cách)`
+                : "";
+              const vaultTag = card.vault_id ? " · Đã lưu Kho Kinh Nghiệm" : "";
               $("sfDoneBar").classList.remove("hidden");
-              $("sfDoneSummary").textContent = `✓ Đã xuất "${card.skill_name}": ${card.passed_rollouts}/${card.num_rollouts} PASS (${card.pass_rate_pct}%) · Điểm ${card.best_quality_score}/100 · ${card.lerobot_frames} frames LeRobot v2.1 (${card.elapsed_sec}s)`;
+              $("sfDoneSummary").textContent = `✓ "${card.skill_name}": ${card.passed_rollouts}/${card.num_rollouts} PASS (${card.pass_rate_pct}%) · ${card.best_quality_score}/100${repTag}${vaultTag}`;
               if (card.files && card.files.lerobot_zip) {
                 $("btnSfDownloadZip").href = `/api/files/${card.files.lerobot_zip}`;
               }
+              loadExperienceVault();
               loadUserLibrary();
             } else if (job.status === "error") {
               clearInterval(poll);
@@ -769,6 +842,17 @@
       if ($("telIkMs")) $("telIkMs").textContent = `${(t.ik_ms ?? 0).toFixed(1)} ms`;
       if ($("telPinchMm")) $("telPinchMm").textContent = `${(t.min_pinch_mm ?? 85).toFixed(1)} mm`;
       if ($("telHands")) $("telHands").textContent = `${t.hands_count ?? (t.hand_detected ? 1 : 0)} / 2`;
+      if ($("hdrVaultCount")) $("hdrVaultCount").textContent = String(t.vault_count ?? 0);
+      if ($("chkAutoRecall") && typeof t.auto_recall_enabled === "boolean") $("chkAutoRecall").checked = t.auto_recall_enabled;
+      if ($("recallBanner")) {
+        if (t.recalled_skill_name) {
+          const pctR = Math.round((t.recalled_confidence || 1.0) * 100);
+          $("recallBanner").textContent = `RECALL ĐÃ HỌC: "${t.recalled_skill_name}" · ${pctR}%`;
+          $("recallBanner").classList.remove("hidden");
+        } else {
+          $("recallBanner").classList.add("hidden");
+        }
+      }
       if ($("palmOriBadge")) {
         const ori = t.palm_orientation || "PALM UP · NGỬA";
         const deg = Math.round(t.palm_roll_deg ?? 0);
@@ -959,8 +1043,53 @@
   }
 
   // ------------------------------------------------------------------
-  // 6. THƯ VIỆN SIMULATION OUTPUT & SHADOW 24-DOF BENCHMARK DEMOS
+  // 6. KHO KINH NGHIỆM TỰ HỌC (EXPERIENCE VAULT) & THƯ VIỆN SIMULATION
   // ------------------------------------------------------------------
+  async function loadExperienceVault() {
+    const grid = $("experienceVaultGrid");
+    if (!grid) return;
+    try {
+      const r = await fetch("/api/vault");
+      const data = await r.json();
+      const items = data.skills || [];
+      const bias = data.cv_bias || {};
+      if ($("hdrVaultCount")) $("hdrVaultCount").textContent = String(items.length);
+      if ($("cvBiasBadge")) {
+        const nS = bias.samples || 0;
+        const bx = bias.arm_xyz_bias_m || [0, 0, 0];
+        $("cvBiasBadge").textContent = `CV Bias: ${nS} mẫu học (${Math.round((bx[0] || 0) * 100)}/${Math.round((bx[1] || 0) * 100)}/${Math.round((bx[2] || 0) * 100)} cm)`;
+      }
+      if (!items.length) {
+        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;">Kho Kinh Nghiệm chưa có kỹ năng nào. Quay 1 thao tác kèm lời nói (VD: "Vẫy tay chào Say Hi") để AI sửa sai &amp; ghi nhớ!</div>`;
+        return;
+      }
+      grid.innerHTML = items.map((v) => `
+        <div class="vault-card">
+          <div class="vault-title">${v.skill_name}</div>
+          <div class="vault-meta">Loại: <strong>${v.intent_category}</strong> · Điểm: <strong class="emerald">${v.quality_score}/100</strong> · ${v.n_frames} frames</div>
+          <div class="vault-meta">${v.repair_summary_vi || ""}</div>
+          <div class="vault-actions">
+            <button type="button" class="btn btn-emerald btn-play-vault" data-vid="${v.vault_id}" style="padding:4px 10px;font-size:11.5px;">▶ Chạy trên Tay 3D</button>
+            <button type="button" class="btn btn-ghost btn-del-vault" data-vid="${v.vault_id}" style="padding:4px 8px;font-size:11.5px;color:#fca5a5;">✕</button>
+          </div>
+        </div>
+      `).join("");
+      grid.querySelectorAll(".btn-play-vault").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`/api/vault/trigger/${b.dataset.vid}`, { method: "POST" }).catch(() => {});
+          switchTab("capture");
+          showToast("Đang phát Quỹ Đạo Vàng từ Kho Kinh Nghiệm!");
+        });
+      });
+      grid.querySelectorAll(".btn-del-vault").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`/api/vault/${b.dataset.vid}`, { method: "DELETE" }).catch(() => {});
+          loadExperienceVault();
+        });
+      });
+    } catch {}
+  }
+
   async function loadUserLibrary() {
     const grid = $("userLibraryGrid");
     if (!grid) return;
@@ -980,6 +1109,18 @@
         const compatTags = (s.market_compatible || []).map((c) => `<span class="lib-tag">${c}</span>`).join("");
         const mountLbl = s.mount_mode === "fixed_bench" ? "Khóa cẳng tay" : "2 Tay vươn gắp";
         const cmdSafe = (s.train_cmd || "").replace(/"/g, "&quot;");
+        const rep = s.repair_report || {};
+        const hasBefore = !!(s.files && s.files.before_raw_video);
+        const tsNow = Date.now();
+        const baBar = hasBefore ? `
+          <div class="ba-toggle-row">
+            <button type="button" class="ba-btn active" data-src="/api/files/${s.files.best_video}?t=${tsNow}">Sau AI Sửa (Best)</button>
+            <button type="button" class="ba-btn raw" data-src="/api/files/${s.files.before_raw_video}?t=${tsNow}">Trước Sửa (Bản Gốc)</button>
+          </div>
+        ` : "";
+        const repPill = rep.repair_applied
+          ? `<div class="repair-pill">AI Sửa Sai: <strong>${rep.raw_passed ? "PASS" : "FAIL"} → ${rep.repaired_passed ? "PASS" : "Cải thiện"}</strong> · Giữ phong cách <strong>${rep.style_preservation_pct || 0}%</strong></div>`
+          : "";
         return `
           <div class="lib-card">
             <div class="lib-card-head">
@@ -989,9 +1130,11 @@
               </div>
               <span class="tag-pass">${s.passed_rollouts}/${s.num_rollouts} PASS (${s.pass_rate_pct}%)</span>
             </div>
-            <video controls muted loop playsinline poster="/api/files/${s.files.thumbnail}" src="/api/files/${s.files.best_video}?t=${Date.now()}"></video>
+            ${baBar}
+            <video controls muted loop playsinline poster="/api/files/${s.files.thumbnail}" src="/api/files/${s.files.best_video}?t=${tsNow}"></video>
             <div class="lib-card-body">
               <div class="muted">${s.goal_summary_vi || ""}</div>
+              ${repPill}
               <div class="lib-metrics">
                 <div class="lib-m"><span>Chất lượng</span><strong class="emerald">${s.best_quality_score}/100</strong></div>
                 <div class="lib-m"><span>LeRobot Eps</span><strong>${s.lerobot_episodes} tập</strong></div>
@@ -1010,6 +1153,16 @@
         `;
       }).join("");
 
+      grid.querySelectorAll(".ba-toggle-row").forEach((row) => {
+        const vid = row.parentElement.querySelector("video");
+        row.querySelectorAll(".ba-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            row.querySelectorAll(".ba-btn").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (vid) { vid.src = btn.dataset.src; vid.play().catch(() => {}); }
+          });
+        });
+      });
       grid.querySelectorAll(".btn-copy-train").forEach((b) => {
         b.addEventListener("click", () => {
           navigator.clipboard?.writeText(b.dataset.cmd).catch(() => {});
@@ -1027,7 +1180,7 @@
     } catch {}
   }
 
-  if ($("btnRefreshLibrary")) $("btnRefreshLibrary").addEventListener("click", loadUserLibrary);
+  if ($("btnRefreshLibrary")) $("btnRefreshLibrary").addEventListener("click", () => { loadExperienceVault(); loadUserLibrary(); });
 
   async function loadShadowDemos() {
     try {
@@ -1126,8 +1279,9 @@
     }
   }
 
-  // Khởi tạo giao diện v7.0 (Always-On Live 3D Twin + Thư viện Simulation)
+  // Khởi tạo giao diện v9.0 (Always-On Live 3D Twin + Experience Vault + Thư viện Simulation)
   syncCamViewUI("front");
   syncHandAndMapUI();
+  loadExperienceVault();
   loadUserLibrary();
 })();

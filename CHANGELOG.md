@@ -5,6 +5,19 @@
 
 ---
 
+## Phiên bản v9.0 (23/12/2026) — Sửa Sai Quỹ Đạo Bằng Lời Nói, Kho Kinh Nghiệm Tự Học (`Experience Vault`) & Tự Nhận Diện Live Recall (`< 2 ms`)
+* **Hoàn thiện kiến trúc 2 vòng lặp khép kín *Talk · Show · Heal · Remember · Recall*:**
+  * **Vòng lặp 1 (Dạy + Lời nói → Tự sửa sai → Nhân bản → Ghi nhớ):** Thu lời nói tiếng Việt song song lúc quay (`Web Speech API vi-VN` + cổng **`VNPT SmartVoice STT`**) → **`VNPT V Swift (120B)`** phân giải mục đích thật (`VoiceIntentSpec`, hỗ trợ cả *Emote 5 ngón* lẫn *thao tác vật lý công nghiệp*) → Chạy lại bản gốc trong MuJoCo để chẩn đoán lỗi CV/độ sâu webcam → **`14_voice_intent_repair.py`** tự sửa quỹ đạo bảo toàn phong cách người (Sim-in-the-Loop + render video **`before_raw.mp4`** đối chiếu Trước/Sau) → Nhân bản song song `30–300` lượt với **piecewise MimicGen** → **`VNPT V Flash (35B)` AI Critic 5 Trục** chọn Best-of-N & xuất gói **`LeRobotDataset v2.1`** kèm `meta/voice_intent.json`.
+  * **Vòng lặp 2 (Nhớ & Tự chạy chuẩn ở các lần sau):** **`15_experience_vault.py`** lưu **Quỹ Đạo Vàng 48-DOF** (`golden_traj.npz`), **Chữ Ký CV 16 Chiều** (bản thô lẫn bản sửa chuẩn), và cập nhật dần **sai lệch hệ thống của webcam (`global_cv_bias`, EMA `α=0,35`)**. Lần sau người dùng làm lại cử chỉ đã học (như vẫy tay *"Say Hi"*), **`LiveSkillRecognizer`** (`< 2 ms/frame`, chống rung **Hysteresis 5 khung hình**) tự nhận diện và gọi thẳng Quỹ Đạo Vàng mượt mà mà không cần bắt chước mơ hồ.
+* **Nâng cấp thao tác kẹp 5 ngón thật *Thumb-Backstop-First Pick-Lift-Drop* (`src/14_voice_intent_repair.py`)** tự động chặn ngón cái trước → kẹp cúp 5 ngón → nhấc `11,5 cm` vượt thành rổ `4,6 cm` → thả đúng tâm rổ đích, kết hợp **piecewise MimicGen** (`w=1.0` tới `t=0.60`, chuyển mượt về `0.0` tại `t=0.82`).
+* **Kiểm chứng thực nghiệm Ablation thật trên MuJoCo (`outputs/benchmark_v1/v90_repair_and_recall_ablation.json`):**
+  * **Kịch bản A (`Say Hi` bị CV lỗi cụp ngón 57° + lật cổ tay 54°):** Bản thô **`0/12 (0,0%)`** → AI Sửa Sai **`20/20 PASS (100,0%)`**, điểm **`94,3/100`**, sai số ngón giảm **`57° → 8°`**, bảo toàn phong cách **`87,1%`**, **`LiveSkillRecognizer` tự nhận diện sóng vẫy nhiễu mới `94,0%` (`0` nhận nhầm trên tay xòe đứng yên & nắm đấm)**.
+  * **Kịch bản B (`Gắp bóng đỏ bỏ rổ đỏ` bị lệch độ sâu webcam `5,5 cm` ngang & `4,5 cm` cao):** Bản thô **`0/12 (0,0%)` (`12,3 cm`)** → AI Sửa Sai **`13/20 PASS (65,0%)`** dưới nhiễu DR gắt (`±2,6 cm XY`, `±20% ma sát`, `±15% khối lượng`), điểm **`86,1/100`**, **`1,1 cm` chính giữa lòng rổ đỏ**, bảo toàn phong cách **`95,2%`**.
+* **Nâng cấp Backend FastAPI (`src/studio_server.py`, `/health v9.0`), Giao diện Studio (`src/studio_ui/`) & Web Showcase (`web_showcase/`):**
+  * Bổ sung endpoint `/api/voice/transcribe`, `/api/vault`, `/api/vault/toggle_recall`, `/api/vault/trigger/{vault_id}`, `DELETE /api/vault/{vault_id}`.
+  * Thêm **Mic lời nói `vi-VN` live**, thanh phụ đề trực tiếp, **4 chip câu mẫu 1-click**, badge nổi **`RECALL ĐÃ HỌC`**, khu vực **Kho Kinh Nghiệm Tự Học** (`▶ Chạy trên Tay 3D`), và công tắc xem video **`Sau AI Sửa (Best)` / `Trước Sửa (Bản Gốc)`** ngay trong Thư viện Simulation.
+* **Kiểm thử tự động mở rộng lên 21/21 PASS (`tests/test_pipeline.py`).**
+
 ## Phiên bản v8.1 (23/12/2026) — Video Thuyết Minh 3D Full HD 1080p & 4 Video Đồ Họa Chuyển Động Trực Tiếp Trên Web
 * **Dựng mới toàn diện Video Thuyết Trình Full HD 1080p có thuyết minh giọng Việt Neural TTS (`proposal_round1/V-Mimic_PoC_Highlight.mp4`, `src/render_poc_video.py`, `95,3 giây · 8 Hồi · 1920×1080 · 30 FPS`):**
   * Kết hợp phong cách điện ảnh **Obsidian Minimalist + Kinetic Typography (đếm số động)** + **Animation 3D MuJoCo CAD thật** + **Video rollout vật lý thật (`22/30 PASS` 48-DOF, 4 kỹ năng Shadow-24, Physics Gate & Ablation `+91,7%`)**.

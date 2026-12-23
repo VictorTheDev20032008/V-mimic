@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=8.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=9.0" />
 </head>
 <body>
   <!-- TOP NAVIGATION BAR (OBSIDIAN FLOATING PILL NAV) -->
@@ -58,6 +58,7 @@
                 </div>
               </div>
               <div class="vp-body vp-interactive" id="robotViewport">
+                <div class="recall-banner hidden" id="recallBanner"></div>
                 <img id="robotFeed" src="/api/stream/robot" alt="Live MuJoCo 3D Twin" draggable="false" />
                 <div class="orbit-hint">Kéo xoay 3D · Cuộn zoom · Shift+kéo dịch</div>
                 <div class="orbit-hud" id="orbitHud">
@@ -70,24 +71,40 @@
             </div>
           </div>
 
+          <!-- Live Vietnamese Voice Subtitle Bar (Web Speech API vi-VN -> VNPT SmartVoice) -->
+          <div class="voice-sub-bar hidden" id="voiceSubBar">
+            <span class="voice-dot" id="voiceDot"></span>
+            <span id="voiceSubText">Đang nghe lời nói mô tả hành động (vi-VN)...</span>
+          </div>
+
           <!-- Zero-Code Skill Factory Drawer (Opens automatically after Stop Record!) -->
           <div class="factory-panel hidden" id="skillFactoryPanel">
             <div class="panel-head" style="margin-bottom:10px;">
               <div>
-                <h3>⚡ Đặt Tên Skill &amp; AI Nhân Bản Hàng Loạt</h3>
-                <span class="muted" id="sfRecMeta">Đã ghi xong bản thao tác — AI sẽ làm mượt, tự suy luận mục tiêu &amp; nhân bản vật lý chuẩn tay Shadow E3M5.</span>
+                <h3>⚡ Hiểu Lời Nói, AI Tự Sửa Sai &amp; Nhân Bản Hàng Loạt</h3>
+                <span class="muted" id="sfRecMeta">Đã ghi xong bản thao tác — AI dùng lời nói để xác định mục đích, tự sửa sai quỹ đạo trên MuJoCo &amp; lưu vào Kho Kinh Nghiệm.</span>
               </div>
               <button type="button" class="btn btn-ghost" id="btnCloseFactory" style="padding:5px 10px;">✕</button>
             </div>
             <div class="factory-grid">
               <div>
                 <label class="field-label">Tên Skill bạn vừa quay (tự đặt bất kỳ)</label>
-                <input type="text" id="inSkillName" class="input" placeholder="VD: Sắp xếp bóng đỏ vào rổ trái..." />
+                <input type="text" id="inSkillName" class="input" placeholder="VD: Vẫy tay chào Say Hi / Gắp bóng đỏ..." />
               </div>
               <div>
-                <label class="field-label">Mô tả mục tiêu (tùy chọn cho VNPT V Swift)</label>
-                <input type="text" id="inSkillNotes" class="input" placeholder="VD: Dùng tay trái ôm bóng lùa vào khay màu đỏ" />
+                <label class="field-label">Lời nói mô tả mục đích (VNPT SmartVoice · AI dùng để sửa lỗi)</label>
+                <input type="text" id="inVoiceTranscript" class="input" placeholder="VD: Vẫy tay chào Say Hi / Gắp bóng đỏ bỏ vào hộp đỏ nhẹ tay" />
               </div>
+            </div>
+            <div class="voice-preset-row">
+              <button type="button" class="voice-chip" data-voice="Vẫy tay chào Say Hi bằng tay phải">Mẫu: Vẫy tay Say Hi</button>
+              <button type="button" class="voice-chip" data-voice="Gắp quả bóng đỏ bỏ vào rổ đỏ bên trái, nhớ thả nhẹ tay">Mẫu: Gắp bóng đỏ bỏ rổ</button>
+              <button type="button" class="voice-chip" data-voice="Xoay van 3 chấu công nghiệp sang phải">Mẫu: Xoay van 3 chấu</button>
+              <button type="button" class="voice-chip" data-voice="Rót cốc bi mẫu vào khay hứng nhẹ nhàng">Mẫu: Rót cốc mẫu</button>
+            </div>
+            <div class="sf-checks">
+              <label><input type="checkbox" id="chkAutoRepair" checked /> AI Tự phân tích &amp; sửa sai quỹ đạo robot (Before vs After)</label>
+              <label><input type="checkbox" id="chkSaveVault" checked /> Lưu vào Kho Kinh Nghiệm (lần sau tự nhận diện &amp; chạy chuẩn)</label>
             </div>
             <div class="factory-bar">
               <div class="rollout-pills" id="rolloutTierGroup">
@@ -307,6 +324,14 @@
                   <input type="checkbox" id="chkCamMirror" checked />
                   <span>Lật gương</span>
                 </label>
+                <label class="switch-row">
+                  <input type="checkbox" id="chkVoiceMic" checked />
+                  <span>Mic lời nói</span>
+                </label>
+                <label class="switch-row">
+                  <input type="checkbox" id="chkAutoRecall" checked />
+                  <span>Tự nhớ (<span id="hdrVaultCount">0</span>)</span>
+                </label>
               </div>
             </div>
 
@@ -364,11 +389,21 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VIEW 2: THƯ VIỆN SIMULATION OUTPUT (CUSTOM + SHADOW BENCHMARKS)  -->
+    <!-- VIEW 2: THƯ VIỆN SIMULATION OUTPUT & KHO KINH NGHIỆM TỰ HỌC      -->
     <!-- ================================================================ -->
     <section class="view" id="view-simulation">
       <div class="section-head-sm" style="margin-top:0;">
-        <h3>Thư viện Skill của Bạn (Zero-Code AI Factory · Chuẩn Tay Thật Shadow E3M5)</h3>
+        <h3>Kho Kinh Nghiệm Tự Học (Experience Vault · Tự Nhận Diện &amp; Chạy Quỹ Đạo Vàng)</h3>
+        <span class="tag-pass" id="cvBiasBadge">CV Bias: 0 mẫu học</span>
+      </div>
+      <div class="vault-grid" id="experienceVaultGrid">
+        <div class="card muted" style="grid-column:1/-1;">Kho Kinh Nghiệm chưa có kỹ năng nào. Hãy quay 1 thao tác kèm lời nói (VD: "Vẫy tay chào Say Hi") để AI sửa sai &amp; ghi nhớ!</div>
+      </div>
+
+      <div class="divider" style="margin:16px 0;"></div>
+
+      <div class="section-head-sm">
+        <h3>Thư viện Skill của Bạn (So Sánh Trước / Sau AI Sửa · Chuẩn Tay Shadow E3M5)</h3>
         <button type="button" class="btn btn-ghost" id="btnRefreshLibrary" style="padding:5px 11px;font-size:12px;">↻ Làm mới</button>
       </div>
       <div class="lib-grid" id="userLibraryGrid">
@@ -429,6 +464,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=8.0"></script>
+  <script src="/static/app.js?v=9.0"></script>
 </body>
 </html>

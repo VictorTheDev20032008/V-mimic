@@ -218,10 +218,10 @@
       },
     },
     {
-      tab: "04 · Physics Gate",
-      provider: "MUJOCO CONTACT FORCE VERIFICATION + V SWIFT PATCH",
-      title: "Kiểm định Vật lý Cứng & Chẩn đoán Lỗi Khép kín",
-      desc: "Chặn 100% mẫu trượt rơi hoặc quá lực tiếp xúc (mj_contactForce). Các mẫu loại được V Swift chẩn đoán nguyên nhân và đề xuất bản vá tham số.",
+      tab: "04 · AI Repair & Gate",
+      provider: "VOICE-GUIDED RESIDUAL REPAIR + PHYSICS GATE + AI CRITIC",
+      title: "Tự Sửa Sai Từ Lời Nói & Kiểm Định Vật Lý Cứng",
+      desc: "So sánh bản quay gốc với mục đích trong lời nói (VNPT SmartVoice + V Swift), tự sửa sai quỹ đạo bảo toàn phong cách người trên MuJoCo (Before vs After), nhân bản ×300 và chấm điểm 5 trục bằng VNPT V Flash.",
       json: {
         total_generated: D.manifest.qa_report.total_generated,
         passed: D.manifest.qa_report.passed_physics_gate,
@@ -231,10 +231,10 @@
       },
     },
     {
-      tab: "05 · LeRobot v2.1",
-      provider: "VNPT V FLASH (35B) + HUGGING FACE LEROBOT v2.1",
-      title: "Xuất Chuẩn Dữ liệu Thương mại (Parquet + MP4)",
-      desc: "Đóng gói chuẩn LeRobotDataset v2.1 mang đúng tên khớp thương mại Shadow E3M5 / Inspire G1 / LEAP Hand, sẵn sàng chạy thẳng lệnh huấn luyện ACT / SmolVLA.",
+      tab: "05 · Vault & LeRobot",
+      provider: "EXPERIENCE VAULT (RECALL < 2ms) + LEROBOT v2.1",
+      title: "Kho Kinh Nghiệm Tự Học & Xuất Chuẩn Thương Mại",
+      desc: "Lưu Quỹ Đạo Vàng 48-DOF, chữ ký CV 16 chiều & sai lệch CV Bias sau mỗi lần sửa để lần sau giơ tay làm lại (VD: Say Hi) robot tự nhận diện & chạy mượt ngay lập tức; đồng thời xuất gói LeRobot v2.1 kèm meta/voice_intent.json.",
       json: { qa_report: D.manifest.qa_report, lerobot_meta_info: D.lerobot_info },
     },
   ];

@@ -1,0 +1,58 @@
+{
+  "version": "v9.0",
+  "scenario_a_say_hi_broken_cv": {
+    "raw_no_repair": {
+      "passed": 0,
+      "total": 12,
+      "pass_rate_pct": 0.0,
+      "error_metric": "Sai số ngón 57° · Biên độ vẫy 0.25"
+    },
+    "voice_guided_ai_repair": {
+      "passed": 20,
+      "total": 20,
+      "pass_rate_pct": 100.0,
+      "best_quality_score": 94.3,
+      "style_preservation_pct": 87.1,
+      "error_metric": "Sai số ngón 8° · Biên độ vẫy 1.16"
+    },
+    "live_skill_recall": {
+      "noisy_wave_triggered": true,
+      "noisy_wave_confidence": 0.94,
+      "static_open_palm_false_positive": false,
+      "static_closed_fist_false_positive": false
+    }
+  },
+  "scenario_b_ball_sorting_depth_error": {
+    "raw_no_repair": {
+      "passed": 0,
+      "total": 12,
+      "pass_rate_pct": 0.0,
+      "error_metric": "Lệch tâm tay 3.6 cm · Cách đích 12.3 cm"
+    },
+    "voice_guided_ai_repair": {
+      "passed": 13,
+      "total": 20,
+      "pass_rate_pct": 65.0,
+      "best_quality_score": 86.1,
+      "repair_iterations": 1,
+      "style_preservation_pct": 95.2,
+      "error_metric": "Lệch tâm tay 1.5 cm · Cách đích 1.1 cm"
+    },
+    "cv_calibration_learned": {
+      "samples": 2,
+      "arm_xyz_bias_m": [
+        0.028,
+        0.0128,
+        0.0394
+      ],
+      "finger_curl_bias_5": [
+        -0.04,
+        -0.1311,
+        -0.1293,
+        -0.1333,
+        -0.0405
+      ],
+      "updated_at": "2026-12-23 23:13:22"
+    }
+  }
+}

@@ -62,6 +62,8 @@ def _load(filename: str, mod_name: str):
 
 vnpt_mod = _load("01_privacy_and_vnpt_adapter.py", "sf_vnpt")
 ws_mod = _load("12_bimanual_shadow_workstation.py", "sf_ws")
+rep_mod = _load("14_voice_intent_repair.py", "sf_rep")
+vault_mod = _load("15_experience_vault.py", "sf_vault")
 
 # Danh sách đầy đủ tên khớp & bộ truyền động chuẩn thị trường cho LeRobotDataset v2.1!
 STATE_60_NAMES: list[str] = (
@@ -310,6 +312,9 @@ def _run_single_rollout(
     record_frames: bool = False,
     orbit_cam: dict[str, Any] | None = None,
     sim_local: Any | None = None,
+    intent_spec: Any | None = None,
+    ref_act_52: np.ndarray | None = None,
+    style_preservation_hint: float = 95.0,
 ) -> dict[str, Any]:
     """
     Chạy 1 lượt mô phỏng vật lý thật trong MuJoCo với Domain Randomization (vị trí vật, khối lượng,
@@ -349,17 +354,24 @@ def _run_single_rollout(
         if goal["goal_type"] == "object_manipulation":
             pbody = goal["primary_body"]
             if pbody in start_state["bodies"]:
-                ref_p0 = np.array(goal["moved_bodies"][0]["start_xyz"][:2], dtype=np.float32)
-                cur_p0 = np.array(start_state["bodies"][pbody][:2], dtype=np.float32)
-                d_obj = cur_p0 - ref_p0
-                # Áp dụng bù MimicGen mượt giảm dần từ pha tiếp cận về pha thả vào khay cố định
-                t_arr = np.linspace(0.0, 1.0, len(al_use), dtype=np.float32)
-                adapt_w = np.clip(1.0 - 0.85 * t_arr, 0.15, 1.0)[:, None]
-                # Xác định tay nào hoạt động gần vật hơn
-                if cur_p0[1] >= 0.0:
-                    al_use[:, :2] += adapt_w * d_obj[None, :]
-                else:
-                    ar_use[:, :2] += adapt_w * d_obj[None, :]
+                ref_xyz = goal.get("ref_start_xyz") or (goal.get("moved_bodies") or [{}])[0].get("start_xyz")
+                if ref_xyz is not None:
+                    ref_p0 = np.array(ref_xyz[:2], dtype=np.float32)
+                    cur_p0 = np.array(start_state["bodies"][pbody][:2], dtype=np.float32)
+                    d_obj = cur_p0 - ref_p0
+                    # Piecewise MimicGen: neo 100% theo vật thể lúc tiếp cận/kẹp/nhấc (t<=0.60), chuyển mượt về tâm khay cố định (t>=0.82)!
+                    t_arr = np.linspace(0.0, 1.0, len(al_use), dtype=np.float32)
+                    adapt_w = np.where(
+                        t_arr <= 0.60,
+                        1.0,
+                        np.where(t_arr >= 0.82, 0.0, (0.82 - t_arr) / (0.82 - 0.60)),
+                    ).astype(np.float32)[:, None]
+                    pref_h = goal.get("active_hand", "auto")
+                    use_left = (pref_h == "left") or (pref_h not in ("left", "right") and cur_p0[1] >= 0.0)
+                    if use_left:
+                        al_use[:, :2] += adapt_w * d_obj[None, :]
+                    else:
+                        ar_use[:, :2] += adapt_w * d_obj[None, :]
 
         # Biến thiên tốc độ thực thi nhẹ (0.92x..1.08x) + nhiễu cảm biến nhỏ
         n_orig = len(al_use)
@@ -464,19 +476,51 @@ def _run_single_rollout(
             passed = same_sign and (ratio >= 0.55) and safety_ok
             goal_score = float(np.clip(100.0 * min(1.0, ratio), 0.0, 100.0))
             reason = f"{pj}_dq={dq:+.2f}"
+        elif goal["goal_type"] == "emote_gesture":
+            canon_key = str(goal.get("canonical_emote", "say_hi"))
+            target_h = rep_mod.CANONICAL_EMOTES_20.get(canon_key, rep_mod.CANONICAL_EMOTES_20["say_hi"])
+            ah = hl_use if goal.get("active_hand", "right") == "left" else hr_use
+            aa = al_use if goal.get("active_hand", "right") == "left" else ar_use
+            f_idxs = list(rep_mod._FINGER_MAIN_IDXS)
+            finger_err = float(np.mean(np.abs(ah[:, f_idxs] - target_h[f_idxs])))
+            wave_rng = float(np.max(ah[:, 0]) - np.min(ah[:, 0])) + float(np.max(aa[:, 1]) - np.min(aa[:, 1])) * 4.5
+            ok_wave = (canon_key != "say_hi") or (wave_rng >= 0.30)
+            passed = (finger_err <= 0.38) and ok_wave and (smooth_score >= 60.0) and safety_ok
+            goal_score = float(np.clip(100.0 - finger_err * 95.0, 0.0, 100.0))
+            reason = f"{canon_key}_ferr={finger_err:.2f}_wave={wave_rng:.2f}"
         else:
             # Kỹ năng cử chỉ tinh xảo 48-DOF (đạt chuẩn khi bám khớp < 12.5°, độ mượt cao, 0 sốc lực)
             passed = (mean_track_err_deg <= 12.5) and (smooth_score >= 65.0) and safety_ok
             goal_score = track_score
             reason = f"track_err={mean_track_err_deg:.1f}deg"
 
-        quality_score = round(0.45 * goal_score + 0.25 * smooth_score + 0.20 * track_score + 0.10 * safety_score, 1)
+        if intent_spec is not None:
+            quality_score, critic_axes = rep_mod.score_rollout_5_axes(
+                goal_score=goal_score,
+                smooth_score=smooth_score,
+                track_score=track_score,
+                peak_force_n=peak_force_n,
+                intent=intent_spec,
+                act_arr_52=act_arr,
+                ref_act_52=ref_act_52,
+                style_preservation_hint=style_preservation_hint,
+            )
+        else:
+            quality_score = round(0.45 * goal_score + 0.25 * smooth_score + 0.20 * track_score + 0.10 * safety_score, 1)
+            critic_axes = {
+                "goal_precision": round(goal_score, 1),
+                "voice_constraint": round(safety_score, 1),
+                "smoothness": round(smooth_score, 1),
+                "kinematic_fidelity": round(track_score, 1),
+                "style_preservation": round(float(style_preservation_hint), 1),
+            }
 
         return {
             "rollout_idx": rollout_idx,
             "seed": seed,
             "passed": bool(passed),
             "quality_score": quality_score,
+            "critic_axes": critic_axes,
             "mean_track_err_deg": round(mean_track_err_deg, 2),
             "smooth_score": round(smooth_score, 1),
             "peak_force_n": round(peak_force_n, 2),
@@ -486,6 +530,10 @@ def _run_single_rollout(
             "actions": act_arr,
             "tactile": np.asarray(tactile_buf, dtype=np.float32),
             "frames": frames_buf,
+            "cmd_al": al_use,
+            "cmd_hl": hl_use,
+            "cmd_ar": ar_use,
+            "cmd_hr": hr_use,
         }
     finally:
         sim.model.body_mass[:] = orig_mass
@@ -508,6 +556,8 @@ def _export_bimanual_lerobot_v21(
     map_id: str,
     mount_mode: str,
     fps: int = 20,
+    voice_intent_dict: dict[str, Any] | None = None,
+    repair_report_dict: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Xuất trọn gói chuẩn HuggingFace `LeRobotDataset v2.1` mang đúng tên khớp `Shadow Hand E3M5`."""
     lr_dir = skill_dir / "lerobot_v21"
@@ -619,10 +669,23 @@ def _export_bimanual_lerobot_v21(
         },
     }
     (meta_dir / "info.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
+    task_label = (voice_intent_dict or {}).get("raw_voice_vi") or skill_name
     (meta_dir / "tasks.jsonl").write_text(
-        json.dumps({"task_index": 0, "task": skill_name}, ensure_ascii=False) + "\n",
+        json.dumps({"task_index": 0, "task": task_label, "skill_name": skill_name}, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    if voice_intent_dict is not None:
+        (meta_dir / "voice_intent.json").write_text(
+            json.dumps(
+                {
+                    "voice_intent": voice_intent_dict,
+                    "repair_report": repair_report_dict or {},
+                },
+                indent=2,
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
     (meta_dir / "episodes.jsonl").write_text(
         "\n".join(json.dumps(e, ensure_ascii=False) for e in episodes_meta) + "\n",
         encoding="utf-8",
@@ -725,23 +788,30 @@ def process_recorded_skill(
     skill_notes: str = "",
     num_rollouts: int = 100,
     progress_cb: Callable[[float, str, dict[str, Any] | None], None] | None = None,
+    voice_transcript: str = "",
+    auto_repair: bool = True,
+    save_to_vault: bool = True,
+    vault_dir: Path | None = None,
 ) -> dict[str, Any]:
     """
-    Quy trình Zero-Code trọn gói:
-      1 bản ghi người dùng -> AI Denoising -> Tự suy luận mục tiêu & VNPT V Swift
-      -> Chạy song song 30/100/300 mô phỏng MuJoCo đa luồng -> Lọc Physics Gate
-      -> Chọn Best-of-N + Render HD Video + Xuất chuẩn LeRobotDataset v2.1 -> Lưu vào Thư viện Simulation!
+    Quy trình Zero-Code v9.0 trọn gói (2 vòng lặp khép kín):
+      1 bản ghi + lời nói -> Denoise -> VNPT V Swift hiểu ý định -> Chẩn đoán bản quay thô trên MuJoCo
+      -> AI Tự Sửa Sai bảo toàn phong cách người (xuất before_raw.mp4) -> Nhân bản song song 30/100/300 lượt
+      -> Physics Gate + AI Critic 5 Trục chọn Best-of-N -> Xuất LeRobotDataset v2.1 (kèm voice_intent.json)
+      -> Lưu Quỹ Đạo Vàng + Chữ Ký CV 16 Chiều + CV Bias vào Kho Kinh Nghiệm (Experience Vault)!
     """
     t0 = time.monotonic()
     n_roll = int(np.clip(int(num_rollouts), 10, 300))
     map_id = raw_recording.get("map_id", "ball_sorting")
-    mount_mode = raw_recording.get("mount_mode", "fixed_bench")
+    orig_mount_mode = raw_recording.get("mount_mode", "fixed_bench")
     src_fps = float(raw_recording.get("fps", 20.0))
+    sc_start = raw_recording.get("scene_start", {}) or {}
+    sc_end = raw_recording.get("scene_end", {}) or {}
 
     if progress_cb:
         progress_cb(0.06, "AI đang lọc mượt quỹ đạo 48-DOF & kẹp vận tốc an toàn Shadow E3M5...", None)
 
-    arm_l, hand_l, arm_r, hand_r, denoise_stats = denoise_bimanual_trajectory(
+    raw_arm_l, raw_hand_l, raw_arm_r, raw_hand_r, denoise_stats = denoise_bimanual_trajectory(
         raw_recording["arm_l_traj"],
         raw_recording["hand_l_traj"],
         raw_recording["arm_r_traj"],
@@ -751,19 +821,102 @@ def process_recorded_skill(
     )
 
     if progress_cb:
-        progress_cb(0.14, "VNPT V Swift đang phân tích mục tiêu vật thể & phân đoạn kỹ năng...", None)
+        progress_cb(0.12, "VNPT SmartVoice + V Swift đang hiểu ý định từ lời nói & bản đồ 3D...", None)
 
+    adapter = vnpt_mod.VNPTAIAdapter()
+    voice_text = (voice_transcript or f"{skill_name}. {skill_notes}").strip()
+    catalog = rep_mod.build_map_semantic_catalog(map_id, sc_start)
+    hints = rep_mod.compute_raw_motion_hints(raw_arm_l, raw_hand_l, raw_arm_r, raw_hand_r, map_id, sc_start)
+    intent_spec = adapter.ground_voice_intent_v_swift(voice_text, catalog, raw_motion_hints=hints)
+    intent_dict = intent_spec.model_dump()
+
+    # Giữ tương thích với infer_skill_goal cũ + ưu tiên ý định rõ ràng từ lời nói!
     goal = infer_skill_goal(
         map_id=map_id,
-        mount_mode=mount_mode,
-        scene_start=raw_recording.get("scene_start", {}),
-        scene_end=raw_recording.get("scene_end", {}),
+        mount_mode=orig_mount_mode,
+        scene_start=sc_start,
+        scene_end=sc_end,
         skill_name=skill_name,
-        skill_notes=skill_notes,
+        skill_notes=voice_transcript or skill_notes,
+    )
+    if intent_spec.intent_category == "emote_gesture":
+        goal.update({
+            "goal_type": "emote_gesture",
+            "canonical_emote": intent_spec.canonical_emote,
+            "active_hand": intent_spec.preferred_hand if intent_spec.preferred_hand in ("left", "right") else hints.get("active_hand", "right"),
+            "summary_vi": f"Emote '{intent_spec.canonical_emote}' chuẩn hóa 5 ngón & nhịp vẫy ({intent_spec.reasoning_vi})",
+        })
+    elif intent_spec.intent_category in ("pick_and_place", "push_to_zone") and intent_spec.target_object_id:
+        ref_xyz = sc_start.get("bodies", {}).get(intent_spec.target_object_id, [0.07, 0.14, 0.024])
+        goal.update({
+            "goal_type": "object_manipulation",
+            "primary_body": intent_spec.target_object_id,
+            "target_zone": intent_spec.target_zone_id,
+            "ref_start_xyz": ref_xyz,
+            "ref_disp_m": max(0.08, float(goal.get("ref_disp_m", 0.10))),
+            "active_hand": intent_spec.preferred_hand if intent_spec.preferred_hand in ("left", "right") else ("left" if ref_xyz[1] >= 0.0 else "right"),
+            "moved_bodies": goal.get("moved_bodies") or [{"body": intent_spec.target_object_id, "start_xyz": ref_xyz, "target_zone": intent_spec.target_zone_id}],
+            "summary_vi": intent_spec.reasoning_vi,
+        })
+    elif intent_spec.intent_category in ("turn_valve", "press_button") and intent_spec.target_joint_id:
+        goal.update({
+            "goal_type": "panel_actuation",
+            "primary_joint": intent_spec.target_joint_id,
+            "ref_delta_q": 0.012 if "btn" in intent_spec.target_joint_id else 0.65,
+            "summary_vi": intent_spec.reasoning_vi,
+        })
+
+    if progress_cb:
+        progress_cb(0.18, "AI đang chạy thử bản gốc trên MuJoCo để chẩn đoán sai lệch CV / tay robot...", None)
+
+    raw_diag = rep_mod.diagnose_raw_recording(
+        map_id=map_id,
+        mount_mode=orig_mount_mode,
+        arm_l=raw_arm_l,
+        hand_l=raw_hand_l,
+        arm_r=raw_arm_r,
+        hand_r=raw_hand_r,
+        intent=intent_spec,
+        scene_start=sc_start,
     )
 
-    # Chạy song song trên nhiều luồng (MuJoCo C nhả GIL -> 30 lượt ~1-2s, 100 lượt ~4-7s, 300 lượt ~12-18s!)
-    # Ở chế độ Cloud Lite (Render Free 512 MB RAM), chạy tuần tự 1 luồng để chống tràn RAM (OOM)
+    if auto_repair:
+        if progress_cb:
+            progress_cb(0.24, "AI đang sửa sai quỹ đạo bảo toàn phong cách người & kiểm chứng Sim-in-the-Loop...", None)
+        arm_l, hand_l, arm_r, hand_r, mount_mode, repair_report_dict = rep_mod.repair_trajectory_for_intent(
+            map_id=map_id,
+            mount_mode=orig_mount_mode,
+            arm_l=raw_arm_l,
+            hand_l=raw_hand_l,
+            arm_r=raw_arm_r,
+            hand_r=raw_hand_r,
+            intent=intent_spec,
+            raw_diag=raw_diag,
+            scene_start=sc_start,
+        )
+    else:
+        arm_l, hand_l, arm_r, hand_r = raw_arm_l, raw_hand_l, raw_arm_r, raw_hand_r
+        mount_mode = orig_mount_mode
+        repair_report_dict = {
+            "raw_passed": raw_diag["raw_passed"],
+            "raw_issues_vi": raw_diag["raw_issues_vi"],
+            "raw_error_metric": raw_diag["raw_error_metric"],
+            "repair_applied": False,
+            "repair_iterations": 0,
+            "repaired_passed": raw_diag["raw_passed"],
+            "repaired_error_metric": raw_diag["raw_error_metric"],
+            "effective_mount_mode": mount_mode,
+            "style_preservation_pct": 100.0,
+            "learned_cv_bias": {"active_hand": raw_diag["active_hand"], "arm_xyz_bias_m": [0.0, 0.0, 0.0], "finger_curl_bias_5": [0.0] * 5},
+            "corrections_vi": ["Chế độ tự sửa sai đang tắt; giữ nguyên bản quay gốc."],
+        }
+
+    # Cập nhật active_hand & ref_start_xyz sau khi AI sửa để MimicGen đồng bộ tuyệt đối!
+    goal["active_hand"] = repair_report_dict.get("learned_cv_bias", {}).get("active_hand", raw_diag["active_hand"])
+    repair_report_obj = vnpt_mod.TrajectoryRepairReport(**repair_report_dict)
+    ref_act_52 = np.concatenate([arm_l, hand_l, arm_r, hand_r], axis=1).astype(np.float32)
+
+    # Chạy song song trên nhiều luồng (MuJoCo C nhả GIL)
     cloud_lite = os.environ.get("VMIMIC_CLOUD_LITE", "0").strip().lower() in ("1", "true", "yes")
     n_workers = 1 if cloud_lite else max(2, min(8, (os.cpu_count() or 4) // 2, n_roll))
     completed = 0
@@ -773,7 +926,7 @@ def process_recorded_skill(
     results: list[dict[str, Any]] = []
 
     if progress_cb:
-        progress_cb(0.18, f"Khởi chạy {n_roll} mô phỏng vật lý ({n_workers} luồng MuJoCo)...", {"completed": 0, "total": n_roll, "passed": 0})
+        progress_cb(0.28, f"Khởi chạy {n_roll} mô phỏng vật lý ({n_workers} luồng MuJoCo)...", {"completed": 0, "total": n_roll, "passed": 0})
 
     chunks: list[list[int]] = [[] for _ in range(n_workers)]
     for i in range(n_roll):
@@ -797,6 +950,9 @@ def process_recorded_skill(
                     goal=goal,
                     record_frames=False,
                     sim_local=sim,
+                    intent_spec=intent_spec,
+                    ref_act_52=ref_act_52,
+                    style_preservation_hint=float(repair_report_dict["style_preservation_pct"]),
                 )
                 out_local.append(res)
                 with prog_lock:
@@ -806,7 +962,7 @@ def process_recorded_skill(
                     if res["quality_score"] > best_score:
                         best_score = res["quality_score"]
                     if progress_cb and (completed % max(1, n_roll // 20) == 0 or completed == n_roll):
-                        frac = 0.18 + 0.62 * (completed / n_roll)
+                        frac = 0.28 + 0.54 * (completed / n_roll)
                         progress_cb(
                             frac,
                             f"Đang nhân bản vật lý: {completed}/{n_roll} lượt · Đạt chuẩn: {passed_cnt} ({100.0*passed_cnt/completed:.0f}%)",
@@ -825,14 +981,21 @@ def process_recorded_skill(
 
     results.sort(key=lambda r: (1 if r["passed"] else 0, r["quality_score"]), reverse=True)
     passed_list = [r for r in results if r["passed"]]
-    # Nếu người dùng quay bị trượt nhẹ khiến tất cả đều sát ngưỡng, vẫn chọn Top-5 tốt nhất kèm cảnh báo minh bạch
     export_pool = passed_list if passed_list else results[: min(5, len(results))]
     best_r = export_pool[0]
 
-    if progress_cb:
-        progress_cb(0.84, "Đang render Video HD cho Top Best-of-N Rollout & đóng gói LeRobotDataset v2.1...", {"completed": n_roll, "total": n_roll, "passed": len(passed_list)})
+    critic_summary = adapter.critique_rollouts_v_flash(
+        skill_name=skill_name,
+        intent=intent_spec,
+        best_rollout=best_r,
+        passed_count=len(passed_list),
+        total_count=n_roll,
+        repair_report=repair_report_obj,
+    )
 
-    # Render HD cho Top-3 tập tốt nhất (hoặc Top-1 ở Cloud Lite để giữ RAM < 400 MB)
+    if progress_cb:
+        progress_cb(0.84, "Đang render Video Trước/Sau Sửa Sai & đóng gói LeRobotDataset v2.1...", {"completed": n_roll, "total": n_roll, "passed": len(passed_list)})
+
     skill_id = f"skill_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     skill_dir = LIBRARY_DIR / skill_id
     skill_dir.mkdir(parents=True, exist_ok=True)
@@ -857,10 +1020,39 @@ def process_recorded_skill(
                 record_frames=True,
                 orbit_cam=cam_render,
                 sim_local=render_sim,
+                intent_spec=intent_spec,
+                ref_act_52=ref_act_52,
+                style_preservation_hint=float(repair_report_dict["style_preservation_pct"]),
             )
             rendered_videos[top_r["rollout_idx"]] = rr["frames"]
     finally:
         render_sim.close()
+
+    # Render thêm video Before Raw (khi AI có sửa sai!) để Ban Giám Khảo & người dùng xem rõ đối chiếu Trước vs Sau
+    before_raw_path: Path | None = None
+    if repair_report_dict.get("repair_applied") and not cloud_lite:
+        raw_cam = ws_mod.get_workstation_orbit_preset(orig_mount_mode, "hero_cam" if orig_mount_mode == "anchored_reach" else "laptop_front")
+        raw_sim = ws_mod.BimanualWorkstationSimulator(map_id=map_id, mount_mode=orig_mount_mode, width=480, height=352, headless=False)
+        try:
+            rr_raw = _run_single_rollout(
+                rollout_idx=0,
+                seed=1000,
+                map_id=map_id,
+                mount_mode=orig_mount_mode,
+                arm_l=raw_arm_l,
+                hand_l=raw_hand_l,
+                arm_r=raw_arm_r,
+                hand_r=raw_hand_r,
+                goal=goal,
+                record_frames=True,
+                orbit_cam=raw_cam,
+                sim_local=raw_sim,
+            )
+            if rr_raw["frames"]:
+                before_raw_path = skill_dir / "before_raw.mp4"
+                imageio.mimsave(str(before_raw_path), rr_raw["frames"], fps=20)
+        finally:
+            raw_sim.close()
 
     best_frames = rendered_videos[best_r["rollout_idx"]]
     best_video_path = skill_dir / "best_rollout.mp4"
@@ -870,7 +1062,7 @@ def process_recorded_skill(
     mid_rgb = best_frames[len(best_frames) // 2]
     cv2.imwrite(str(thumb_path), cv2.cvtColor(mid_rgb, cv2.COLOR_RGB2BGR), [int(cv2.IMWRITE_JPEG_QUALITY), 86])
 
-    # Xuất gói LeRobotDataset v2.1 (.zip) với ĐÚNG tên khớp thương mại Shadow Hand E3M5!
+    # Xuất gói LeRobotDataset v2.1 (.zip) kèm lời nói thật & báo cáo sửa sai!
     lr_summary = _export_bimanual_lerobot_v21(
         passed_rollouts=export_pool,
         rendered_videos=rendered_videos,
@@ -879,7 +1071,41 @@ def process_recorded_skill(
         map_id=map_id,
         mount_mode=mount_mode,
         fps=20,
+        voice_intent_dict=intent_dict,
+        repair_report_dict=repair_report_dict,
     )
+
+    # Vòng lặp 2: Lưu Quỹ Đạo Vàng + Chữ Ký CV 16 Chiều + CV Bias vào Kho Kinh Nghiệm (Experience Vault)
+    vault_entry: dict[str, Any] | None = None
+    cv_bias_state: dict[str, Any] | None = None
+    if save_to_vault:
+        if progress_cb:
+            progress_cb(0.95, "Đang ghi nhớ kinh nghiệm vào Experience Vault để lần sau tự nhận diện...", None)
+        pref_h = goal.get("active_hand") if goal.get("active_hand") in ("left", "right") else None
+        raw_sig = vault_mod.extract_cv_motion_signature(raw_arm_l, raw_hand_l, raw_arm_r, raw_hand_r, force_hand=pref_h)
+        rep_sig = vault_mod.extract_cv_motion_signature(best_r["cmd_al"], best_r["cmd_hl"], best_r["cmd_ar"], best_r["cmd_hr"], force_hand=pref_h)
+        rep_sum_vi = (
+            f"AI sửa lỗi ({repair_report_dict['raw_error_metric']} → {repair_report_dict['repaired_error_metric']})"
+            if repair_report_dict["repair_applied"]
+            else "Đạt chuẩn ngay lần đầu"
+        )
+        vault_entry = vault_mod.save_skill_to_vault(
+            skill_name=skill_name,
+            map_id=map_id,
+            mount_mode=mount_mode,
+            intent_dict=intent_dict,
+            raw_signature_16=raw_sig,
+            repaired_signature_16=rep_sig,
+            golden_arm_l=best_r["cmd_al"],
+            golden_hand_l=best_r["cmd_hl"],
+            golden_arm_r=best_r["cmd_ar"],
+            golden_hand_r=best_r["cmd_hr"],
+            quality_score=best_r["quality_score"],
+            repair_summary_vi=rep_sum_vi,
+            skill_id=skill_id,
+            vault_dir=vault_dir,
+        )
+        cv_bias_state = vault_mod.update_global_cv_bias(repair_report_dict.get("learned_cv_bias", {}), vault_dir=vault_dir)
 
     elapsed_s = round(time.monotonic() - t0, 2)
     pass_rate = round(100.0 * len(passed_list) / max(1, n_roll), 1)
@@ -889,10 +1115,12 @@ def process_recorded_skill(
         "skill_id": skill_id,
         "skill_name": skill_name,
         "skill_notes": skill_notes,
+        "voice_transcript": voice_transcript,
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "map_id": map_id,
         "map_title_vi": m_cfg["title_vi"],
         "mount_mode": mount_mode,
+        "orig_mount_mode": orig_mount_mode,
         "robot_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual 48-DOF)",
         "market_compatible": ["Shadow Hand E3M5", "Inspire RH56DFX (Unitree G1)", "LEAP Hand 16-DOF"],
         "elapsed_sec": elapsed_s,
@@ -902,6 +1130,11 @@ def process_recorded_skill(
         "best_quality_score": best_r["quality_score"],
         "mean_passed_score": round(float(np.mean([r["quality_score"] for r in export_pool])), 1),
         "denoise_stats": denoise_stats,
+        "voice_intent": intent_dict,
+        "repair_report": repair_report_dict,
+        "critic_summary": critic_summary.model_dump(),
+        "vault_id": vault_entry["vault_id"] if vault_entry else "",
+        "cv_bias_updated": cv_bias_state or {},
         "inferred_goal": goal,
         "lerobot_v21": {
             "total_episodes": lr_summary["total_episodes"],
@@ -918,6 +1151,7 @@ def process_recorded_skill(
                 "seed": r["seed"],
                 "passed": r["passed"],
                 "quality_score": r["quality_score"],
+                "critic_axes": r.get("critic_axes", {}),
                 "track_err_deg": r["mean_track_err_deg"],
                 "peak_force_n": r["peak_force_n"],
                 "reason": r["reason"],
@@ -928,12 +1162,21 @@ def process_recorded_skill(
     audit_path = skill_dir / "audit_report.json"
     audit_path.write_text(json.dumps(audit_report, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Lưu thẻ gọn vào chỉ mục Thư viện Simulation (`library_index.json`)
     out_root = ROOT_DIR / "outputs"
+    files_dict = {
+        "best_video": str(best_video_path.relative_to(out_root)).replace("\\", "/"),
+        "thumbnail": str(thumb_path.relative_to(out_root)).replace("\\", "/"),
+        "lerobot_zip": str(Path(lr_summary["zip_path"]).relative_to(out_root)).replace("\\", "/"),
+        "audit_json": str(audit_path.relative_to(out_root)).replace("\\", "/"),
+    }
+    if before_raw_path and before_raw_path.exists():
+        files_dict["before_raw_video"] = str(before_raw_path.relative_to(out_root)).replace("\\", "/")
+
     card = {
         "skill_id": skill_id,
         "skill_name": skill_name,
         "skill_notes": skill_notes,
+        "voice_transcript": voice_transcript,
         "created_at": audit_report["created_at"],
         "map_id": map_id,
         "map_title_vi": m_cfg["title_vi"],
@@ -947,22 +1190,26 @@ def process_recorded_skill(
         "elapsed_sec": elapsed_s,
         "goal_summary_vi": goal["summary_vi"],
         "jitter_reduction_pct": denoise_stats["jitter_reduction_pct"],
+        "repair_report": repair_report_dict,
+        "voice_intent_category": intent_dict["intent_category"],
+        "critic_verdict_vi": critic_summary.verdict_vi,
+        "vault_id": vault_entry["vault_id"] if vault_entry else "",
         "lerobot_episodes": lr_summary["total_episodes"],
         "lerobot_frames": lr_summary["total_frames"],
         "train_cmd": lr_summary["train_cmd"],
-        "files": {
-            "best_video": str(best_video_path.relative_to(out_root)).replace("\\", "/"),
-            "thumbnail": str(thumb_path.relative_to(out_root)).replace("\\", "/"),
-            "lerobot_zip": str(Path(lr_summary["zip_path"]).relative_to(out_root)).replace("\\", "/"),
-            "audit_json": str(audit_path.relative_to(out_root)).replace("\\", "/"),
-        },
+        "files": files_dict,
     }
     items = _load_library_index()
     items.insert(0, card)
     _save_library_index(items[:50])
 
     if progress_cb:
-        progress_cb(1.0, f"Hoàn tất! {len(passed_list)}/{n_roll} mô phỏng đạt chuẩn ({elapsed_s}s) — đã lưu vào Thư viện Simulation.", card)
+        progress_cb(
+            1.0,
+            f"Hoàn tất! {len(passed_list)}/{n_roll} mô phỏng đạt chuẩn ({elapsed_s}s)"
+            + (" · Đã sửa sai & lưu Kho Kinh Nghiệm!" if vault_entry else "."),
+            card,
+        )
     return card
 
 

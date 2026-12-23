@@ -55,11 +55,13 @@ def _load(filename: str, mod_name: str):
     return mod
 
 
-# Chỉ nạp 5 module lõi siêu nhẹ lúc khởi động (KHÔNG nạp robosuite ở boot!)
+# Chỉ nạp các module lõi siêu nhẹ lúc khởi động (KHÔNG nạp robosuite ở boot!)
 vnpt_mod = _load("01_privacy_and_vnpt_adapter.py", "studio_vnpt")
 cap_mod = _load("06_human_to_robot_splitscreen.py", "studio_cap")
 shadow_mod = _load("10_shadow_dexpilot_retargeting.py", "studio_shadow")
 ws_mod = _load("12_bimanual_shadow_workstation.py", "studio_ws")
+rep_mod = _load("14_voice_intent_repair.py", "studio_rep")
+vault_mod = _load("15_experience_vault.py", "studio_vault")
 sf_mod = _load("13_skill_factory_engine.py", "studio_sf")
 
 
@@ -180,6 +182,13 @@ class RealTimeStudioEngine:
         self._map_reset_flag = threading.Event()
         self._latest_scene_state: dict[str, Any] = {}
         self.recordings_store: dict[str, dict[str, Any]] = {}
+        # V9.0: Kho Kinh Nghiệm Tự Học & Live Learned Skill Recall (< 2 ms/frame)
+        self.auto_recall_enabled: bool = True
+        self.skill_recognizer = vault_mod.LiveSkillRecognizer()
+        self._global_cv_bias: dict[str, Any] = vault_mod.get_global_cv_bias()
+        self._recall_active_traj: dict[str, Any] | None = None
+        self._recall_cooldown_until: float = 0.0
+        self._last_hand_seen_t: float = 0.0
 
         # Latest raw frame & processed JPEG buffers
         self._frame_event = threading.Event()
@@ -254,6 +263,12 @@ class RealTimeStudioEngine:
             "robot_name": "BimanualShadow48",
             "task_name": "InHandCubeRotate",
             "robot_mirror": True,
+            "auto_recall_enabled": True,
+            "recalled_skill_name": "",
+            "recalled_confidence": 0.0,
+            "recalled_vault_id": "",
+            "vault_count": len(vault_mod.list_vault_skills()),
+            "cv_bias_samples": int(self._global_cv_bias.get("samples", 0)),
             "error": "",
         }
 
@@ -281,6 +296,61 @@ class RealTimeStudioEngine:
                 self._robot_thread = threading.Thread(target=self._robot_loop, daemon=True, name="vmimic-mujoco-3d")
                 self._robot_thread.start()
         self._robot_wake.set()
+
+    def reload_experience_vault(self) -> int:
+        cnt = self.skill_recognizer.reload_vault()
+        self._global_cv_bias = vault_mod.get_global_cv_bias()
+        with self._lock:
+            self.telemetry["vault_count"] = cnt
+            self.telemetry["cv_bias_samples"] = int(self._global_cv_bias.get("samples", 0))
+        return cnt
+
+    def set_auto_recall(self, enabled: bool) -> bool:
+        self.auto_recall_enabled = bool(enabled)
+        with self._lock:
+            self.telemetry["auto_recall_enabled"] = self.auto_recall_enabled
+            if not self.auto_recall_enabled:
+                self._recall_active_traj = None
+                self.skill_recognizer.reset()
+                self.telemetry["recalled_skill_name"] = ""
+                self.telemetry["recalled_confidence"] = 0.0
+                self.telemetry["recalled_vault_id"] = ""
+        self._robot_wake.set()
+        return self.auto_recall_enabled
+
+    def trigger_vault_skill(self, vault_id: str) -> dict[str, Any]:
+        entries = vault_mod.list_vault_skills()
+        meta = next((e for e in entries if e["vault_id"] == vault_id), None)
+        if not meta:
+            raise FileNotFoundError(f"Không tìm thấy kỹ năng '{vault_id}' trong Kho Kinh Nghiệm.")
+        traj = vault_mod.load_golden_trajectory(vault_id)
+        if not traj:
+            raise FileNotFoundError(f"Thiếu quỹ đạo vàng của '{vault_id}'.")
+        # Chuyển về BimanualShadow48 để phát mượt quỹ đạo vàng 48-DOF
+        self.robot_name = "BimanualShadow48"
+        if meta.get("map_id") in ws_mod.WORKSTATION_MAPS and meta.get("intent_category") != "emote_gesture":
+            self.map_id = str(meta["map_id"])
+        if meta.get("mount_mode") in ws_mod.VALID_MOUNT_MODES:
+            self.mount_mode = str(meta["mount_mode"])
+        with self._lock:
+            self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
+            self._recall_active_traj = {
+                **traj,
+                "step_idx": 0,
+                "blend_in": 4,
+                "vault_id": vault_id,
+                "skill_name": str(meta["skill_name"]),
+                "confidence": 1.0,
+            }
+            self.telemetry["robot_name"] = self.robot_name
+            self.telemetry["map_id"] = self.map_id
+            self.telemetry["mount_mode"] = self.mount_mode
+            self.telemetry["orbit_cam"] = dict(self.orbit_cam)
+            self.telemetry["recalled_skill_name"] = str(meta["skill_name"])
+            self.telemetry["recalled_confidence"] = 1.0
+            self.telemetry["recalled_vault_id"] = vault_id
+        self.ensure_robot_preview_running()
+        return {"status": "playing", "vault_id": vault_id, "skill_name": meta["skill_name"], "n_frames": len(traj["arm_l"])}
 
     def shutdown(self) -> None:
         """Tắt gọn toàn bộ luồng camera và MuJoCo khi dừng tiến trình server."""
@@ -1347,6 +1417,42 @@ class RealTimeStudioEngine:
                             bi_hand_r = 0.86 * bi_hand_r + 0.14 * idle20
                             right_gesture = "REST"
 
+                        # V9.0: Áp dụng nhẹ global CV calibration bias đã học từ Experience Vault (tối đa ±2.5 cm)
+                        if int(self._global_cv_bias.get("samples", 0)) > 0:
+                            b_xyz = np.clip(np.asarray(self._global_cv_bias.get("arm_xyz_bias_m", [0.0, 0.0, 0.0]), dtype=np.float32) * 0.45, -0.025, 0.025)
+                            if left_detected:
+                                bi_arm_l[:3] += b_xyz
+                            if right_detected:
+                                bi_arm_r[:3] += b_xyz
+
+                        # V9.0: Live Learned Skill Recall (< 2 ms/frame, hysteresis 5 khung chống nhận nhầm!)
+                        if hand_detected:
+                            self._last_hand_seen_t = now_t
+                            if self.auto_recall_enabled and (not self._recording) and (self._recall_active_traj is None) and now_t >= self._recall_cooldown_until:
+                                match = self.skill_recognizer.push_and_match(
+                                    bi_arm_l, bi_hand_l, bi_arm_r, bi_hand_r,
+                                    palm_ori=palm_orientation,
+                                    map_id=self.map_id,
+                                    mount_mode=self.mount_mode,
+                                )
+                                if match.get("triggered"):
+                                    g_traj = vault_mod.load_golden_trajectory(match["vault_id"])
+                                    if g_traj is not None:
+                                        with self._lock:
+                                            self._recall_active_traj = {
+                                                **g_traj,
+                                                "step_idx": 0,
+                                                "blend_in": 4,
+                                                "vault_id": match["vault_id"],
+                                                "skill_name": match["skill_name"],
+                                                "confidence": match["confidence"],
+                                            }
+                                            self.telemetry["recalled_skill_name"] = match["skill_name"]
+                                            self.telemetry["recalled_confidence"] = match["confidence"]
+                                            self.telemetry["recalled_vault_id"] = match["vault_id"]
+                        elif (now_t - self._last_hand_seen_t) > 0.6:
+                            self.skill_recognizer.reset()
+
                     phase = cap_mod._infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                     prev_closed = gripper_closed
 
@@ -1578,6 +1684,26 @@ class RealTimeStudioEngine:
                         ar = list(self.telemetry["bi_arm_r_6"])
                         hr = list(self.telemetry["bi_hand_r_20"])
                         cur_orbit = dict(self.orbit_cam)
+                        rec_p = self._recall_active_traj
+                        if rec_p is not None:
+                            s_i = int(rec_p["step_idx"])
+                            n_g = len(rec_p["arm_l"])
+                            if s_i < n_g:
+                                b_rem = int(rec_p.get("blend_in", 0))
+                                alpha_b = 1.0 if b_rem <= 0 else (1.0 - b_rem / 5.0)
+                                al_t = (1.0 - alpha_b) * np.asarray(al, dtype=np.float32) + alpha_b * rec_p["arm_l"][s_i]
+                                hl_t = (1.0 - alpha_b) * np.asarray(hl, dtype=np.float32) + alpha_b * rec_p["hand_l"][s_i]
+                                ar_t = (1.0 - alpha_b) * np.asarray(ar, dtype=np.float32) + alpha_b * rec_p["arm_r"][s_i]
+                                hr_t = (1.0 - alpha_b) * np.asarray(hr, dtype=np.float32) + alpha_b * rec_p["hand_r"][s_i]
+                                al, hl, ar, hr = al_t.tolist(), hl_t.tolist(), ar_t.tolist(), hr_t.tolist()
+                                rec_p["step_idx"] = s_i + 1
+                                rec_p["blend_in"] = max(0, b_rem - 1)
+                            else:
+                                self._recall_active_traj = None
+                                self._recall_cooldown_until = time.monotonic() + 1.2
+                                self.telemetry["recalled_skill_name"] = ""
+                                self.telemetry["recalled_confidence"] = 0.0
+                                self.telemetry["recalled_vault_id"] = ""
                     sim_rgb, tac_bi = bi_sim.step(
                         np.asarray(al, dtype=np.float64),
                         np.asarray(hl, dtype=np.float64),
@@ -1973,7 +2099,7 @@ class CameraStartReq(BaseModel):
 def health_check():
     with engine._lock:
         ready = bool(engine.telemetry.get("robot_ready", False))
-    return {"status": "ok", "version": "8.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
+    return {"status": "ok", "version": "9.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
 
 
 @app.post("/api/camera/start")
@@ -2095,6 +2221,9 @@ class SkillProcessReq(BaseModel):
     recording_id: str | None = None
     skill_name: str = "Kỹ năng tùy chỉnh"
     skill_notes: str = ""
+    voice_transcript: str = ""
+    auto_repair: bool = True
+    save_to_vault: bool = True
     num_rollouts: int = 100
 
 
@@ -2102,7 +2231,6 @@ class SkillProcessReq(BaseModel):
 def process_custom_skill(req: SkillProcessReq):
     rec = engine.recordings_store.get(req.recording_id or "") if req.recording_id else None
     if rec is None:
-        # Nếu chưa có bản ghi cụ thể, lấy bản ghi mới nhất hoặc tạo mẫu trên Map hiện tại nếu người dùng bấm test nhanh
         if engine.recordings_store:
             rec = list(engine.recordings_store.values())[-1]
         else:
@@ -2113,7 +2241,7 @@ def process_custom_skill(req: SkillProcessReq):
     STATE["jobs"][job_id] = {
         "status": "running",
         "progress": 0.04,
-        "message": f"Khởi chạy AI xử lý & nhân bản {n_roll} mô phỏng song song...",
+        "message": f"Khởi chạy AI hiểu lời nói, sửa lỗi & nhân bản {n_roll} mô phỏng...",
         "meta": {"completed": 0, "total": n_roll, "passed": 0},
         "result": None,
         "error": "",
@@ -2133,13 +2261,70 @@ def process_custom_skill(req: SkillProcessReq):
                 skill_notes=req.skill_notes.strip(),
                 num_rollouts=n_roll,
                 progress_cb=_cb,
+                voice_transcript=req.voice_transcript.strip(),
+                auto_repair=bool(req.auto_repair),
+                save_to_vault=bool(req.save_to_vault),
             )
+            if req.save_to_vault:
+                engine.reload_experience_vault()
             STATE["jobs"][job_id].update({"status": "done", "progress": 1.0, "message": "Hoàn tất!", "result": card})
         except Exception as exc:
             STATE["jobs"][job_id].update({"status": "error", "error": str(exc), "message": str(exc)})
 
     threading.Thread(target=_worker, daemon=True).start()
     return {"job_id": job_id}
+
+
+class VoiceTranscribeReq(BaseModel):
+    text_vi: str = ""
+    map_id: str = "ball_sorting"
+
+
+@app.post("/api/voice/transcribe")
+def preview_voice_intent(req: VoiceTranscribeReq):
+    """Nhận lời nói tiếng Việt (từ Web Speech / VNPT SmartVoice) & trả về ý định hành động đã phân giải."""
+    tx = adapter.transcribe_audio_bytes_smartvoice(b"", hint_text_vi=req.text_vi)
+    with engine._lock:
+        sc_start = dict(engine._latest_scene_state)
+    catalog = rep_mod.build_map_semantic_catalog(req.map_id, sc_start)
+    intent = adapter.ground_voice_intent_v_swift(tx.full_text_vi, catalog)
+    return {"transcript": tx.model_dump(), "intent": intent.model_dump()}
+
+
+@app.get("/api/vault")
+def get_experience_vault():
+    return {
+        "skills": vault_mod.list_vault_skills(),
+        "cv_bias": vault_mod.get_global_cv_bias(),
+        "auto_recall_enabled": engine.auto_recall_enabled,
+    }
+
+
+class ToggleRecallReq(BaseModel):
+    enabled: bool = True
+
+
+@app.post("/api/vault/toggle_recall")
+def toggle_vault_recall(req: ToggleRecallReq):
+    en = engine.set_auto_recall(req.enabled)
+    return {"auto_recall_enabled": en}
+
+
+@app.post("/api/vault/trigger/{vault_id}")
+def trigger_vault_playback(vault_id: str):
+    try:
+        return engine.trigger_vault_skill(vault_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.delete("/api/vault/{vault_id}")
+def delete_experience_vault_skill(vault_id: str):
+    ok = vault_mod.delete_vault_skill(vault_id)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Mã vault không hợp lệ.")
+    engine.reload_experience_vault()
+    return {"status": "deleted", "vault_id": vault_id}
 
 
 @app.get("/api/library")

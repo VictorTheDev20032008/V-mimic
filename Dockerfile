@@ -1,22 +1,43 @@
-# V-Mimic Studio v7.0 — Sovereign Physical AI Web Studio Container (VNPT Cloud / On-Premise Ready)
-FROM python:3.10-slim
+# V-Mimic Studio v7.1 — Sovereign Physical AI Web Studio Container
+# Tương thích 100% Hugging Face Spaces (Docker · UID 1000 · Port 7860), Render, Railway & VNPT Cloud!
+FROM python:3.10-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    MUJOCO_GL=osmesa
+    DEBIAN_FRONTEND=noninteractive \
+    MUJOCO_GL=osmesa \
+    PYOPENGL_PLATFORM=osmesa
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgl1 libosmesa6-dev libglib2.0-0 libsm6 libxext6 libxrender1 ffmpeg \
+    libgl1 \
+    libosmesa6-dev \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
-WORKDIR /app
-COPY src/requirements.txt /app/src/requirements.txt
-RUN pip install --no-cache-dir -r /app/src/requirements.txt
+# Tạo user non-root UID 1000 bắt buộc theo chuẩn bảo mật Hugging Face Spaces
+RUN useradd -m -u 1000 user
+ENV HOME=/home/user \
+    PATH=/home/user/.local/bin:$PATH
 
-COPY assets/ /app/assets/
-COPY src/ /app/src/
-COPY outputs/ /app/outputs/
-COPY .env.example /app/.env.example
+WORKDIR /home/user/app
 
-EXPOSE 8000
-CMD ["uvicorn", "src.studio_server:app", "--host", "0.0.0.0", "--port", "8000"]
+COPY --chown=user:user src/requirements.txt /home/user/app/src/requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /home/user/app/src/requirements.txt
+
+COPY --chown=user:user assets/ /home/user/app/assets/
+COPY --chown=user:user src/ /home/user/app/src/
+COPY --chown=user:user outputs/ /home/user/app/outputs/
+COPY --chown=user:user .env.example /home/user/app/.env.example
+
+RUN mkdir -p /home/user/app/outputs/studio_run /home/user/app/outputs/simulation_library && \
+    chown -R user:user /home/user/app
+
+USER user
+
+EXPOSE 7860
+CMD ["sh", "-c", "uvicorn src.studio_server:app --host 0.0.0.0 --port ${PORT:-7860}"]

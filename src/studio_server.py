@@ -29,7 +29,7 @@ from typing import Any
 import cv2
 import imageio.v2 as imageio
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -281,6 +281,18 @@ class RealTimeStudioEngine:
             self._robot_thread.join(timeout=2.5)
         self._robot_thread = None
 
+    def push_browser_frame(self, jpeg_bytes: bytes) -> bool:
+        """Nhận khung hình JPEG trực tiếp từ Webcam trình duyệt (getUserMedia -> WebSocket/POST) để chạy Cloud / HTTPS!"""
+        if not jpeg_bytes:
+            return False
+        arr = np.frombuffer(jpeg_bytes, dtype=np.uint8)
+        bgr = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if bgr is None or bgr.size == 0:
+            return False
+        with self._lock:
+            self._latest_raw_bgr = bgr
+        return True
+
     def start(
         self,
         source: int | str,
@@ -298,6 +310,7 @@ class RealTimeStudioEngine:
     ) -> dict[str, Any]:
         self.stop()
         is_demo = (isinstance(source, str) and source == "DEMO_TOPDOWN")
+        is_browser = (isinstance(source, str) and source == "BROWSER_WEBCAM")
         cap = None
         if is_demo:
             if robot == "BimanualShadow48":
@@ -306,6 +319,8 @@ class RealTimeStudioEngine:
                 resolved = "DEMO_SHADOW24_DEXPILOT (30 FPS)"
             else:
                 resolved = "DEMO_TOPDOWN (30 FPS)"
+        elif is_browser:
+            resolved = "BROWSER_WEBCAM (WebSocket Cloud Live)"
         else:
             cap, resolved = cap_mod.open_capture_source(source)
             # Đặt buffer size = 1 để OpenCV không tích tụ độ trễ
@@ -353,6 +368,9 @@ class RealTimeStudioEngine:
 
         if is_demo:
             self._vision_thread = threading.Thread(target=self._demo_vision_loop, daemon=True)
+            self._vision_thread.start()
+        elif is_browser:
+            self._vision_thread = threading.Thread(target=self._vision_loop, daemon=True)
             self._vision_thread.start()
         else:
             self._reader_thread = threading.Thread(target=self._reader_loop, args=(cap,), daemon=True)
@@ -1873,7 +1891,7 @@ def list_cameras():
 
 
 class CameraStartReq(BaseModel):
-    mode: str = "droidcam_wifi"  # droidcam_wifi | camera_index | demo_sim
+    mode: str = "browser_webcam"  # browser_webcam | droidcam_wifi | camera_index | demo_sim
     droidcam_ip: str = ""
     camera_index: int = 0
     rotate_deg: int = 0
@@ -1889,11 +1907,20 @@ class CameraStartReq(BaseModel):
     robot_mirror: bool = True
 
 
+@app.get("/health")
+def health_check():
+    with engine._lock:
+        ready = bool(engine.telemetry.get("robot_ready", False))
+    return {"status": "ok", "version": "7.1", "robot_ready": ready}
+
+
 @app.post("/api/camera/start")
 def start_camera(req: CameraStartReq):
     try:
         if req.mode == "demo_sim":
             src: int | str = "DEMO_TOPDOWN"
+        elif req.mode == "browser_webcam":
+            src = "BROWSER_WEBCAM"
         elif req.mode == "droidcam_wifi":
             src = req.droidcam_ip.strip()
             if not src:
@@ -1916,6 +1943,33 @@ def start_camera(req: CameraStartReq):
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.websocket("/ws/camera")
+async def websocket_browser_camera(ws: WebSocket):
+    """Nhận luồng JPEG thời gian thực trực tiếp từ Webcam trình duyệt người dùng (hỗ trợ HTTPS / Hugging Face Spaces / VNPT Cloud)."""
+    await ws.accept()
+    try:
+        while True:
+            data = await ws.receive_bytes()
+            engine.push_browser_frame(data)
+            # Trả 1 byte ACK giúp trình duyệt tự điều tốc theo băng thông thực, 0 dồn hàng đợi lag!
+            await ws.send_text("1")
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        try:
+            await ws.close()
+        except Exception:
+            pass
+
+
+@app.post("/api/camera/frame")
+async def push_browser_camera_frame(request: Request):
+    """Fallback HTTP POST nếu mạng doanh nghiệp chặn WebSocket."""
+    body = await request.body()
+    ok = engine.push_browser_frame(body)
+    return {"ok": ok}
 
 
 @app.post("/api/camera/stop")
@@ -2085,11 +2139,19 @@ def calibrate_camera_height(req: CalibrateReq):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+_STREAM_HEADERS = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    "Pragma": "no-cache",
+    "X-Accel-Buffering": "no",
+}
+
+
 @app.get("/api/stream/camera")
 def stream_camera():
     return StreamingResponse(
         engine.camera_mjpeg_generator(),
         media_type="multipart/x-mixed-replace; boundary=frame",
+        headers=_STREAM_HEADERS,
     )
 
 
@@ -2099,6 +2161,7 @@ def stream_robot():
     return StreamingResponse(
         engine.robot_mjpeg_generator(),
         media_type="multipart/x-mixed-replace; boundary=frame",
+        headers=_STREAM_HEADERS,
     )
 
 

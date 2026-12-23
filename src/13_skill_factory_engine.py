@@ -680,8 +680,25 @@ def _load_library_index() -> list[dict[str, Any]]:
 
 
 def _save_library_index(items: list[dict[str, Any]]) -> None:
+    payload = json.dumps(items, indent=2, ensure_ascii=False)
     with _INDEX_LOCK:
-        INDEX_FILE.write_text(json.dumps(items, indent=2, ensure_ascii=False), encoding="utf-8")
+        LIBRARY_DIR.mkdir(parents=True, exist_ok=True)
+        tmp_path = LIBRARY_DIR / f".library_index_{uuid.uuid4().hex[:8]}.tmp"
+        tmp_path.write_text(payload, encoding="utf-8")
+        last_exc: Exception | None = None
+        for _ in range(5):
+            try:
+                os.replace(str(tmp_path), str(INDEX_FILE))
+                return
+            except OSError as exc:
+                last_exc = exc
+                time.sleep(0.08)
+        try:
+            INDEX_FILE.write_text(payload, encoding="utf-8")
+        finally:
+            tmp_path.unlink(missing_ok=True)
+        if last_exc and not INDEX_FILE.exists():
+            raise last_exc
 
 
 def list_library_skills() -> list[dict[str, Any]]:

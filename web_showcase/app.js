@@ -1,4 +1,31 @@
 (function () {
+  // 0. Wire "Mở Live Studio 3D (48-DOF)" CTA to Hugging Face Space / Cloud Studio URL
+  const btnLive = document.getElementById("btnOpenLiveStudio");
+  if (btnLive) {
+    const studioUrl = (window.VMIMIC_STUDIO_URL || "").trim();
+    if (studioUrl) {
+      btnLive.href = studioUrl;
+      btnLive.target = "_blank";
+      btnLive.rel = "noopener noreferrer";
+    } else {
+      btnLive.addEventListener("click", (e) => {
+        e.preventDefault();
+        const videosSec = document.getElementById("videos");
+        if (videosSec) videosSec.scrollIntoView({ behavior: "smooth" });
+        let tip = document.getElementById("liveStudioNotice");
+        if (!tip) {
+          tip = document.createElement("div");
+          tip.id = "liveStudioNotice";
+          tip.style.cssText =
+            "margin-top:14px;padding:12px 16px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(94,242,182,0.35);color:#d1fae5;font-size:0.9rem;line-height:1.5;";
+          tip.innerHTML =
+            "<strong>Live Studio 3D (48-DOF · MuJoCo + Browser Webcam):</strong> Triển khai container Docker trên <em>Hugging Face Spaces (16 GB RAM miễn phí)</em> theo <code>DEPLOY_HF_SPACES.md</code> rồi dán link <code>.hf.space</code> vào <code>web_showcase/studio_config.js</code> để nút này mở thẳng Live Studio — hoặc chạy cục bộ bằng <code>uvicorn src.studio_server:app --port 8000</code>.";
+          btnLive.parentElement.insertAdjacentElement("afterend", tip);
+        }
+      });
+    }
+  }
+
   const D = window.VMIMIC_DATA;
   if (!D) return;
 

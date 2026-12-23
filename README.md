@@ -1,3 +1,13 @@
+---
+title: V-Mimic Studio
+emoji: 🤖
+colorFrom: blue
+colorTo: green
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🏆 VNPT AI Hackathon 2026 — Master Knowledge Base (Track 1: The Dreamer · Physical AI)
 
 > **Tài liệu làm việc trung tâm (Single Source of Truth)** của đội thi cho **VNPT AI Hackathon 2026: "Sovereign Intelligence, NOW!"** — **Track 1: The Dreamer (Đề bài 05: Physical AI)**.

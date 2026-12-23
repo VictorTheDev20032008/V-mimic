@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>V-Mimic Studio · Sovereign Physical AI</title>
-  <link rel="stylesheet" href="/static/styles.css?v=7.0" />
+  <link rel="stylesheet" href="/static/styles.css?v=7.1" />
 </head>
 <body>
   <!-- TOP NAVIGATION BAR (3 CLEAN TABS) -->
@@ -164,10 +164,22 @@
               <button type="button" class="seg-btn" data-src="video">Video</button>
             </div>
 
-            <!-- Webcam Controls -->
+            <!-- Webcam Controls (Browser WebSocket Cloud + Local OpenCV) -->
             <div class="src-panel" id="panel-webcam">
               <div class="field-row">
-                <label class="field-label">Thiết bị Webcam</label>
+                <label class="field-label">Chế độ Webcam</label>
+                <div class="mini-seg" id="wbModeGroup">
+                  <button type="button" class="mini-btn wb-mode-btn active" data-wb="browser">Trình duyệt (Cloud)</button>
+                  <button type="button" class="mini-btn wb-mode-btn" data-wb="local">Cục bộ (OpenCV)</button>
+                </div>
+              </div>
+              <div id="wbBrowserBox" class="field-row">
+                <div class="mini-seg" id="wbFacingGroup">
+                  <button type="button" class="mini-btn wb-face-btn active" data-face="user">Cam Trước (Laptop)</button>
+                  <button type="button" class="mini-btn wb-face-btn" data-face="environment">Cam Sau (Điện thoại)</button>
+                </div>
+              </div>
+              <div id="wbLocalBox" class="field-row hidden">
                 <div class="inline-row">
                   <select id="wbCamSelect" class="input">
                     <option value="0">Camera 0 (Laptop Mặc định)</option>
@@ -411,6 +423,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=7.0"></script>
+  <script src="/static/app.js?v=7.1"></script>
 </body>
 </html>

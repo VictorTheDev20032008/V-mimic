@@ -182,7 +182,8 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     r_idx = client.get("/")
     assert r_idx.status_code == 200
     assert "no-store" in r_idx.headers.get("cache-control", "")
-    assert "?v=7.0" in r_idx.text
+    assert "?v=7.1" in r_idx.text
+    assert "Trình duyệt (Cloud)" in r_idx.text
     assert "2 Tay 48-DOF" in r_idx.text
     assert "1 Tay Cận 24-DOF" in r_idx.text
     assert "Khóa cẳng tay" in r_idx.text
@@ -638,4 +639,56 @@ def test_v70_always_on_map_mount_hand_switch_and_webcam_2d_fusion() -> None:
             "/api/camera/settings",
             json={"robot": "BimanualShadow48", "map_id": "ball_sorting", "mount_mode": "fixed_bench", "sim_camera": "laptop_front"},
         )
+        srv.engine.shutdown()
+
+
+def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
+    import time
+    import cv2
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+    try:
+        # 1. Endpoint kiểm tra sức khỏe container Cloud (/health)
+        r_health = client.get("/health")
+        assert r_health.status_code == 200
+        hdata = r_health.json()
+        assert hdata["status"] == "ok"
+        assert hdata["version"] == "7.1"
+
+        # 2. Khởi chạy chế độ Browser Webcam (Cloud HTTPS, không cần OpenCV cục bộ)
+        r_start = client.post(
+            "/api/camera/start",
+            json={"mode": "browser_webcam", "robot": "BimanualShadow48", "map_id": "ball_sorting", "mount_mode": "fixed_bench"},
+        )
+        assert r_start.status_code == 200
+        assert "BROWSER_WEBCAM" in r_start.json().get("resolved_source", "")
+
+        # 3. Đẩy khung hình JPEG thật qua WebSocket /ws/camera và xác minh ACK 1-byte chống dồn lag
+        dummy_bgr = np.full((360, 480, 3), 140, dtype=np.uint8)
+        ok_enc, buf = cv2.imencode(".jpg", dummy_bgr)
+        assert ok_enc
+        jpg_bytes = buf.tobytes()
+
+        with client.websocket_connect("/ws/camera") as ws:
+            ws.send_bytes(jpg_bytes)
+            ack = ws.receive_text()
+            assert ack == "1"
+
+        time.sleep(0.25)
+        with srv.engine._lock:
+            raw = srv.engine._latest_raw_bgr
+        assert raw is not None and raw.shape == (360, 480, 3)
+
+        st = client.get("/api/status").json()
+        assert st["active"] is True
+        assert "BROWSER_WEBCAM" in st["resolved_source"]
+
+        # 4. Kiểm thử fallback HTTP POST /api/camera/frame khi mạng chặn WebSocket
+        r_fb = client.post("/api/camera/frame", content=jpg_bytes, headers={"Content-Type": "image/jpeg"})
+        assert r_fb.status_code == 200
+        assert r_fb.json()["ok"] is True
+    finally:
+        client.post("/api/camera/stop")
         srv.engine.shutdown()

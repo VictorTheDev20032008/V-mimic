@@ -10,8 +10,14 @@
   };
 
   let currentSource = "webcam";            // webcam | droidcam | video
+  let wbSubMode = "browser";               // browser (Cloud/HTTPS WebSocket) | local (OpenCV)
+  let wbFacing = "user";                   // user (Laptop front) | environment (Phone back)
   let dcSubMode = "wifi";                  // wifi | usb
   let currentRotate = 0;
+  let browserStream = null;
+  let browserWs = null;
+  let browserLoopTimer = null;
+  let browserActive = false;
   let currentCamView = "front";
   let currentSimCam = "laptop_front";
   let currentRobot = "BimanualShadow48";   // BimanualShadow48 | ShadowHand24
@@ -417,17 +423,125 @@
   })();
 
   // ------------------------------------------------------------------
-  // 3. LIVE CAMERA STREAM & FREE-FORM RECORDING
+  // 3. LIVE CAMERA STREAM (BROWSER WEBSOCKET + LOCAL OPENCV) & RECORD
   // ------------------------------------------------------------------
+  document.querySelectorAll("#wbModeGroup .wb-mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      wbSubMode = btn.dataset.wb;
+      document.querySelectorAll("#wbModeGroup .wb-mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      if ($("wbBrowserBox")) $("wbBrowserBox").classList.toggle("hidden", wbSubMode !== "browser");
+      if ($("wbLocalBox")) $("wbLocalBox").classList.toggle("hidden", wbSubMode !== "local");
+    });
+  });
+
+  document.querySelectorAll("#wbFacingGroup .wb-face-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      wbFacing = btn.dataset.face;
+      document.querySelectorAll("#wbFacingGroup .wb-face-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      if (wbFacing === "environment") {
+        syncCamViewUI("top_down");
+        if ($("chkCamMirror")) $("chkCamMirror").checked = false;
+        postSettings({ camera_view: "top_down", mirror: false });
+      } else {
+        syncCamViewUI("front");
+        if ($("chkCamMirror")) $("chkCamMirror").checked = true;
+        postSettings({ camera_view: "front", mirror: true });
+      }
+    });
+  });
+
+  function stopBrowserWebcamStream() {
+    browserActive = false;
+    if (browserLoopTimer) { clearTimeout(browserLoopTimer); browserLoopTimer = null; }
+    if (browserWs) {
+      try { browserWs.close(); } catch {}
+      browserWs = null;
+    }
+    if (browserStream) {
+      browserStream.getTracks().forEach((t) => { try { t.stop(); } catch {} });
+      browserStream = null;
+    }
+  }
+
+  async function startBrowserWebcamStream() {
+    stopBrowserWebcamStream();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Trình duyệt không hỗ trợ Webcam (hãy mở qua HTTPS hoặc localhost).");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: wbFacing },
+      audio: false,
+    });
+    browserStream = stream;
+    const vid = document.createElement("video");
+    vid.srcObject = stream;
+    vid.muted = true;
+    vid.playsInline = true;
+    await vid.play();
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 480;
+    canvas.height = 360;
+    const ctx = canvas.getContext("2d");
+
+    browserActive = true;
+    let waitingAck = false;
+    let useHttpFallback = false;
+
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${location.host}/ws/camera`);
+    browserWs = ws;
+    ws.onmessage = () => { waitingAck = false; };
+    ws.onerror = () => { useHttpFallback = true; waitingAck = false; };
+
+    function tick() {
+      if (!browserActive) return;
+      const delay = useHttpFallback ? 65 : 42;
+      if (vid.readyState >= 2 && !waitingAck) {
+        ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(async (blob) => {
+          if (!blob || !browserActive) return;
+          if (!useHttpFallback && ws.readyState === WebSocket.OPEN) {
+            waitingAck = true;
+            try {
+              ws.send(blob);
+            } catch {
+              useHttpFallback = true;
+              waitingAck = false;
+            }
+            setTimeout(() => { waitingAck = false; }, 180);
+          } else if (useHttpFallback) {
+            waitingAck = true;
+            try {
+              await fetch("/api/camera/frame", { method: "POST", body: blob });
+            } catch {}
+            waitingAck = false;
+          }
+        }, "image/jpeg", 0.68);
+      }
+      browserLoopTimer = setTimeout(tick, delay);
+    }
+    tick();
+  }
+
+  window.addEventListener("beforeunload", stopBrowserWebcamStream);
+
   async function startLiveStream(overrideMode) {
     setError("");
     const isDemo = overrideMode === "demo_sim";
+    const isBrowserCam = !isDemo && currentSource === "webcam" && wbSubMode === "browser";
     const btn = isDemo ? $("btnDemoLive") : $("btnConnect");
     const origText = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "Đang khởi chạy...";
+    btn.textContent = isBrowserCam ? "Đang mở Webcam..." : "Đang khởi chạy...";
+    const modeStr = isDemo
+      ? "demo_sim"
+      : isBrowserCam
+        ? "browser_webcam"
+        : (currentSource === "droidcam" && dcSubMode === "wifi" ? "droidcam_wifi" : "camera_index");
+
     const payload = {
-      mode: isDemo ? "demo_sim" : (currentSource === "droidcam" && dcSubMode === "wifi" ? "droidcam_wifi" : "camera_index"),
+      mode: modeStr,
       droidcam_ip: $("dcIpInput").value.trim(),
       camera_index: Number(currentSource === "webcam" ? $("wbCamSelect").value : $("dcCamSelect").value),
       rotate_deg: currentRotate,
@@ -442,21 +556,30 @@
       robot_mirror: $("chkRobotMirror").checked,
     };
     try {
+      if (isBrowserCam) {
+        await startBrowserWebcamStream();
+      } else {
+        stopBrowserWebcamStream();
+      }
       const r = await fetch("/api/camera/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || "Không thể kết nối nguồn camera");
+      if (!r.ok) {
+        stopBrowserWebcamStream();
+        throw new Error(data.detail || "Không thể kết nối nguồn camera");
+      }
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
       $("btnConnect").classList.add("hidden");
       $("btnDemoLive").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
       $("btnRecord").disabled = false;
-      showToast(isDemo ? "Đang chạy Demo 0 Cam (30 FPS)" : "Đã kết nối Camera Live!");
+      showToast(isDemo ? "Đang chạy Demo 0 Cam (30 FPS)" : (isBrowserCam ? "Đã mở Webcam Trình duyệt (Cloud Live)!" : "Đã kết nối Camera Cục bộ!"));
     } catch (err) {
+      stopBrowserWebcamStream();
       setError(err.message);
     } finally {
       btn.disabled = false;
@@ -468,6 +591,7 @@
   $("btnDemoLive").addEventListener("click", () => startLiveStream("demo_sim"));
 
   $("btnDisconnect").addEventListener("click", async () => {
+    stopBrowserWebcamStream();
     await fetch("/api/camera/stop", { method: "POST" });
     $("btnDisconnect").classList.add("hidden");
     $("btnConnect").classList.remove("hidden");

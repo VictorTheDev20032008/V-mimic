@@ -5,6 +5,15 @@
 
 ---
 
+## Phiên bản v7.1 (23/12/2026) — Live Studio trên Cloud (Browser Webcam WebSocket + Hugging Face Spaces Docker)
+* **Webcam trực tiếp qua Trình duyệt trên Cloud HTTPS (`src/studio_server.py` + `src/studio_ui/`):**
+  * Bổ sung chế độ mặc định **`Trình duyệt (Cloud)`** (`getUserMedia` → `480×360` JPEG → WebSocket **`/ws/camera`** kèm ACK 1-byte chống dồn lag và fallback `POST /api/camera/frame`) hỗ trợ cả **Cam Trước (Laptop)** lẫn **Cam Sau (Điện thoại)** mà không cần cài OpenCV cục bộ hay DroidCam.
+  * Bổ sung endpoint **`GET /health`** và header chống đệm proxy **`X-Accel-Buffering: no`** cho luồng MJPEG `/api/stream/camera` & `/api/stream/robot`.
+* **Đóng gói chuẩn triển khai miễn phí trên Hugging Face Spaces (2 vCPU · 16 GB RAM · 0 USD) & Kết nối Vercel Showcase:**
+  * Nâng cấp `Dockerfile` sang `python:3.10-slim-bookworm` (đảm bảo `libosmesa6-dev` cho MuJoCo headless), tạo non-root `user` (UID `1000`), mở cổng `7860`, bổ sung `websockets>=12.0` vào `src/requirements.txt` và cấu hình YAML Docker trên `README.md` kèm hướng dẫn 2 phút `DEPLOY_HF_SPACES.md`.
+  * Giữ `vercel.json` triển khai trang Showcase siêu nhẹ (`web_showcase/`) kèm nút **`⚡ Mở Live Studio 3D (48-DOF)`** cấu hình nhanh qua `web_showcase/studio_config.js`.
+* **Kiểm thử tự động mở rộng lên 18/18 PASS (`tests/test_pipeline.py`)** (thêm bài test end-to-end `/health`, `browser_webcam`, WebSocket `/ws/camera` nhận khung JPEG + trả ACK và HTTP fallback `/api/camera/frame`).
+
 ## Phiên bản v7.0 (23/12/2026) — 3D Digital Twin Luôn Sống (Always-On), Bắt Chước Ngón Tay 1.0x Thời Gian Thực & Tinh Gọn Sản Phẩm
 * **Khắc phục triệt để lỗi không chọn được Map / Tay / Khóa cẳng tay & trình duyệt lưu cache cũ (`src/studio_server.py` + `src/studio_ui/`):**
   * **Always-On Live 3D MuJoCo Digital Twin:** Tách biệt luồng MuJoCo 3D khỏi luồng Camera để mô hình 3D chạy ngay từ giây đầu tiên mở trang web (`~20 Hz` chế độ Preview / `30 Hz` chế độ Live), đánh thức tức thì (`_robot_wake`) khi bấm đổi bất kỳ **Map 3D (5 Map)**, **Chọn Tay (`2 Tay 48-DOF` ↔ `1 Tay Cận 24-DOF`)**, **Khóa cẳng tay ↔ 2 Tay vươn gắp**, **`↺ Reset Map`** hay **kéo xoay 3D Orbit** — không còn cần kết nối camera mới thấy thay đổi!

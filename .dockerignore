@@ -1,0 +1,12 @@
+.git
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+proposal_round1
+team_docs
+web_showcase
+outputs/studio_run
+*.docx
+*.pptx

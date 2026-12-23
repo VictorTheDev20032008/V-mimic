@@ -463,7 +463,7 @@ def plan_reanchored_waypoints(
     place_world[2] = float(np.clip(place_world[2], tp[2] + 0.025, 0.115))
 
     wps: list[dict[str, Any]] = [
-        {"stage": "APPROACH", "pos": [grasp_world[0], grasp_world[1], approach_z], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 16, "force_scale": 1.0},
+        {"stage": "APPROACH", "pos": [grasp_world[0], grasp_world[1], approach_z], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 24, "force_scale": 1.0},
         {"stage": "GRASP", "pos": [grasp_world[0], grasp_world[1], grasp_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 14, "force_scale": 1.0},
         {"stage": "GRASP", "pos": [grasp_world[0], grasp_world[1], grasp_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 14, "force_scale": grip_force_scale},
         {"stage": "LIFT", "pos": [grasp_world[0], grasp_world[1], lift_z], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 15, "force_scale": grip_force_scale},
@@ -484,7 +484,7 @@ def plan_reanchored_waypoints(
             wps.append({"stage": "TRANSPORT", "pos": [mid_x, detour_y, lift_z], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 14, "force_scale": grip_force_scale})
 
     wps.extend([
-        {"stage": "TRANSPORT", "pos": [place_world[0], place_world[1], lift_z], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 20, "force_scale": grip_force_scale},
+        {"stage": "TRANSPORT", "pos": [place_world[0], place_world[1], lift_z], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 26, "force_scale": grip_force_scale},
         {"stage": "PLACE", "pos": [place_world[0], place_world[1], place_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 13, "force_scale": grip_force_scale},
         {"stage": "PLACE", "pos": [place_world[0], place_world[1], place_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 9, "force_scale": 1.0},
         {"stage": "RETREAT", "pos": [place_world[0], place_world[1], max(lift_z, 0.16)], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 10, "force_scale": 1.0},

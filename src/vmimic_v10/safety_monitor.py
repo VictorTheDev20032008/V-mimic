@@ -236,8 +236,8 @@ class RuntimeSafetyMonitor:
 
         if contact_force_n > eff_soft:
             status = "WARNING_SOFT_FORCE"
-            # Compliant slowdown during excessive soft force
-            des = cur + 0.35 * (des - cur)
+            # Smooth compliant slowdown during excessive soft force (avoid abrupt jerk that drops held items)
+            des = cur + 0.72 * (des - cur)
             self._log(
                 "WARNING_SOFT_FORCE",
                 "WARN",

@@ -1,0 +1,562 @@
+{
+  "schema_version": "10.0",
+  "timestamp_utc": "2026-12-23T20:33:19Z",
+  "hardware": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "cpu_count": 12,
+    "peak_python_ram_mb": 80.53
+  },
+  "seed_partitions": {
+    "train": "1001..1008 (plus 1050 unrelated)",
+    "validation": "2001..2005",
+    "test_exp1": "3000..3039",
+    "test_exp2": "3200..3239",
+    "test_exp3": "3400..3499 (10/mode x 5 modes)",
+    "test_exp4": "3600..3639",
+    "test_exp6": "3800..3829"
+  },
+  "total_runtime_sec": 721.03,
+  "failure_memory_training": {
+    "train_memory_records": 32,
+    "train_memory_wins": 25
+  },
+  "act_mini_training": {
+    "architecture": "ObjectCentricACTPolicy (CVAE + 2L-Transformer Enc/Dec + Temporal Ensembling)",
+    "params_count": 190373,
+    "n_train_samples": 780,
+    "n_val_samples": 137,
+    "epochs_run": 24,
+    "final_train_loss": 0.1476,
+    "best_val_loss": 0.18864,
+    "train_time_sec": 16.45,
+    "loss_curve": [
+      {
+        "epoch": 1,
+        "train_loss": 0.55803,
+        "val_loss": 0.42438
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.25886,
+        "val_loss": 0.28381
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.20806,
+        "val_loss": 0.24065
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.16614,
+        "val_loss": 0.20838
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.15079,
+        "val_loss": 0.18864
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.1476,
+        "val_loss": 0.18931
+      }
+    ]
+  },
+  "exp1_generalization": {
+    "raw_motion_replay": {
+      "variant": "raw_motion_replay",
+      "trials": 40,
+      "passed": 3,
+      "pass_rate_pct": 7.5,
+      "wilson_ci_95_pct": [
+        2.6,
+        19.9
+      ],
+      "failure_trials": 0,
+      "recovered_trials": 0,
+      "recovery_rate_pct": null,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.413,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": null
+    },
+    "scripted_no_demo": {
+      "variant": "scripted_no_demo",
+      "trials": 40,
+      "passed": 39,
+      "pass_rate_pct": 97.5,
+      "wilson_ci_95_pct": [
+        87.1,
+        99.6
+      ],
+      "failure_trials": 0,
+      "recovered_trials": 0,
+      "recovery_rate_pct": null,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "act_mini_standalone": {
+      "variant": "act_mini_standalone",
+      "trials": 40,
+      "passed": 2,
+      "pass_rate_pct": 5.0,
+      "wilson_ci_95_pct": [
+        1.4,
+        16.5
+      ],
+      "failure_trials": 38,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 5.471,
+      "mean_perception_err_mm": 0.0
+    },
+    "object_centric_no_recovery": {
+      "variant": "object_centric_no_recovery",
+      "trials": 40,
+      "passed": 35,
+      "pass_rate_pct": 87.5,
+      "wilson_ci_95_pct": [
+        73.9,
+        94.5
+      ],
+      "failure_trials": 5,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 15,
+      "safety_interventions_total": 15,
+      "mean_exec_sec": 0.549,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "object_centric_with_recovery": {
+      "variant": "object_centric_with_recovery",
+      "trials": 40,
+      "passed": 36,
+      "pass_rate_pct": 90.0,
+      "wilson_ci_95_pct": [
+        76.9,
+        96.0
+      ],
+      "failure_trials": 5,
+      "recovered_trials": 1,
+      "recovery_rate_pct": 20.0,
+      "mean_retries_used": 0.33,
+      "human_interventions_total": 3,
+      "human_intervention_rate_pct": 7.5,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 55,
+      "safety_interventions_total": 74,
+      "mean_exec_sec": 0.693,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "vmimic_v10_full_privileged": {
+      "variant": "vmimic_v10_full_privileged",
+      "trials": 40,
+      "passed": 40,
+      "pass_rate_pct": 100.0,
+      "wilson_ci_95_pct": [
+        91.2,
+        100.0
+      ],
+      "failure_trials": 3,
+      "recovered_trials": 3,
+      "recovery_rate_pct": 100.0,
+      "mean_retries_used": 0.07,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 12,
+      "safety_interventions_total": 22,
+      "mean_exec_sec": 1.923,
+      "mean_inference_ms": 6.549,
+      "mean_perception_err_mm": 0.0
+    },
+    "vmimic_v10_full_rgb_camera": {
+      "variant": "vmimic_v10_full_rgb_camera",
+      "trials": 40,
+      "passed": 38,
+      "pass_rate_pct": 95.0,
+      "wilson_ci_95_pct": [
+        83.5,
+        98.6
+      ],
+      "failure_trials": 3,
+      "recovered_trials": 1,
+      "recovery_rate_pct": 33.3,
+      "mean_retries_used": 0.17,
+      "human_interventions_total": 1,
+      "human_intervention_rate_pct": 2.5,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 29,
+      "safety_interventions_total": 30,
+      "mean_exec_sec": 2.574,
+      "mean_inference_ms": 6.551,
+      "mean_perception_err_mm": 1.46
+    }
+  },
+  "exp2_demo_contribution": {
+    "valid_demo": {
+      "variant": "valid_demo",
+      "trials": 40,
+      "passed": 38,
+      "pass_rate_pct": 95.0,
+      "wilson_ci_95_pct": [
+        83.5,
+        98.6
+      ],
+      "failure_trials": 2,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 12,
+      "safety_interventions_total": 12,
+      "mean_exec_sec": 0.471,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "missing_demo": {
+      "variant": "missing_demo",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 40,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": null
+    },
+    "shuffled_demo": {
+      "variant": "shuffled_demo",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 40,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 49,
+      "safety_interventions_total": 49,
+      "mean_exec_sec": 0.697,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "corrupted_demo": {
+      "variant": "corrupted_demo",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 40,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.402,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "unrelated_demo": {
+      "variant": "unrelated_demo",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 38,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 5,
+      "safety_interventions_total": 5,
+      "mean_exec_sec": 0.45,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    }
+  },
+  "exp3_disturbance_recovery_memory": {
+    "no_recovery": {
+      "variant": "no_recovery",
+      "trials": 50,
+      "passed": 1,
+      "pass_rate_pct": 2.0,
+      "wilson_ci_95_pct": [
+        0.4,
+        10.5
+      ],
+      "failure_trials": 49,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 58,
+      "safety_violations_total": 136,
+      "safety_interventions_total": 153,
+      "mean_exec_sec": 0.374,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_no_memory": {
+      "variant": "recovery_no_memory",
+      "trials": 50,
+      "passed": 20,
+      "pass_rate_pct": 40.0,
+      "wilson_ci_95_pct": [
+        27.6,
+        53.8
+      ],
+      "failure_trials": 50,
+      "recovered_trials": 20,
+      "recovery_rate_pct": 40.0,
+      "mean_retries_used": 2.3,
+      "human_interventions_total": 25,
+      "human_intervention_rate_pct": 50.0,
+      "obstacle_collisions_total": 64,
+      "safety_violations_total": 173,
+      "safety_interventions_total": 209,
+      "mean_exec_sec": 0.944,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_with_memory": {
+      "variant": "recovery_with_memory",
+      "trials": 50,
+      "passed": 21,
+      "pass_rate_pct": 42.0,
+      "wilson_ci_95_pct": [
+        29.4,
+        55.8
+      ],
+      "failure_trials": 50,
+      "recovered_trials": 21,
+      "recovery_rate_pct": 42.0,
+      "mean_retries_used": 2.26,
+      "human_interventions_total": 24,
+      "human_intervention_rate_pct": 48.0,
+      "obstacle_collisions_total": 59,
+      "safety_violations_total": 163,
+      "safety_interventions_total": 198,
+      "mean_exec_sec": 0.936,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_shuffled_memory": {
+      "variant": "recovery_shuffled_memory",
+      "trials": 50,
+      "passed": 16,
+      "pass_rate_pct": 32.0,
+      "wilson_ci_95_pct": [
+        20.8,
+        45.8
+      ],
+      "failure_trials": 50,
+      "recovered_trials": 16,
+      "recovery_rate_pct": 32.0,
+      "mean_retries_used": 2.36,
+      "human_interventions_total": 32,
+      "human_intervention_rate_pct": 64.0,
+      "obstacle_collisions_total": 64,
+      "safety_violations_total": 221,
+      "safety_interventions_total": 265,
+      "mean_exec_sec": 1.015,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": 0.0
+    }
+  },
+  "exp4_active_clarification": {
+    "no_language_blind_left": {
+      "variant": "no_language_blind_left",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 40,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": null
+    },
+    "ambiguous_no_clarify": {
+      "variant": "ambiguous_no_clarify",
+      "trials": 40,
+      "passed": 0,
+      "pass_rate_pct": 0.0,
+      "wilson_ci_95_pct": [
+        0.0,
+        8.8
+      ],
+      "failure_trials": 40,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 0,
+      "human_intervention_rate_pct": 0.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": null
+    },
+    "vnpt_nlu_active_clarification": {
+      "variant": "vnpt_nlu_active_clarification",
+      "trials": 40,
+      "passed": 29,
+      "pass_rate_pct": 72.5,
+      "wilson_ci_95_pct": [
+        57.2,
+        83.9
+      ],
+      "failure_trials": 11,
+      "recovered_trials": 0,
+      "recovery_rate_pct": 0.0,
+      "mean_retries_used": 0.0,
+      "human_interventions_total": 4,
+      "human_intervention_rate_pct": 10.0,
+      "obstacle_collisions_total": 0,
+      "safety_violations_total": 0,
+      "safety_interventions_total": 0,
+      "mean_exec_sec": 0.0,
+      "mean_inference_ms": 0.0,
+      "mean_perception_err_mm": null
+    }
+  },
+  "exp5_safety_and_formal": {
+    "adversarial_checks_10_each": {
+      "workspace_bounds_clamped": 10,
+      "midair_release_blocked": 10,
+      "force_limit_retracted": 10,
+      "human_zone_paused": 10,
+      "estop_blocked": 10,
+      "timeout_stopped": 10,
+      "retry_bound_stopped": 10
+    },
+    "total_checks": 70,
+    "total_passed": 70,
+    "formal_verification": {
+      "verified": true,
+      "engine": "Python Exhaustive BFS/CTL Model Checker (v10.0)",
+      "max_retries_bound": 3,
+      "total_reachable_states": 115,
+      "total_transitions": 348,
+      "modes_covered": [
+        "CLARIFY",
+        "DIAGNOSE",
+        "ESTOP",
+        "EXECUTE",
+        "IDLE",
+        "OBSERVE",
+        "PLAN",
+        "RECOVER",
+        "SAFE_PAUSE_HUMAN",
+        "SAFE_STOP",
+        "SUCCESS",
+        "VERIFY"
+      ],
+      "properties": {
+        "P1_deadlock_free": true,
+        "P2_bounded_recovery_no_livelock": true,
+        "P3_human_zone_safety_invariant": true,
+        "P4_estop_dominance_invariant": true,
+        "P5_no_unsafe_midair_release": true,
+        "P6_terminal_reachability": true
+      },
+      "counterexamples": [],
+      "scope_disclaimer": "Verifies discrete supervisory control invariants (deadlock freedom, bounded retries, human-zone pause, E-stop dominance, release guard) over the finite automaton abstraction. Does NOT guarantee physical real-world safety across unmodeled contact/sensor/hardware dynamics.",
+      "uppaal_artifacts": {
+        "xml_path": "D:\\code\\V-mimic\\docs\\overnight_upgrade\\formal_supervisor_uppaal.xml",
+        "queries_path": "D:\\code\\V-mimic\\docs\\overnight_upgrade\\formal_supervisor_uppaal.q"
+      }
+    }
+  },
+  "exp6_cross_embodiment": {
+    "variant": "vnpt_7dof_to_compact_6dof_zero_shot",
+    "trials": 30,
+    "passed": 24,
+    "pass_rate_pct": 80.0,
+    "wilson_ci_95_pct": [
+      62.7,
+      90.5
+    ],
+    "failure_trials": 6,
+    "recovered_trials": 0,
+    "recovery_rate_pct": 0.0,
+    "mean_retries_used": 0.57,
+    "human_interventions_total": 1,
+    "human_intervention_rate_pct": 3.3,
+    "obstacle_collisions_total": 0,
+    "safety_violations_total": 24,
+    "safety_interventions_total": 29,
+    "mean_exec_sec": 0.872,
+    "mean_inference_ms": 0.0,
+    "mean_perception_err_mm": 0.0
+  }
+}

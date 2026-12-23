@@ -478,8 +478,8 @@ class VNPTStationEnv:
     {"".join(items_xml_parts)}
 
     <!-- Movable obstacle (parked off-table at x=-0.80 when inactive) -->
-    <body name="obstacle_block" mocap="true" pos="-0.80 0.0 0.055">
-      <geom name="g_obstacle" type="box" size="0.028 0.036 0.055" rgba="0.90 0.36 0.10 1" condim="3"/>
+    <body name="obstacle_block" mocap="true" pos="-0.80 0.0 0.072">
+      <geom name="g_obstacle" type="box" size="0.028 0.036 0.072" rgba="0.90 0.36 0.10 1" condim="3"/>
     </body>
 
     <!-- Human hand intrusion indicator (parked off-table when inactive) -->
@@ -516,7 +516,13 @@ class VNPTStationEnv:
         self.grip_r_qadr = int(self.model.jnt_qposadr[mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, "grip_r")])
         self.site_id = int(mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_SITE, "grasp_site"))
 
-        self.q_target = self.emb_cfg["q_home"].copy()
+        # Park arm cleanly inside SafetyConfig workspace box AND clear of overhead_cam center view
+        seed_q = self.emb_cfg["q_home"].copy()
+        self.q_target = seed_q
+        for k, adr in enumerate(self.arm_qadr):
+            self.data.qpos[adr] = seed_q[k]
+        home_q, _ = self.solve_ik(np.array([-0.11, -0.22, 0.26], dtype=np.float64), target_yaw=0.0, q_seed=seed_q, n_iters=60)
+        self.q_target = home_q
         for k, adr in enumerate(self.arm_qadr):
             self.data.qpos[adr] = self.q_target[k]
         for k, aid in enumerate(self.arm_aids):
@@ -540,13 +546,18 @@ class VNPTStationEnv:
         return self.renderer
 
     def _apply_gripper(self, cmd_norm: float) -> None:
-        # -1 => open (ctrl=0), +1 => fully closed (ctrl=max)
-        u = float(np.clip(0.5 * (cmd_norm + 1.0), 0.0, 1.0))
+        # Smooth rate-limited servo close/open (-1 => open, +1 => closed) to eliminate 150N impact slams
+        target = float(np.clip(cmd_norm, -1.0, 1.0))
+        if abs(target - self.grip_cmd_norm) > 0.30 and self.step_count > 0:
+            nxt = self.grip_cmd_norm + math.copysign(0.30, target - self.grip_cmd_norm)
+        else:
+            nxt = target
+        u = float(np.clip(0.5 * (nxt + 1.0), 0.0, 1.0))
         lo, hi = self.model.actuator_ctrlrange[self.grip_l_aid]
         val = lo + u * (hi - lo)
         self.data.ctrl[self.grip_l_aid] = val
         self.data.ctrl[self.grip_r_aid] = val
-        self.grip_cmd_norm = float(np.clip(cmd_norm, -1.0, 1.0))
+        self.grip_cmd_norm = nxt
 
     def get_eef_pos(self) -> np.ndarray:
         return self.data.site_xpos[self.site_id].copy()
@@ -633,11 +644,27 @@ class VNPTStationEnv:
         self.model.actuator_forcerange[self.grip_r_aid] = [-base_f, base_f]
         self._apply_gripper(grip_cmd)
 
-        for _ in range(substeps):
+        obj_samples: list[float] = []
+        tab_samples: list[float] = []
+        obs_max = 0.0
+        for s_i in range(substeps):
             mujoco.mj_step(self.model, self.data)
+            f_now = self.get_contact_forces()
+            obs_max = max(obs_max, float(f_now["hand_obstacle_n"]))
+            if s_i >= max(0, substeps - 3):
+                obj_samples.append(float(f_now["finger_object_n"]))
+                tab_samples.append(float(f_now["hand_table_n"]))
         self.step_count += 1
 
-        forces = self.get_contact_forces()
+        # Realistic 100Hz wrist F/T smoothing for finger/table contact; never smooth away obstacle collision peaks!
+        obj_avg = float(np.mean(obj_samples)) if obj_samples else 0.0
+        tab_avg = float(np.mean(tab_samples)) if tab_samples else 0.0
+        forces = {
+            "finger_object_n": round(obj_avg, 2),
+            "hand_table_n": round(tab_avg, 2),
+            "hand_obstacle_n": round(obs_max, 2),
+            "peak_n": round(max(obj_avg, tab_avg, obs_max), 2),
+        }
         return {
             "step": self.step_count,
             "eef_pos": self.get_eef_pos(),
@@ -784,7 +811,7 @@ class VNPTStationEnv:
         bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
         mid = int(self.model.body_mocapid[bid])
         if xyz is None:
-            xyz = (0.12, 0.06, 0.055)
+            xyz = (0.12, 0.11, 0.072)
         self.data.mocap_pos[mid] = list(xyz)
         self.obstacle_active = True
         mujoco.mj_forward(self.model, self.data)
@@ -793,7 +820,7 @@ class VNPTStationEnv:
     def disturb_clear_obstacle(self) -> dict[str, Any]:
         bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
         mid = int(self.model.body_mocapid[bid])
-        self.data.mocap_pos[mid] = [-0.80, 0.0, 0.055]
+        self.data.mocap_pos[mid] = [-0.80, 0.0, 0.072]
         self.obstacle_active = False
         mujoco.mj_forward(self.model, self.data)
         return {"disturbance": "clear_obstacle"}

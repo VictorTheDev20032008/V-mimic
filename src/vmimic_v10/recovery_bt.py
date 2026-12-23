@@ -300,23 +300,27 @@ class AutonomousStationExecutive:
                     break
                 retries_used += 1
                 trace.retries_used = retries_used
-                # Retreat upward to clear view & re-observe (safety-shielded!)
+                # Retreat to clear side vantage so overhead_cam sees the full tabletop unobstructed (safety-shielded!)
                 cur_p = self.env.get_eef_pos()
-                ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
-                    step_idx=step_idx,
-                    current_eef_xyz=cur_p,
-                    current_yaw=self.env.get_eef_yaw(),
-                    desired_eef_xyz=np.array([cur_p[0], cur_p[1], 0.24]),
-                    desired_yaw=0.0,
-                    desired_grip_cmd=-1.0,
-                    object_grasped=bool(self.env.is_object_grasped(obj_id)),
-                    human_hand_in_zone=bool(self.env.human_intruding),
-                    obstacle_xyz=self.env.get_obstacle_pose(),
-                    retries_used=retries_used,
-                    allow_release_override=False,
-                )
-                self.env.step_eef(ret_p, ret_y, ret_g, substeps=12)
-                step_idx += 1
+                vantage = np.array([-0.10, -0.22, 0.25], dtype=np.float64)
+                for rk in range(1, 11):
+                    ra = rk / 10.0
+                    want_p = (1.0 - ra) * cur_p + ra * vantage
+                    ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
+                        step_idx=step_idx,
+                        current_eef_xyz=self.env.get_eef_pos(),
+                        current_yaw=self.env.get_eef_yaw(),
+                        desired_eef_xyz=want_p,
+                        desired_yaw=0.0,
+                        desired_grip_cmd=-1.0,
+                        object_grasped=bool(self.env.is_object_grasped(obj_id)),
+                        human_hand_in_zone=bool(self.env.human_intruding),
+                        obstacle_xyz=self.env.get_obstacle_pose(),
+                        retries_used=retries_used,
+                        allow_release_override=False,
+                    )
+                    self.env.step_eef(ret_p, ret_y, ret_g, substeps=10)
+                    step_idx += 1
                 if pixel_noise_std > 10.0:
                     pixel_noise_std *= 0.5
                 trace.recovery_events.append({"retry": retries_used, "failure": last_failure_cat, "action": "reobserve_overhead_retreat"})
@@ -495,22 +499,30 @@ class AutonomousStationExecutive:
 
                     # Dynamic failure checks during execution (only if recovery enabled!)
                     if enable_recovery and stage in ("APPROACH", "GRASP") and k % 6 == 0:
-                        live_o = self.observe(observation_mode, pixel_noise_std=pixel_noise_std, occlusion_rect=occlusion_rect)
-                        lo_d = live_o["objects"].get(obj_id)
-                        if lo_d is not None:
-                            moved_d = float(np.linalg.norm(np.asarray(lo_d["pos_xyz"][:2]) - obj_pos[:2]))
-                            if moved_d > 0.032:
-                                exec_fault = "OBJECT_MOVED"
-                                break
+                        # Avoid overhead RGB-D self-occlusion once gripper descends directly above the modem
+                        allow_cam_check = (observation_mode != "RGB_CAMERA_PERCEPTION") or (float(self.env.get_eef_pos()[2]) > 0.10)
+                        if allow_cam_check:
+                            live_o = self.observe(observation_mode, pixel_noise_std=pixel_noise_std, occlusion_rect=occlusion_rect)
+                            lo_d = live_o["objects"].get(obj_id)
+                            if lo_d is not None:
+                                moved_d = float(np.linalg.norm(np.asarray(lo_d["pos_xyz"][:2]) - obj_pos[:2]))
+                                if moved_d > 0.032:
+                                    exec_fault = "OBJECT_MOVED"
+                                    break
 
                     if enable_recovery and stage == "TRANSPORT" and k % 5 == 0:
                         live_o = self.observe(observation_mode, pixel_noise_std=pixel_noise_std, occlusion_rect=occlusion_rect)
-                        tr_now = live_o["trays"].get(target_tray)
-                        if tr_now is not None:
-                            td = float(np.linalg.norm(np.asarray(tr_now["pos"][:2]) - tray_pos[:2]))
-                            if td > 0.045:
-                                exec_fault = "TARGET_MOVED"
-                                break
+                        # Avoid overhead RGB-D self-occlusion when gripper is directly above the target tray
+                        tray_visible_clear = (observation_mode != "RGB_CAMERA_PERCEPTION") or (
+                            float(np.linalg.norm(self.env.get_eef_pos()[:2] - tray_pos[:2])) > 0.095
+                        )
+                        if tray_visible_clear:
+                            tr_now = live_o["trays"].get(target_tray)
+                            if tr_now is not None:
+                                td = float(np.linalg.norm(np.asarray(tr_now["pos"][:2]) - tray_pos[:2]))
+                                if td > 0.045:
+                                    exec_fault = "TARGET_MOVED"
+                                    break
                         if live_o.get("obstacle_xyz") is not None and obs_xyz is None:
                             exec_fault = "OBSTACLE_DETECTED"
                             break
@@ -518,8 +530,8 @@ class AutonomousStationExecutive:
                 if exec_fault is not None:
                     break
 
-                # Bounded settle-gate at end of GRASP descend so fingers never close before reaching target!
-                if stage == "GRASP" and grip_cmd < 0.0:
+                # Bounded settle-gate at end of APPROACH and GRASP-descend so arm is directly overhead before descending/closing!
+                if stage == "APPROACH" or (stage == "GRASP" and grip_cmd < 0.0):
                     for _ in range(6):
                         if float(np.linalg.norm(self.env.get_eef_pos() - target_p)) <= 0.008:
                             break
@@ -656,30 +668,39 @@ class AutonomousStationExecutive:
                 "msg": f"{exec_fault} -> {strat_info['recovery_action']} ({strat_info['source']})",
             })
 
-            # Safe vertical retreat before next recovery cycle (keep gripper closed if holding!)
+            # Safe retreat before next recovery cycle (keep gripper closed if holding; side vantage if empty so overhead_cam is unobstructed!)
             cur_p = self.env.get_eef_pos()
             retract_z = min(max(cur_p[2] + 0.08, 0.22), 0.30)
             holding_now = bool(self.env.is_object_grasped(obj_id))
             keep_closed = holding_now and exec_fault in ("TARGET_MOVED", "OBSTACLE_DETECTED")
             ret_grip = skill.gripper_grasp_cmd if keep_closed else -1.0
-            ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
-                step_idx=step_idx,
-                current_eef_xyz=cur_p,
-                current_yaw=self.env.get_eef_yaw(),
-                desired_eef_xyz=np.array([cur_p[0], cur_p[1], retract_z]),
-                desired_yaw=0.0,
-                desired_grip_cmd=ret_grip,
-                object_grasped=holding_now,
-                target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
-                contact_force_n=float(self.env.get_contact_forces()["peak_n"]),
-                object_is_fragile=is_fragile,
-                human_hand_in_zone=bool(self.env.human_intruding),
-                obstacle_xyz=self.env.get_obstacle_pose(),
-                retries_used=retries_used,
-                allow_release_override=not holding_now,
+            ret_target = (
+                np.array([cur_p[0], cur_p[1], retract_z], dtype=np.float64)
+                if keep_closed
+                else np.array([-0.10, -0.22, 0.25], dtype=np.float64)
             )
-            self.env.step_eef(ret_p, ret_y, ret_g, substeps=14, grip_force_scale=param_patch["grip_force_scale"])
-            step_idx += 1
+            ret_steps = 4 if keep_closed else 10
+            for rk in range(1, ret_steps + 1):
+                ra = rk / ret_steps
+                want_p = (1.0 - ra) * cur_p + ra * ret_target
+                ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
+                    step_idx=step_idx,
+                    current_eef_xyz=self.env.get_eef_pos(),
+                    current_yaw=self.env.get_eef_yaw(),
+                    desired_eef_xyz=want_p,
+                    desired_yaw=0.0,
+                    desired_grip_cmd=ret_grip,
+                    object_grasped=holding_now,
+                    target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
+                    contact_force_n=float(self.env.get_contact_forces()["peak_n"]),
+                    object_is_fragile=is_fragile,
+                    human_hand_in_zone=bool(self.env.human_intruding),
+                    obstacle_xyz=self.env.get_obstacle_pose(),
+                    retries_used=retries_used,
+                    allow_release_override=not holding_now,
+                )
+                self.env.step_eef(ret_p, ret_y, ret_g, substeps=10, grip_force_scale=param_patch["grip_force_scale"])
+                step_idx += 1
 
         trace.total_steps = step_idx
         trace.peak_force_n = global_peak_f

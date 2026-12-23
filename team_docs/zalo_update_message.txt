@@ -1,16 +1,16 @@
-[CẬP NHẬT V-MIMIC STUDIO v7.0 — 3D LUÔN SỐNG (ALWAYS-ON), NGÓN TAY 1.0x THỜI GIAN THỰC & TINH GỌN SẢN PHẨM]
-Chào cả team, hệ thống V-Mimic Studio vừa nâng cấp toàn diện lên v7.0 — sửa dứt điểm lỗi đổi Map/Tay/Khóa cẳng tay, loại bỏ hoàn toàn cảm giác ngón tay "đơ" trên webcam thật và tinh gọn sản phẩm nhẹ mượt chuẩn thi đấu:
+[CẬP NHẬT V-MIMIC STUDIO v9.0 — AI TỰ SỬA SAI BẰNG LỜI NÓI, EXPERIENCE VAULT & LIVE RECALL < 2ms]
+Chào cả team, dự án V-Mimic Studio vừa nâng cấp hoàn thiện và đồng bộ toàn bộ hồ sơ Vòng 1 lên phiên bản v9.0:
 
-1. Khắc phục triệt để đổi Map, chọn Tay & Khóa cẳng tay (Always-On 3D Digital Twin):
-   - Mở trang web lên là khung 3D MuJoCo chạy sống ngay lập tức (~20 Hz Preview / 30 Hz Live) — bấm chọn 2 Tay 48-DOF / 1 Tay 24-DOF, Khóa cẳng tay / 2 Tay vươn gắp, 5 Map 3D (Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do) hoặc kéo xoay 3D Orbit đều đổi cảnh tức thì <0,35 giây ngay cả trước khi kết nối camera!
-   - Thêm Cache-Control: no-store + ?v=7.0 chống trình duyệt lưu bản cũ.
+1. Kiến trúc 2 Vòng lặp Tự Học & Tự Sửa Sai (Talk · Show · Heal · Remember · Recall):
+   - Nói tiếng Việt trực tiếp lúc quay (Web Speech vi-VN + VNPT SmartVoice STT) -> VNPT V Swift (120B) hiểu mục đích thật -> AI tự sửa sai bảo toàn phong cách (kể cả gắp 5 ngón vượt thành rổ 4,6 cm) -> nhân bản song song piecewise MimicGen -> VNPT V Flash (35B) 5-Axis AI Critic chọn Best-of-N!
+   - Tự lưu Quỹ Đạo Vàng 48-DOF + chữ ký CV 16 chiều + độ lệch webcam (EMA) vào Kho Kinh Nghiệm (Experience Vault) -> lần sau giơ tay làm lại cử chỉ đã học tự bật RECALL ĐÃ HỌC trong < 2 ms!
 
-2. Bắt chước từng đốt ngón 1.0x thời gian thực & bù nén chiều sâu Webcam 2D+3D:
-   - Nâng tốc độ vật lý lên đúng 1.0x thời gian thực (dt=0.004 x 8 substeps, servo kp=8.5/kv=0.35, OneEuroFilter 4.8) -> nắm chặt toàn bộ 5 ngón chỉ trong 128 ms (4 khung hình), 0 rung lắc!
-   - Hợp nhất 3D + 2D bù nén chiều sâu webcam đơn kính: dù trục Z bị bẹt vẫn phân biệt sắc nét Peace V, OK Pinch, MCP Hook (90/0/0), PIP Claw (5/90/70), Thumbs Up, Rock On & Full Fist.
-   - Bài mẫu Zero-Code Sắp xếp Bóng Đỏ 2 Tay 48-DOF nhảy vọt lên 22/30 PASS (73,3%) · Điểm 98,4/100 · 1.410 frames LeRobot v2.1 tên khớp chuẩn thị trường (lh_*/rh_*).
+2. Kết quả thực nghiệm thật v9.0 (21/21 pytest PASS):
+   - Say Hi (CV lỗi cụp ngón 57° & lật cổ tay 54°): Thô 0/12 (0%) -> AI sửa 20/20 PASS (100% · 94,3/100), sai số 57°->8°, Live Recall 94,0% (0 nhận nhầm!).
+   - Gắp bóng đỏ bỏ rổ đỏ (lệch độ sâu 5,5 cm): Thô 0/12 (0% · 12,3 cm) -> AI sửa 13/20 PASS (65,0% DR · 86,1/100), thả cách tâm rổ 1,1 cm!
+   - Giữ trọn thành tích: Bimanual 48-DOF (±180° Tay Ngửa↔Úp) 22/30 PASS (98,4đ), Shadow-24 18/20 (OOD 91,7%), DexArm-22 20/20, Ablation vòng kín 0% -> 91,7%.
 
-3. Tinh gọn sản phẩm & Đồng bộ toàn bộ hồ sơ (17/17 pytest PASS):
-   - Xóa hẳn bản Streamlit cũ (app_studio.py), lazy-load robosuite lúc boot, rút Web Studio từ 4 tab xuống 3 tab tinh gọn (Studio Capture · Thư viện Simulation · Báo cáo & Benchmarks).
-   - Đã đồng bộ Proposal Word trắng đen, Tài liệu Team/GVHD (01..05), Cẩm nang A-Z, Dockerfile và Website Showcase (15 video)!
-   - Việc còn lại của team: điền Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo web_showcase lên Netlify Drop lấy link chạy finalize_submission.py và nộp sớm trước hạn 26/12!
+3. Hồ sơ & Truyền thông đã đồng bộ 100% sang v9.0:
+   - Video PoC Full HD 1080p 8 Hồi có thuyết minh giọng Việt Neural TTS (95,3s) + 4 Video Đồ họa 3D trên Website Showcase Obsidian (Vercel).
+   - Proposal Word trắng đen (~3.700 từ, 7 hình 300 DPI), 12 Slide Keynote v9.0, trọn bộ team_docs/01..05 (gồm Thư mời GVHD 1 trang A4 & Cẩm nang A-Z cho Lead).
+   - Việc còn lại: xác nhận đủ 18 tuổi, điền tên đội + MSSV, chạy src/finalize_submission.py gắn QR link Vercel, kiểm tra Tab Ẩn danh và nộp sớm trước hạn 26/12!

@@ -1,43 +1,45 @@
-# 🎤 DÀN Ý 14 SLIDE VÒNG 1 & KỊCH BẢN VIDEO PoC (2,5 PHÚT) — V-MIMIC STUDIO
+# 🎤 DÀN Ý 12 SLIDE KEYNOTE, KỊCH BẢN VIDEO 1080p (8 HỒI) & LIVE DEMO `v9.0`
 
-> Bám sát 100% bảng điểm Vòng 1 (*Heat It Up*) và tối ưu cho phong cách trình bày sắc nét, giàu hình ảnh trực quan (ít chữ, nhiều số liệu & ảnh chạy thật từ `src/`).
+> Đồng bộ 100% với bộ tệp nộp Vòng 1 **`v9.0`**: `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx` (**12 Slide 16:9**), `V-Mimic_PoC_Highlight.mp4` (**Full HD 1080p · 95,3s · 8 Hồi · `vi-VN-NamMinhNeural`**) và `src/studio_server.py` (**Live Studio `v9.0`**).
 
 ---
 
-## 📊 PHẦN A: DÀN Ý 14 SLIDE THUYẾT TRÌNH (`.pptx` / Canva)
+## 📊 PHẦN A: DÀN Ý 12 SLIDE KEYNOTE (`Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`)
 
-| Slide | Tiêu đề Slide | Nội dung cốt lõi cần hiển thị | Tiêu chí ăn điểm |
+| Slide | Tiêu đề Slide | Nội dung & Hình ảnh chủ đạo | Phong cách |
 | :---: | :--- | :--- | :---: |
-| **01** | **Trang bìa — V-Mimic Studio** | Tagline: *"Sovereign Human-to-Robot Data Factory — Biến Mọi Video Thao Tác Con Người Thành Dữ Liệu Huấn Luyện Robot AI"*. Logo VNPT AI Hackathon 2026 · Track 1 The Dreamer · Đề bài 05 Physical AI. | Tạo ấn tượng ngay 5 giây đầu |
-| **02** | **Nghịch Lý Tự Động Hóa Tại Việt Nam** | 3 con số lớn: Mật độ robot VN chỉ **23–58 / 10k công nhân** (vs. Malaysia 101); Thu dữ liệu robot bằng Teleop tốn **\$120–\$340/giờ**; $\pi_0$ mới có ~10k giờ dữ liệu. Hình minh họa thao tác lắp ghép/đóng gói thủ công. | **1.3 (10đ)** |
-| **03** | **Khớp Đề Bài 05 & Chủ Đề Sovereign AI** | Sơ đồ **"1 Lõi Công Nghệ — 2 Miền Ứng Dụng"**: Camera AI + Robot AI giải bài toán năng suất cho cả **Sản xuất tinh xảo** (lắp ghép, kitting) & **Vận hành kho bán lẻ/dịch vụ VNPT**. Nhấn mạnh dữ liệu công nghiệp không thể gửi ra nước ngoài (NĐ 13/2023). | **1.1 (5đ)** |
-| **04** | **Đối Tượng Mục Tiêu & Chân Dung Người Dùng** | 2 khách hàng B2B (Nhà máy Tier-1/2 & SI Robotics · Kho bán lẻ/logistics) + 2 người dùng cuối (*Công nhân lành nghề* không cần biết code · *Kỹ sư vận hành* cần dữ liệu sạch). | **1.2 (5đ)** |
-| **05** | **Giải Pháp: V-Mimic Studio** | Giới thiệu luồng 4 bước bằng icon siêu trực quan: **Quay Video + Nói Tiếng Việt (\$0 phần cứng)** → **Ẩn danh NĐ 13 + Tách Kỹ Năng** → **Nhân Bản 100x Trong MuJoCo + Lọc Vật Lý** → **Xuất `LeRobotDataset` & Train Policy**. | **2.1 (5đ)** |
-| **06** | **3 Điểm Đột Phá Khác Biệt (Why Us?)** | (1) **Zero-Hardware Dual-Mode** (Live Webcam Hand-Shadowing + Video MP4); (2) **Think-Aloud Vietnamese Capture** (`VNPT SmartVoice` + `V Swift` bắt tri thức ngầm & giới hạn lực); (3) **Cross-Embodiment + Physics Gate** (1 video → nhiều robot `Panda`/`UR5e`, lọc 100% mẫu lỗi). | **3.2 (5đ)** |
-| **07** | **Tích Hợp Sâu Hệ Sinh Thái VNPT AI** | Bảng 4 cột đẹp mắt cho **VNPT SmartVision**, **VNPT SmartVoice**, **VNPT `V Swift` (120B)**, **VNPT `V Flash` (35B)** + **VNPT Cloud** — nêu rõ input/output thật, không gượng ép. | **4.2 (15đ)** |
-| **08** | **Kiến Trúc Hệ Thống 5 Tầng & Tách Bạch Phần Train** | Chèn sơ đồ Mermaid 5 tầng + hộp nổi bật: **"85% Pre-trained & VNPT AI · Chỉ train 1 lệnh `ACT` siêu nhẹ (~20 phút trên T4 GPU)"** → chứng minh tính khả thi tuyệt đối! | **4.1, 4.2, 5.2** |
-| **09** | **Bằng Chứng PoC Chạy Thật Ngay Ở Vòng 1!** | Chụp ảnh màn hình thật từ `V-Mimic Studio` (Tab 3 Multi-Robot `Panda` + `UR5e`, số liệu thật từ lần chạy `03_synthetic_multiplier.py`, bảng PASS/REJECT & chẩn đoán của `V Swift`)! | **5.1, 5.3 (10đ)** *(Vũ khí vượt xa đối thủ chỉ vẽ slide!)* |
-| **10** | **Khung Đo Lường Hiệu Quả 3 Tầng** | 3 cột KPI: (1) Động học (`Tracking Error mm`, `Peak Force N`); (2) Chất lượng dữ liệu (`Physical Validity Rate %`); (3) Hiệu năng học (`Closed-Loop Success Rate %` trên bố cục Unseen & Variant Aggregation kiểu SimplerEnv). | **4.3 (5đ)** |
-| **11** | **Thị Trường TAM – SAM – SOM & Tác Động ROI** | Biểu đồ 3 vòng tròn đồng tâm: **TAM \$1,31B (Data) / \$25B (Software)** → **SAM \$85–120M (VN & ASEAN)** → **SOM \$1,5–3M ARR (30–50 KH)**. Hộp ROI: Giảm **>95% chi phí dữ liệu**, hòa vốn **3–6 tháng**. | **2.2, 2.3 (10đ)** |
-| **12** | **Bối Cảnh Cạnh Tranh & Mô Hình Kinh Doanh** | Bảng so sánh 4 nhóm đối thủ (*Teleop, UMI/Sunday/Memories.ai, NVIDIA GR00T, V-Mimic*) + 3 dòng doanh thu (*B2B SaaS · Sovereign On-Premise · Kênh đối tác SI & VNPT*). | **3.1, 3.3 (10đ)** |
-| **13** | **Quản Trị Rủi Ro, NĐ 13/2023 & Phạm Vi MVP Vòng 2** | 5 lá chắn rủi ro (*SmartVision Auto-Blur, Physics Gate, Pydantic + HITL, Domain Randomization, Adapter Fallback*) + Cam kết danh mục tính năng hoàn thành ngày **02/01/2027**. | **5.3, 6.1, 6.2 (15đ)** |
-| **14** | **Đội Ngũ & Thông Điệp Chốt Hạ** | Giới thiệu 3–5 thành viên (vai trò rõ ràng) + Lời kết: *"Từ người dùng AI đến người kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam — Ngay hôm nay!"* | Chốt cảm xúc BGK |
+| **01** | **Trang bìa — V-Mimic Studio** | *"Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền: Biến Video Tay Người Thành Dữ Liệu Robot AI"*. 3 pill: `0 USD` · `>95%` · `100% VNPT Cloud`. | Dark Cinema |
+| **02** | **Nghịch Lý Tự Động Hóa & Nút Cổ Chai Dữ Liệu** | Ảnh nhà máy VN + 3 số lớn (`330K+` Bắc Ninh · `+7,2%` NĐ 293/2025 · `$200/h` Teleop) + Biểu đồ IFR (`~40` vs. TB toàn cầu `152`). | Swiss Light |
+| **03** | **Cơ Chế Hoạt Động End-to-End (Plate 02)** | `plate_02_video_to_motion_mechanism.png`: Từ 1 Video tay người (0 USD) → SO(3) ±180° & Phalanx IK → MuJoCo 48-DOF → ×300 & Physics Gate → `LeRobot v2.1`. | Obsidian Dark |
+| **04** | **Một Lõi Công Nghệ — Hai Miền & Chủ Quyền AI** | Miền 1 (Sản xuất tinh xảo) + Miền 2 (Bán lẻ/Kho vận VNPT) + Lá chắn **Sovereign AI trên VNPT Cloud** tuân thủ NĐ 13/2023. | Swiss Light |
+| **05** | **Tích Hợp Khép Kín 4 Trụ Cột VNPT AI** | `SmartVision` (Auto-Blur NĐ 13) → `SmartVoice` (Lời nói Việt live) → `V Swift 120B` (Ý định + **AI Tự Sửa Sai** + Patch lỗi) → `V Flash 35B` (**5-Axis Critic Best-of-N** + `LeRobot v2.1`). | Swiss Light |
+| **06** | **Mô Hình Tay Robot Thật Shadow Hand E3M5 (Plate 01)** | `plate_01_shadow_hand_cad_blueprint.png`: 4 góc nhìn CAD STL thật (6 vùng xúc giác, 20 động cơ cáp gân, kẹp DexPilot 12,8 mm, bàn 2 tay 48-DOF). | Obsidian Dark |
+| **07** | **Tay Ngửa ↔ Úp 180°, 5 Maps & `v9.0` AI Repair + Recall** | `plate_03` + `plate_04` + 4 KPI tiles: **`±180°`** (Front & Top-Down) · **`0% → 100%`** (*Say Hi* Repair `94,3đ · Recall 94%`) · **`0% → 65%`** (*Bóng đỏ* `1,1 cm · 48-DOF 98,4đ`) · **`90% / 91,7%`** (`Shadow-24 & OOD`). | Obsidian Dark |
+| **08** | **Thực Nghiệm Vòng Kín: Physics Gate +50%** | 4 KPI (`91,7% Unseen`, `+50,0% Physics Gate`, `PickPlaceCan 100%`, `OOD 82,5%`) + Biểu đồ `fig4_ablation_and_metrics.png`. | Swiss Light |
+| **09** | **Thị Trường TAM–SAM–SOM & Hoàn Vốn 4–5 Tháng** | Biểu đồ `fig3_market_tam_sam_som.png` (`$1,31B → $9,05B`, CAGR `24,5%`) + Khối ROI Dark (`4–5 tháng` · `~2,1 tỷ VNĐ/năm` · SOM `$1,5M–$3,0M ARR`). | Swiss Light |
+| **10** | **Vượt Trội Chi Phí, Chủ Quyền & Mô Hình B2B** | Bảng so sánh 4 nhóm (nhấn mạnh `SmartVoice + AI Repair + Recall` & `Shadow 48/24-DOF + Cobot`) + 3 gói doanh thu (*B2B SaaS · On-Premise Docker · Kênh VNPT*). | Swiss Light |
+| **11** | **3 Lớp Lá Chắn An Toàn & Lộ Trình Vòng 2** | NĐ 13 + Pydantic/HITL + Physics Gate + Bản quyền sạch; banner **`~98% lõi kỹ thuật Vòng 1 (15 mô-đun · 48-DOF · AI Repair & Vault · 21/21 pytest)`** + Timeline 29/12–02/01. | Swiss Light |
+| **12** | **Đội Ngũ & Thông Điệp Chốt Hạ + Mã QR** | 4 vai trò thực thi + trích dẫn *"Từ người dùng AI đến người kiến tạo Nhà máy Dữ liệu Physical AI có chủ quyền — Ngay hôm nay!"* + QR Interactive Showcase. | Dark Cinema |
 
 ---
 
-## 🎬 PHẦN B: KỊCH BẢN VIDEO THUYẾT MINH PoC VÒNG 1 (2 PHÚT 30 GIÂY)
+## 🎬 PHẦN B: KỊCH BẢN VIDEO THUYẾT MINH FULL HD 1080p (8 HỒI · `95,3 GIÂY`)
 
-*(Tuy BTC ghi Video Vòng 1 là "không bắt buộc", nộp 1 video quay màn hình PoC chạy thật sẽ tạo cách biệt cực lớn để chắc suất Top 20!)*
+*(Bản hoàn chỉnh đã dựng sẵn tại `proposal_round1/V-Mimic_PoC_Highlight.mp4` kèm giọng Việt `vi-VN-NamMinhNeural` & nhạc nền `-22 dB` — nguyên văn nằm tại `proposal_round1/video_voiceover_script.txt`)*
 
-* **[0:00 – 0:25] Mở bài gây chú ý:**
-  * *Hình ảnh:* Cảnh công nhân thao tác lắp ghép/đóng gói tinh xảo + đồ họa 3 con số (*\$120–\$340/giờ teleop · 23–58 robot/10k công nhân · Cấm gửi video dây chuyền ra nước ngoài*).
-  * *Lời bình:* "Để dạy một con robot làm những công việc khéo léo lặp lại, doanh nghiệp phải bỏ hàng chục nghìn đô mua thiết bị teleoperation và gửi dữ liệu nhạy cảm ra nước ngoài. Đội chúng em xây dựng **V-Mimic Studio** — biến chính camera thường và giọng nói tiếng Việt của công nhân thành nhà máy dữ liệu huấn luyện Robot AI có chủ quyền ngay trên phần mềm."
-* **[0:25 – 0:55] Minh họa Tầng 1 & 2 (VNPT AI + Ẩn danh NĐ 13):**
-  * *Hình ảnh:* Quay màn hình `V-Mimic Studio` (Tab 1 & Tab 2): tải video tay người → hiện khung xanh **`ND13 MASKED`** làm mờ khuôn mặt (`VNPT SmartVision`) → hiện lời thuyết minh tiếng Việt (`VNPT SmartVoice`) → hiện bảng 4 kỹ năng nguyên tử + trần lực an toàn (`VNPT V Swift`) → bấm tick **HITL Sign-off**.
-* **[0:55 – 1:45] Cao trào thị giác — PoC Chạy Thật Đa Robot & Physics Gate (Tab 3):**
-  * *Hình ảnh:* Bấm nút **🚀 Chạy Nhân Bản Đa Robot** → hiện 2 video chạy song song: **cánh tay `Franka Panda` và `UR5e`** cùng thực hiện tác vụ trong MuJoCo trên các vị trí ngẫu nhiên hóa → chỉ vào bảng PASS (xanh) và 1 mẫu REJECT (đỏ) kèm khung **`VNPT V Swift Failure Reasoner`** giải thích lý do trượt và cách sửa!
-  * *(Bonus cực mạnh nếu kịp quay)*: Chèn 15 giây cảnh 1 thành viên giơ tay trước webcam laptop chạy `02_hand_to_robosuite.py --mode webcam` điều khiển trực tiếp cánh tay robot ảo!
-* **[1:45 – 2:15] Xuất Chuẩn Quốc Tế `LeRobotDataset v2.1` & Lộ Trình Vòng 2 (Tab 4):**
-  * *Hình ảnh:* Hiện báo cáo QA sinh bởi `VNPT V Flash` → bấm tải file `lerobot_export_Panda.zip` → chiếu lướt file `colab_train_act.ipynb` sẵn sàng huấn luyện `ACT` Policy trên GPU T4 ở Vòng 2.
-* **[2:15 – 2:30] Chốt hạ:**
-  * *Lời bình:* "**0 phần cứng thu dữ liệu · Giảm >95% chi phí · 100% Chủ quyền Việt Nam trên hệ sinh thái VNPT AI.** Hẹn gặp Ban Giám Khảo tại Vòng 2 với bản MVP hoàn chỉnh!"
+1. **[CH1] Nghịch lý & Chi phí:** Thiếu hàng trăm nghìn lao động kỹ thuật nhưng thu dữ liệu kiểu cũ tốn `$200/giờ` và cần robot thật.
+2. **[CH2] Pipeline 5 tầng VNPT AI:** Từ 1 video tay người `0 USD` qua `SmartVision` (NĐ 13), `SmartVoice`, giải động học 3D, nhân bản mô phỏng và xuất `LeRobot v2.1`.
+3. **[CH3] Cơ khí CAD thật Shadow Hand E3M5:** 24-DOF mỗi tay (48-DOF đôi), 20 động cơ cáp gân và 12 kênh cảm biến xúc giác thời gian thực.
+4. **[CH4] Phân biệt ±180° Tay Ngửa ↔ Úp:** Hoạt động trên cả Front Cam lẫn Top-Down Cam, tách bạch độc lập từng đốt ngón tay (`MCP`/`PIP`).
+5. **[CH5] 5 Map Công Nghiệp & Zero-Code:** Chọn map, quay tự do 0 code, nhân bản song song trên MuJoCo và lưu Best-of-N vào Thư viện.
+6. **[CH6] 4 Kỹ Năng Tinh Xảo Shadow-24:** Lật khối 6 màu, vặn van 3 chấu, kẹp chốt 18 mm, rót cốc 5 ngón đạt `90%` & `91,7% OOD`.
+7. **[CH7] Physics Gate & Ablation `+91,7%`:** Chặn sạch mẫu trượt lỗi, đồng bộ đa hãng `Panda`–`UR5e` và nâng hiệu năng học vòng kín lên `91,7%`.
+8. **[CH8] Chốt hạ:** *"V-Mimic Studio — kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay!"*
+
+---
+
+## ⚡ PHẦN C: KỊCH BẢN LIVE DEMO `v9.0` TRƯỚC BGK (90 GIÂY — *Talk · Show · Heal · Recall*)
+
+1. **[0:00–0:20] Talk & Show:** Mở Live Studio `v9.0` (`http://127.0.0.1:8000` hoặc link Cloudflare HTTPS) → bấm 1 chip câu mẫu (hoặc bật **Mic `vi-VN`** nói *"Vẫy tay chào Say Hi bằng tay phải"*) → chạy **bản gốc bị lệch CV (57° ngón)**.
+2. **[0:20–0:50] Heal (AI Tự Sửa Sai):** Bấm **Xử lý & Nhân bản AI** → chiếu **Video Trước Sửa (lỗi) vs. Sau AI Sửa (chuẩn `94,3/100 · 20/20 PASS`)**; lặp nhanh với *"Gắp quả bóng đỏ bỏ vào rổ đỏ"* thấy kẹp 5 ngón nhấc vượt thành rổ `4,6 cm` thả đúng tâm `1,1 cm`!
+3. **[0:50–1:30] Remember & Recall (`< 2 ms`):** Chỉ vào **Kho Kinh Nghiệm (`Experience Vault`)** (đã lưu Quỹ Đạo Vàng + `EMA global_cv_bias`) → giơ tay vẫy chào lại trước camera → badge **`RECALL ĐÃ HỌC`** bật sáng ngay và bàn tay 3D chạy mượt chuẩn xác!

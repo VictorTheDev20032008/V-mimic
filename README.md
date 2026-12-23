@@ -2,7 +2,7 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb)
 
-> **🚀 Chạy V-Mimic Studio 3D (48-DOF + 5 Map + Browser Webcam + Skill Factory) MIỄN PHÍ 0 USD:** Xem 3 cách triển khai không cần thẻ tín dụng tại **[DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)** (1-Click `.bat` Cloudflare Tunnel 30 FPS · Google Colab 12,7 GB RAM · Render.com Free 24/7).
+> **🚀 Chạy V-Mimic Studio 3D v9.0 (48-DOF · ±180° Tay Ngửa↔Úp · Mic Lời Nói Tiếng Việt · AI Tự Sửa Sai & Experience Vault Live Recall) MIỄN PHÍ 0 USD:** Xem 3 cách triển khai không cần thẻ tín dụng tại **[DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)** (1-Click `.bat` Cloudflare Tunnel 30 FPS · Google Colab 12,7 GB RAM · Render.com Free 24/7).
 
 > **Tài liệu làm việc trung tâm (Single Source of Truth)** của đội thi cho **VNPT AI Hackathon 2026: "Sovereign Intelligence, NOW!"** — **Track 1: The Dreamer (Đề bài 05: Physical AI)**.
 >
@@ -22,8 +22,28 @@
 | **04** | [04_winning_solution_and_tech_architecture.md](./04_winning_solution_and_tech_architecture.md) | Chiến lược định vị ăn trọn điểm Đề bài 05, kiến trúc **5 tầng Zero-Hardware** (kèm sơ đồ Mermaid), bản đồ tích hợp sâu **4 dịch vụ VNPT AI**, tech stack tối ưu cho Laptop GPU/Cloud, 3 bài toán Hero Demo & khung quản trị rủi ro. | Dùng trực tiếp cho tiêu chí **4.x (Phương pháp AI)**, **5.x (Kiến trúc)**, **6.x (Rủi ro)** và code MVP Vòng 2. |
 | **05** | [05_execution_roadmap_and_templates.md](./05_execution_roadmap_and_templates.md) | Lộ trình chạy nước rút từng ngày (**22/12/2026 – 07/01/2027**), phân công vai trò team, khung viết **Proposal Vòng 1 chuẩn 100 điểm**, kịch bản Demo Vòng 2 và **12 câu hỏi phản biện gắt nhất** từ BGK kèm cách trả lời. | Dùng hàng ngày để điều phối team, viết docx/slide, làm video và luyện pitch. |
 | **06** | [06_open_source_references_and_training_guide.md](./06_open_source_references_and_training_guide.md) | Cẩm nang mã nguồn mở chuẩn **SV năm 1**, hướng dẫn cài Windows RTX 4050 sạch lỗi, bản đồ **cần train gì / không cần train gì** và quy trình 1-click train `ACT` trên Google Colab. | Dùng ngay khi cài máy, chạy PoC và chuẩn bị bước train Colab Vòng 2. |
-| **R1** | [proposal_round1/proposal_v_mimic_full.md](./proposal_round1/proposal_v_mimic_full.md) & [Slide_V-Mimic_Studio_VNPT_AI_2026.pptx](./proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx) | **Gói bài nộp Vòng 1 v7.0 (hạn 26/12/2026):** Proposal súc tích (~3.600 từ, thuần trắng đen, 0 nhãn điểm thi) + **12 Slide Keynote thẩm mỹ cao** + **Video PoC Full HD 1080p Storytelling** + Website Showcase **15 video** + Thư mời GVHD 1 trang A4. | Chỉnh thông tin thành viên (`finalize_submission.py`) & nộp cổng BTC trước 26/12! |
-| **CODE** | `src/` (`01`..`13`, `studio_server.py`, `studio_ui/`, `colab_train_act.ipynb`) & `assets/shadow_hand/` | **Mã nguồn Production v7.0 chạy thật trên Windows (`17/17 pytest PASS`):** Always-On Live 3D **Bimanual Shadow Hand E3M5 48-DOF** (`left_hand.xml` + `right_hand.xml`, 2 chế độ `Khóa cẳng tay` / `2 Tay vươn gắp`, 5 Map 3D tương tác, 1.0× Real-Time 2D+3D Phalanx Fusion), **Zero-Code Skill Factory** nhân bản song song 30/100/300 lượt (`22/30 PASS · 98,4/100 · LeRobot v2.1` tên khớp thị trường `lh_*/rh_*` + `Simulation Library`), **Shadow Hand 24-DOF** (`18/20 PASS · OOD 91,7%`), **DexArm-22** (`20/20 PASS`), Cobots (`Panda`/`UR5e`), **Web Studio 3 Tab tinh gọn** (lazy-boot 0 robosuite, BlazeFace NĐ 13) & Notebook Colab. | Mở Studio 30 FPS: `.\.venv\Scripts\uvicorn.exe src.studio_server:app --port 8000` |
+| **R1** | [proposal_round1/proposal_v_mimic_full.md](./proposal_round1/proposal_v_mimic_full.md) & [Slide_V-Mimic_Studio_VNPT_AI_2026.pptx](./proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx) | **Gói bài nộp Vòng 1 v9.0 (hạn 26/12/2026):** Proposal súc tích (~4.050 từ, thuần trắng đen, 0 nhãn điểm thi) + **12 Slide Keynote thẩm mỹ cao** + **Video PoC Full HD 1080p 8 Hồi có thuyết minh giọng Việt Neural TTS (`95,3s`)** + **4 Video Đồ họa 3D** + Website Showcase Obsidian (**15+ video** & Ablation `v9.0`) + Thư mời GVHD 1 trang A4. | Chỉnh thông tin thành viên (`finalize_submission.py`) & nộp cổng BTC trước 26/12! |
+| **CODE** | `src/` (`01`..`15`, `studio_server.py`, `studio_ui/`, `generate_engineering_plates.py`, `generate_motion_graphics.py`, `render_poc_video.py`, `run_v90_ablation_and_qa.py`, `colab_train_act.ipynb`) & `assets/shadow_hand/` | **Mã nguồn Production v9.0 chạy thật trên Windows (`21/21 pytest PASS`):** Kiến trúc **2 Vòng lặp Tự Sửa Sai & Tự Học (*Talk · Show · Heal · Remember · Recall*)** — thu lời nói tiếng Việt (`Web Speech API vi-VN` + `VNPT SmartVoice STT`), phân giải mục tiêu **`VNPT V Swift (120B)`**, tự sửa sai bảo toàn phong cách (kể cả *Thumb-Backstop-First* gắp 5 ngón vượt thành rổ `4,6 cm`) + **piecewise MimicGen** + **`VNPT V Flash` 5-Axis AI Critic**, lưu **Kho Kinh Nghiệm (`Experience Vault`)** + hiệu chỉnh EMA `global_cv_bias` + **`LiveSkillRecognizer` (`< 2 ms/frame`)**. **Ablation `v9.0`:** *Say Hi* **`0% → 100% (20/20 · 94,3đ · Recall 94,0% · 0 FP)`**; *Gắp bóng đỏ* **`0% → 65% DR (13/20 · 1,1 cm tâm rổ)`**. Giữ vững **Bimanual Shadow Hand E3M5 48-DOF ±180° Tay Ngửa↔Úp** (`22/30 PASS · 98,4/100 · 1.410 frames LeRobot v2.1`), **Shadow-24** (`18/20 · OOD 91,7%`), **DexArm-22** (`20/20`), **Cobots** (`Panda`/`UR5e`). | Mở Studio: `.\.venv\Scripts\uvicorn.exe src.studio_server:app --port 8000` |
+
+---
+
+## 🚀 Mở & Dùng Nhanh V-Mimic Studio v9.0 (*Talk · Show · Heal · Remember · Recall*)
+
+```powershell
+Set-Location -LiteralPath 'D:\[Project] VNPT-AI'
+# Cách 1: Chạy trực tiếp trên máy (http://127.0.0.1:8000)
+.\.venv\Scripts\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000
+# Cách 2: Mở link HTTPS công khai 30 FPS qua Cloudflare Tunnel (không cần thẻ tín dụng)
+.\start_public_studio.bat
+# Kiểm thử tự động toàn hệ thống (21/21 PASS)
+.\.venv\Scripts\python.exe -m pytest tests\ -v
+```
+
+**Quy trình 4 bước trên Web Studio v9.0:**
+1. **Nói mục đích + Record tự do:** Bấm chọn Map & Tay (`2 Tay 48-DOF` / `1 Tay 24-DOF`), bật **Mic tiếng Việt (`vi-VN`)** hoặc bấm 1 trong **4 chip câu mẫu**, rồi thao tác trước webcam (hỗ trợ xoay **±180° Tay Ngửa↔Úp** trên cả Front & Top-Down).
+2. **AI Tự Sửa Sai & Nhân bản:** `VNPT V Swift` ground mục đích từ lời nói → `14_voice_intent_repair.py` chạy lại bản gốc, sửa sai bảo toàn phong cách → nhân bản `30–300` lượt với **piecewise MimicGen** → `VNPT V Flash` AI Critic 5 trục chọn Best-of-N (có nút bật/tắt video **Sau AI Sửa / Trước Sửa**).
+3. **Lưu Kho Kinh Nghiệm (`Experience Vault`):** Tự động lưu **Quỹ Đạo Vàng 48-DOF**, chữ ký CV 16 chiều và cập nhật dần độ lệch webcam (**EMA `global_cv_bias`**).
+4. **Live Recall (`< 2 ms/frame`):** Lần sau làm lại cử chỉ đã học (như vẫy *"Say Hi"*), hệ thống tự bật badge **`RECALL ĐÃ HỌC`** và chạy thẳng Quỹ Đạo Vàng mượt mà (không nhận nhầm tay đứng yên hay nắm đấm).
 
 ---
 
@@ -52,9 +72,9 @@
 2. **Tích hợp VNPT AI sâu và "không gượng ép" (Chiếm 15đ Vòng 1 + 20đ Vòng 2):**
    Không chỉ gắn chatbot cho có! Tích hợp **4 trụ cột VNPT AI** vào đúng mạch dữ liệu Physical AI:
    - **VNPT SmartVision (Camera AI):** Tự động làm mờ mặt/thẻ nhân viên/vùng nhạy cảm (tuân thủ **Nghị định 13/2023/NĐ-CP**) & nhận diện vùng thao tác.
-   - **VNPT SmartVoice (STT tiếng Việt):** Công nhân lành nghề vừa làm mẫu vừa thuyết minh mẹo thủ công bằng tiếng Việt (*"Think-Aloud Capture"*) → gắn nhãn ý định thao tác (tacit knowledge).
-   - **VNPT LLM `V Swift` (Multimodal 120B):** Phân tách video thao tác dài thành các kỹ năng nguyên tử (subtask segmentation), sinh nhãn ngôn ngữ song ngữ cho mô hình VLA, và tự động kiểm duyệt nguyên nhân lỗi khi mô phỏng thất bại.
-   - **VNPT LLM `V Flash` (35B, 128K context):** Tự động sinh cấu hình môi trường MuJoCo/metadata chuẩn `LeRobot` và báo cáo chất lượng dữ liệu.
+   - **VNPT SmartVoice (STT tiếng Việt):** Công nhân lành nghề vừa làm mẫu vừa thuyết minh mẹo thủ công bằng tiếng Việt (*"Think-Aloud Capture"*) → gắn nhãn ý định thao tác và dẫn đường sửa sai quỹ đạo (*Voice-Guided AI Repair*).
+   - **VNPT LLM `V Swift` (Multimodal 120B):** Phân tách video thao tác dài thành kỹ năng nguyên tử, ground mục đích từ lời nói (`VoiceIntentSpec`), dẫn hướng **AI Tự Sửa Sai bảo toàn phong cách** và chẩn đoán nguyên nhân lỗi khi mô phỏng thất bại.
+   - **VNPT LLM `V Flash` (35B, 128K context):** Vận hành **5-Axis AI Critic** chọn lượt tốt nhất (Best-of-N), tự động sinh metadata chuẩn `LeRobot v2.1` (kèm `meta/voice_intent.json`) và báo cáo chất lượng dữ liệu.
 3. **Đóng kín vòng lặp "Zero-Hardware → Real Policy" (Chứng minh không phải chỉ làm hoạt hình 3D):**
    Không dừng ở mức rút trích khung xương bàn tay! Phải chạy trọn vẹn: **Video người → Pose 3D → Retargeting sang Robot trong MuJoCo → Nhân bản 1 demo thành 100+ quỹ đạo có kiểm định vật lý (Physics Gate) → Xuất dataset chuẩn `LeRobot` → Huấn luyện policy thật (`ACT` / `Diffusion Policy`) → Robot tự giải bài toán trong môi trường ngẫu nhiên hóa (Domain Randomization) với tỷ lệ thành công (Success Rate %) định lượng**.
 4. **Đánh trúng chủ đề "Sovereign Intelligence, NOW!" (AI có chủ quyền):**

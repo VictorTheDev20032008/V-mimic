@@ -1,6 +1,6 @@
 # Hướng Dẫn Triển Khai V-Mimic Studio 3D Live (0 USD · Không Cần Thẻ Tín Dụng)
 
-Vì **V-Mimic Studio** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 Tay Shadow Hand)** + **MediaPipe 2-Hand** + **Browser Webcam WebSocket (`/ws/camera`)**, trong khi Vercel không hỗ trợ thư viện C++ nặng và Hugging Face đã khóa Docker Spaces cho tài khoản PRO, dự án cung cấp sẵn **3 cách triển khai MIỄN PHÍ 100% (không cần thẻ tín dụng)**:
+Vì **V-Mimic Studio v9.0** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 Tay Shadow Hand · ±180° Tay Ngửa↔Úp)** + **MediaPipe 2-Hand** + **Browser Webcam WebSocket (`/ws/camera`)** + **Mic Tiếng Việt (`Web Speech API vi-VN`)** + **AI Tự Sửa Sai & Experience Vault Live Recall (`< 2 ms`)** (endpoint `/health` trả về `version: "9.0"`), trong khi Vercel không hỗ trợ thư viện C++ nặng và Hugging Face đã khóa Docker Spaces cho tài khoản PRO, dự án cung cấp sẵn **3 cách triển khai MIỄN PHÍ 100% (không cần thẻ tín dụng)**:
 
 ---
 
@@ -41,4 +41,4 @@ Vì **V-Mimic Studio** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 Tay S
 4. Chờ Render build `Dockerfile` lần đầu (~5–7 phút). Khi trạng thái chuyển xanh **Live**, copy link **`https://v-mimic-studio.onrender.com`** (hoặc tên Render cấp).
 5. Dán link đó vào dòng `window.VMIMIC_STUDIO_URL = "https://...";` trong file **[`web_showcase/studio_config.js`](./web_showcase/studio_config.js)** rồi `git push origin main` — nút **⚡ Mở Live Studio 3D (48-DOF)** trên trang Vercel của bạn sẽ mở thẳng Live Studio!
 
-> **Lưu ý về gói Free của Render:** Container tự ngủ sau 15 phút không có người truy cập (lần bấm mở lại chờ ~45–60 giây để đánh thức) và có CPU 0.1 vCPU nên tốc độ khung hình ở mức preview (~4–6 FPS). Khi demo trực tiếp trước BGK, hãy dùng **Cách 1 (30 FPS)** hoặc **Cách 2 (12,7 GB RAM)** để đạt trải nghiệm mượt nhất!
+> **Lưu ý về Mic lời nói tiếng Việt (`v9.0`) & gói Free của Render:** Tính năng nhận giọng nói trực tiếp (`Web Speech API vi-VN`) hoạt động ngay trên **Chrome / Edge** qua kết nối HTTPS (`trycloudflare.com`, `onrender.com`) hoặc `http://127.0.0.1:8000` (máy cục bộ). Với Render Free, container tự ngủ sau 15 phút không có người truy cập (lần bấm mở lại chờ ~45–60 giây để đánh thức) và có CPU 0.1 vCPU nên tốc độ khung hình ở mức preview (~4–6 FPS). Khi demo trực tiếp trước BGK, hãy dùng **Cách 1 (30 FPS)** hoặc **Cách 2 (12,7 GB RAM)** để đạt trải nghiệm mượt nhất!

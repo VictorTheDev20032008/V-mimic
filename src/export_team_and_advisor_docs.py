@@ -293,8 +293,8 @@ def build_advisor_invitation(out_path: Path) -> None:
                 "Dùng một camera đặt thẳng đứng trên mặt bàn (điện thoại/Webcam, 0 USD phần cứng) kết hợp lời hướng dẫn tiếng Việt của công nhân để tự động tạo dữ liệu huấn luyện Robot AI đã kiểm định vật lý trên MuJoCo và hệ sinh thái VNPT AI (SmartVision NĐ 13, SmartVoice, V Swift, V Flash), xuất chuẩn Hugging Face LeRobotDataset v2.1.",
             ),
             (
-                "Kết quả bước đầu (v7.0): ",
-                "Nhóm đã lập trình chạy thực nghiệm hoàn chỉnh (Bàn thao tác 2 tay cố định Shadow Hand E3M5 48-DOF với 5 Map 3D và Nhà máy Kỹ năng Zero-Code đạt 22/30 PASS, điểm 98,4/100, xuất 1.410 frames LeRobot v2.1 tên khớp thương mại; Shadow Hand 24-DOF đạt 18/20 PASS & OOD 91,7%; DexArm-22 đạt 20/20 PASS; Ablation học máy vòng kín tăng tỷ lệ thành công trên bố cục mới từ 0% lên 91,7%) cùng bản thảo Proposal, 12 Slide Keynote và Video PoC 1080p.",
+                "Kết quả bước đầu (v9.0): ",
+                "Nhóm đã lập trình chạy thực nghiệm hoàn chỉnh (21/21 pytest PASS): Kiến trúc 2 vòng lặp Tự sửa sai bằng lời nói & Kho Kinh Nghiệm Live Recall < 2 ms (Say Hi 0% -> 100% · 94,3/100 · Recall 94,0% · 0 FP; Gắp bóng đỏ 0% -> 65,0% DR · thả cách tâm rổ 1,1 cm); Bàn 2 tay Shadow Hand E3M5 48-DOF ±180° Tay Ngửa<->Úp đạt 22/30 PASS (98,4/100 · 1.410 frames LeRobot v2.1); Shadow-24 đạt 18/20 (OOD 91,7%); DexArm-22 đạt 20/20; Ablation tăng từ 0% lên 91,7%, kèm Proposal, 12 Slide Keynote và Video PoC 1080p 8 hồi.",
             ),
         ],
         font_size_pt=10.5,
@@ -417,7 +417,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
             ["Bước 2", "Phân tách bước và duyệt HITL", "AI xem video kết hợp lời nói để tách thành từng bước nhỏ (Vươn tới, Kẹp nhẹ, Nâng lên, Đặt vào vị trí) và suy ra giới hạn lực an toàn. Kỹ sư duyệt nhanh trước khi chạy.", "VNPT V Swift (120B) và giao diện HITL"],
             ["Bước 3", "Chuyển tay người thành robot ảo", "AI trích 21 điểm khớp bàn tay người rồi điều khiển cánh tay robot ảo trong mô phỏng làm theo. Từ cùng một video có thể xuất sang nhiều loại robot khác nhau (Panda, UR5e).", "Google MediaPipe và MuJoCo / robosuite"],
             ["Bước 4", "Nhân bản dữ liệu và lọc lỗi vật lý", "Từ 1 đến 3 lần làm mẫu, hệ thống đổi ngẫu nhiên vị trí vật thể để tạo hàng trăm tập dữ liệu. Cổng kiểm định vật lý (Physics Gate) tự loại bỏ mẫu bị trượt hoặc va chạm và AI giải thích nguyên nhân lỗi.", "Object-Centric Multiplier, MuJoCo Physics Gate và VNPT V Swift"],
-            ["Bước 5", "Đóng gói và huấn luyện Robot AI", "Xuất toàn bộ dữ liệu sạch thành tệp chuẩn quốc tế LeRobot (.zip) để đưa lên Google Colab miễn phí chạy một lệnh huấn luyện mạng AI điều khiển robot.", "VNPT V Flash, Hugging Face LeRobot và ACT Policy"],
+            ["Bước 5", "Đóng gói, lưu Kho Kinh Nghiệm & Recall", "Xuất gói chuẩn LeRobot v2.1 (kèm meta/voice_intent.json) lên Colab train ACT, đồng thời lưu Quỹ Đạo Vàng vào Experience Vault để lần sau tự nhận diện trong dưới 2 ms.", "VNPT V Flash (5-Axis Critic), Experience Vault & LeRobot"],
         ],
         col_widths_cm=[1.8, 3.2, 7.6, 3.9],
     )
@@ -426,22 +426,23 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
     _add_para(
         doc,
         "Câu trả lời là KHÔNG cần tự lập trình mạng nơ-ron từ đầu: ",
-        "85% hệ thống sử dụng các mô hình đã huấn luyện sẵn và API của VNPT AI (MediaPipe bắt khớp tay, VNPT SmartVision ẩn danh khuôn mặt, VNPT SmartVoice nhận diện tiếng Việt, VNPT V Swift và V Flash phân tích bước và xuất báo cáo, MuJoCo chạy vật lý). "
+        "85% hệ thống sử dụng các mô hình đã huấn luyện sẵn và API của VNPT AI (MediaPipe bắt khớp tay, VNPT SmartVision ẩn danh khuôn mặt, VNPT SmartVoice nhận diện tiếng Việt, VNPT V Swift hiểu ý định và dẫn đường sửa sai, VNPT V Flash chấm 5 trục Best-of-N, MuJoCo chạy vật lý). "
         "Phần duy nhất cần huấn luyện ở Vòng 2 là mạng ACT Policy siêu nhẹ bằng đúng một tệp Notebook có sẵn (src/colab_train_act.ipynb) chạy trên Google Colab GPU T4 miễn phí trong khoảng 20 đến 30 phút.",
         indent_cm=0.7,
     )
 
-    _add_heading(doc, "4. Kết quả chạy thử nghiệm thực tế (v7.0) trên máy tính")
+    _add_heading(doc, "4. Kết quả chạy thử nghiệm thực tế (v9.0) trên máy tính")
     _add_para(
         doc,
         "",
-        "Hệ thống đã được lập trình và chạy thử nghiệm hoàn chỉnh trên máy tính Windows không có phần cứng robot (17/17 bài kiểm thử tự động pytest PASS). "
-        "Ở phiên bản v7.0, lõi sản phẩm là Bàn thao tác 2 tay cố định Shadow Dexterous Hand E3M5 (Trái + Phải, tổng 48 bậc tự do, 12 cảm biến xúc giác, CAD chính hãng Apache-2.0 từ Google DeepMind) "
-        "với 2 chế độ Khóa cẳng tay / 2 Tay vươn gắp trên 5 Map 3D tương tác (Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do). "
-        "Người dùng tự quay kỹ năng bất kỳ bằng Webcam Laptop hoặc DroidCam iPhone qua thuật toán bắt từng đốt ngón 2D+3D thời gian thực 1.0x, sau đó Nhà máy Kỹ năng Zero-Code chạy song song 30 đến 300 mô phỏng MuJoCo: "
-        "bài mẫu Sắp xếp bóng đạt 22/30 PASS (73,3%), điểm chất lượng 98,4/100, xuất 1.410 frames chuẩn LeRobotDataset v2.1 mang đúng tên khớp thương mại (lh_*/rh_*, tương thích Shadow E3M5, Inspire RH56DFX/Unitree G1, LEAP Hand). "
-        "Song song đó, 4 kỹ năng tinh xảo Shadow Hand 24-DOF đạt 18/20 PASS (90%) và OOD 11/12 (91,7%); DexArm-22 đạt 20/20 PASS (100%); PickPlaceCan đạt 5/5 PASS; "
-        "thực nghiệm Ablation học máy vòng kín trên 12 vị trí Unseen đạt 91,7% (tăng từ 0,0% Baseline) và OOD Policy T0-T3 đạt 82,5% (33/40 tập).",
+        "Hệ thống đã được lập trình và chạy thực nghiệm hoàn chỉnh trên máy tính Windows không có phần cứng robot (21/21 bài kiểm thử tự động pytest PASS). "
+        "Điểm đột phá lớn nhất ở phiên bản v9.0 là kiến trúc 2 vòng lặp Tự Sửa Sai & Tự Học (Talk - Show - Heal - Remember - Recall): "
+        "người dùng nói tiếng Việt lúc quay, VNPT V Swift suy ra mục đích thật và tự sửa sai quỹ đạo webcam (bảo toàn phong cách người), sau đó lưu Quỹ Đạo Vàng vào Kho Kinh Nghiệm (Experience Vault) để lần sau tự nhận diện trực tiếp trong dưới 2 ms. "
+        "Kiểm chứng thật trên MuJoCo: (1) Kịch bản Say Hi (CV lỗi cụp ngón 57° và lật cổ tay 54°) tăng từ 0/12 (0%) lên 20/20 PASS (100%, điểm 94,3/100, sai số giảm còn 8°, bảo toàn phong cách 87,1%), Live Recall nhận diện đúng 94,0% với 0 nhận nhầm trên tay tĩnh/nắm đấm; "
+        "(2) Kịch bản Gắp bóng đỏ bỏ vào rổ đỏ (lệch độ sâu 5,5 cm ngang & 4,5 cm cao) tăng từ 0/12 (0%, lệch 12,3 cm) lên 13/20 PASS (65,0% DR, điểm 86,1/100, thả cách tâm rổ 1,1 cm, bảo toàn 95,2%, học bù độ lệch webcam EMA 2 mẫu). "
+        "Song song đó, Bàn 2 tay Shadow Hand E3M5 48-DOF (xoay đủ +/-180° Tay Ngửa <-> Tay Úp, 5 Map 3D) đạt 22/30 PASS (98,4/100 · 1.410 frames LeRobot v2.1 tên khớp lh_*/rh_*); "
+        "Shadow Hand 24-DOF đạt 18/20 PASS (90%) và OOD 11/12 (91,7%); DexArm-22 đạt 20/20 PASS (100%); PickPlaceCan đạt 5/5 PASS; "
+        "Ablation học máy vòng kín trên 12 vị trí Unseen đạt 91,7% (tăng từ 0,0% Baseline) và OOD Policy T0-T3 đạt 82,5% (33/40 tập).",
         indent_cm=0.7,
     )
     _add_para(
@@ -464,14 +465,14 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
             p_cap = doc.add_paragraph()
             p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p_cap.paragraph_format.space_after = Pt(6)
-            rc = p_cap.add_run("Hình 1: Kết quả mô phỏng thực tế trên MuJoCo (v3.0): 4 kỹ năng Cánh tay 5 ngón DexArm-22 (ColorSort, KittingPack, PrecisionStack, PushAlign - 20/20 PASS), UR5e Cross-Embodiment và V-Mimic Neural Policy tự hành Unseen.")
+            rc = p_cap.add_run("Hình 1: Kết quả mô phỏng thực tế trên MuJoCo: 4 kỹ năng Cánh tay 5 ngón DexArm-22 (20/20 PASS), UR5e Cross-Embodiment và V-Mimic Neural Policy tự hành Unseen (nền tảng cho hệ thống Bimanual 48-DOF và AI Repair v9.0).")
             rc.italic = True
             rc.font.name = "Times New Roman"
             rc.font.size = Pt(10)
             rc.font.color.rgb = BLACK
             bw_img_path.unlink(missing_ok=True)
 
-    _add_heading(doc, "5. Giải nghĩa nhanh 8 thuật ngữ cốt lõi của dự án")
+    _add_heading(doc, "5. Giải nghĩa nhanh 10 thuật ngữ cốt lõi của dự án")
     _add_bw_table(
         doc,
         ["Thuật ngữ", "Giải thích ngắn gọn bằng ngôn ngữ thông thường"],
@@ -479,11 +480,13 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
             ["Physical AI", "Trí tuệ nhân tạo có khả năng hiểu quy luật vật lý và điều khiển thiết bị hoặc robot trong thế giới thực."],
             ["Teleoperation (Teleop)", "Phương pháp thu dữ liệu cũ: con người mặc thiết bị cảm biến hoặc kính VR điều khiển trực tiếp robot thật (tốn 120 đến 340 USD mỗi giờ)."],
             ["MuJoCo / robosuite", "Phần mềm mô phỏng vật lý (trọng lực, ma sát, va chạm) cho phép vận hành cánh tay robot ảo ngay trên máy tính cá nhân."],
-            ["Cross-Embodiment", "Khả năng dùng cùng một video thao tác người để tạo dữ liệu huấn luyện cho nhiều loại robot khác nhau (Franka Panda, UR5e, SO-101)."],
+            ["Cross-Embodiment", "Khả năng dùng cùng một video thao tác người để tạo dữ liệu huấn luyện cho nhiều loại robot khác nhau (Shadow 48/24-DOF, DexArm-22, Panda, UR5e)."],
             ["Physics Verification Gate", "Cổng kiểm định vật lý tự động kiểm tra xem quỹ đạo có hoàn thành nhiệm vụ, có bị trượt vật hay vượt quá ngưỡng lực an toàn không."],
             ["Think-Aloud Capture", "Cách ghi dữ liệu kết hợp giọng nói tiếng Việt của công nhân khi thao tác mẫu để giữ lại kinh nghiệm thực tế và giới hạn lực kẹp."],
             ["LeRobotDataset v2.1", "Định dạng dữ liệu robot chuẩn quốc tế của Hugging Face, giúp nạp trực tiếp vào các bộ khung huấn luyện Robot AI."],
             ["HITL (Human-in-the-Loop)", "Cơ chế cho phép kỹ sư kiểm tra và xác nhận lại nhãn kỹ năng do AI sinh ra trước khi xuất bộ dữ liệu cuối cùng."],
+            ["Voice-Guided AI Repair (v9.0)", "Cơ chế hiểu mục đích thật từ lời nói tiếng Việt để AI tự động sửa sai các quỹ đạo bị webcam nhìn lệch ngón hoặc độ sâu mà vẫn giữ phong cách người."],
+            ["Experience Vault & Live Recall", "Kho Kinh Nghiệm lưu Quỹ Đạo Vàng 48-DOF, chữ ký CV 16 chiều và độ lệch webcam (EMA), giúp tự nhận diện lại cử chỉ đã học trong dưới 2 ms."],
         ],
         col_widths_cm=[4.5, 12.0],
     )
@@ -543,8 +546,8 @@ def build_roles_and_roadmap(out_path: Path) -> None:
             [
                 "4. Phụ trách UI/UX, Slide & Video",
                 "[Điền tên]",
-                "Rà soát 12 slide Keynote (proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx). Quay màn hình Web Studio 30 FPS (src/studio_server.py) và hoàn thiện Video PoC 1080p.",
-                "Tối ưu trải nghiệm 3 tab tinh gọn trên Web Studio (src/studio_server.py) cho BGK dùng thử trực tiếp. Dựng Video Demo 4 phút và phương án video dự phòng khi mất mạng.",
+                "Rà soát 12 slide Keynote (proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx). Hoàn thiện Video PoC 1080p 8 hồi có thuyết minh (95,3s) & Website Showcase Obsidian (4 video đồ họa 3D).",
+                "Tối ưu trải nghiệm 3 tab tinh gọn trên Web Studio v9.0 (kèm Mic vi-VN, Experience Vault & nút Trước/Sau AI Sửa) cho BGK dùng thử trực tiếp. Chuẩn bị video dự phòng khi mất mạng.",
             ],
         ],
         col_widths_cm=[3.0, 2.2, 5.65, 5.65],
@@ -557,14 +560,14 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         ["Thời gian", "Giai đoạn", "Mục tiêu hoàn thành bắt buộc"],
         [
             ["22/12/2026", "Khởi động", "Chốt danh sách đội trên cổng BTC. Gửi Thư mời GVHD. Cả nhóm đọc xong Tài liệu tổng quan dự án và họp 45 phút chốt phân công."],
-            ["23/12/2026", "Vòng 1", "Điền thông tin đội và cập nhật Proposal (.docx) theo góp ý của GVHD. Quay 3 video bàn tay mẫu và chạy thử chế độ Webcam Hand-Shadowing."],
-            ["24/12/2026", "Vòng 1", "Hoàn thiện bộ 14 Slide thuyết trình (chèn ảnh thật từ mô phỏng MuJoCo). Quay và dựng hoàn chỉnh Video PoC dài 2,5 phút."],
-            ["25/12/2026", "Vòng 1", "Họp toàn đội rà soát chéo đủ 18 tiểu mục 100 điểm. Chỉnh sửa lỗi chính tả, trình bày và chốt bản cuối cùng trước 22 giờ."],
-            ["26/12/2026", "Nộp Vòng 1", "Nộp Proposal (.docx và Slide) kèm Video PoC lên cổng BTC trước hạn ít nhất 4 đến 6 tiếng."],
-            ["27 - 28/12/2026", "Chuẩn bị Vòng 2", "Sinh trước 50 đến 100 quỹ đạo sạch và chạy thử quy trình huấn luyện trên Google Colab T4 để chủ động thời gian."],
+            ["23/12/2026", "Vòng 1", "Điền thông tin đội và cập nhật Proposal (.docx) theo góp ý của GVHD. Kiểm chứng Bimanual 48-DOF, ±180° Ngửa <-> Úp và bản v9.0 AI Repair + Experience Vault."],
+            ["24/12/2026", "Vòng 1", "Hoàn thiện bộ 12 Slide Keynote v9.0, Video PoC 1080p 8 hồi (95,3s), 4 video đồ họa 3D trên Website Showcase Obsidian & chạy pytest 21/21 PASS."],
+            ["25/12/2026", "Vòng 1", "Họp toàn đội rà soát chéo toàn bộ hồ sơ nộp Vòng 1, chạy finalize_submission.py gắn tên đội và QR trắng đen, chốt bản cuối trước 22 giờ."],
+            ["26/12/2026", "Nộp Vòng 1", "Nộp Proposal (.docx, PDF và 12 Slide) kèm Link Showcase & Video PoC lên cổng BTC trước hạn ít nhất 4 đến 6 tiếng."],
+            ["27 - 28/12/2026", "Chuẩn bị Vòng 2", "Sinh trước 100 episodes sạch và chạy thử quy trình huấn luyện ACT trên Google Colab T4 để chủ động thời gian."],
             ["29/12/2026", "Top 20 - Vòng 2", "Nhận kết quả Top 20 và API Key VNPT AI chính thức. Cắm API Key vào tệp .env và kiểm thử toàn bộ 4 dịch vụ VNPT AI."],
-            ["30 - 31/12/2026", "Hoàn thiện MVP", "Khóa bảng số liệu đánh giá (Seen và Unseen). Nâng cấp Web Studio. Chạy kiểm thử toàn trình 10 lần không lỗi và quay Video Demo 4 phút."],
-            ["01 - 02/01/2027", "Nộp Vòng 2", "Đóng gói sạch mã nguồn, Tài liệu kỹ thuật và Hồ sơ thương mại hóa. Nộp bài sớm vào tối 01/01 hoặc sáng 02/01 để nắm lợi thế."],
+            ["30 - 31/12/2026", "Hoàn thiện MVP", "Khóa bảng số liệu đánh giá (Seen và Unseen). Kiểm thử toàn trình Live Studio v9.0 (Talk - Show - Heal - Recall) 10 lần không lỗi và quay Video Demo."],
+            ["01 - 02/01/2027", "Nộp Vòng 2", "Đóng gói sạch mã nguồn, Docker, Tài liệu kỹ thuật và Hồ sơ thương mại hóa. Nộp bài sớm vào tối 01/01 hoặc sáng 02/01 để nắm lợi thế."],
             ["04 - 07/01/2027", "Chung kết", "Công bố Top 05 ngày 04/01. Diễn tập thuyết trình 9 phút 30 giây và luyện 12 câu hỏi phản biện cùng GVHD. Thi Chung kết ngày 07/01."],
         ],
         col_widths_cm=[2.9, 2.9, 10.7],
@@ -575,8 +578,8 @@ def build_roles_and_roadmap(out_path: Path) -> None:
     _add_para(
         doc,
         "",
-        "Toàn bộ mã nguồn đã có sẵn trong thư mục dự án. Thành viên dùng Windows có thể chạy mở giao diện Web Studio "
-        "bằng các câu lệnh sau trên PowerShell:",
+        "Toàn bộ mã nguồn đã có sẵn trong thư mục dự án. Thành viên dùng Windows có thể mở giao diện Web Studio v9.0 "
+        "bằng các câu lệnh sau trên PowerShell (hoặc bấm đúp start_public_studio.bat để tạo link HTTPS 30 FPS qua Cloudflare Tunnel):",
         indent_cm=0.7,
         space_after_pt=4,
     )
@@ -586,16 +589,16 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         [
             ("Bước 1 (Vào thư mục dự án): ", 'Set-Location -LiteralPath "d:\\[Project] VNPT-AI"'),
             ("Bước 2 (Chỉ chạy lần đầu trên máy mới): ", "uv venv --python 3.10 .venv  và  uv pip install --python .\\.venv\\Scripts\\python.exe -r src\\requirements.txt"),
-            ("Bước 3 (Mở Real-Time Studio 30 FPS tại http://127.0.0.1:8000): ", ".\\.venv\\Scripts\\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000"),
+            ("Bước 3 (Mở Live Studio v9.0 tại http://127.0.0.1:8000): ", ".\\.venv\\Scripts\\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000  (hoặc .\\start_public_studio.bat)"),
         ],
         font_size_pt=10.0,
     )
 
     _add_heading(doc, "4. Danh mục tài liệu làm việc trong thư mục dự án")
-    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Word hoàn chỉnh Proposal Vòng 1 (v7.0 thuần trắng đen, chỉ cần điền tên đội và thành viên).", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 12 Slide chuẩn Keynote thẩm mỹ cao và kịch bản thuyết trình.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Word hoàn chỉnh Proposal Vòng 1 (v9.0 thuần trắng đen, 7 hình 300 DPI, chỉ cần điền tên đội và thành viên).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 12 Slide chuẩn Keynote v9.0 thẩm mỹ cao và kịch bản thuyết trình 8 hồi Video 1080p.", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "3. Các tệp 01 đến 06 (*.md): ", "Kho dữ liệu nghiên cứu gốc gồm thể lệ, thang điểm 100, số liệu thị trường TAM-SAM-SOM, phân tích đối thủ và 12 câu hỏi phản biện.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. Thư mục src/: ", "Mã nguồn chạy thực tế gồm 13 mô-đun Python (01 đến 13 gồm Bimanual Shadow Hand 48-DOF, Zero-Code Skill Factory + Real-Time FastAPI Studio 3 tab Always-On 3D) và sổ tay Google Colab (colab_train_act.ipynb).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. Thư mục src/: ", "Mã nguồn chạy thực tế gồm 15 mô-đun Python (01 đến 15 gồm Bimanual Shadow 48-DOF ±180°, Zero-Code Skill Factory, Voice-Guided AI Repair, Experience Vault Live Recall + Real-Time Studio v9.0) và sổ tay Google Colab (colab_train_act.ipynb).", indent_cm=0.7, space_after_pt=3)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
@@ -612,15 +615,15 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v7.0)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 24/12/2026 - Phiên bản v9.0)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã nâng cấp hoàn thiện lên phiên bản v7.0: Bàn thao tác 2 tay cố định Shadow Hand E3M5 48-DOF (5 Map 3D tương tác + Khóa cẳng tay / 2 Tay vươn gắp + Always-On 3D Twin phản hồi tức thì trước cả khi bật camera), thuật toán bắt từng đốt ngón 2D+3D tốc độ 1.0x thời gian thực (128 ms), Nhà máy Kỹ năng Zero-Code nhân bản song song 30-300 lượt (mẫu Sắp xếp bóng đạt 22/30 PASS, điểm 98,4/100, xuất 1.410 frames LeRobot v2.1 tên khớp thương mại), tinh gọn sản phẩm bỏ hoàn toàn Streamlit và tính năng thừa xuống 3 tab nhẹ mượt (17/17 pytest PASS), đồng bộ đủ Proposal Word, 12 Slide Keynote, Video PoC 1080p và Website 15 video."),
-            ("Việc còn lại duy nhất cả đội cần chốt: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR qua 1 lệnh finalize_submission.py và nộp sớm trước 26/12."),
+            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã hoàn thiện và đồng bộ toàn diện lên phiên bản v9.0 (21/21 pytest PASS): Kiến trúc 2 vòng lặp Tự Sửa Sai & Tự Học (Talk - Show - Heal - Remember - Recall) dùng lời nói tiếng Việt (Web Speech vi-VN + VNPT SmartVoice + V Swift 120B + V Flash 5-Axis Critic) để chữa lành video webcam lỗi (Say Hi 0% -> 100% · 94,3đ · Recall 94,0% · 0 FP; Gắp bóng đỏ 0% -> 65,0% DR · 1,1 cm tâm rổ), Bàn 2 tay Shadow 48-DOF xoay đủ +/-180° Tay Ngửa <-> Tay Úp, Giao diện Obsidian Minimalist, 4 Video Đồ họa 3D, Video PoC Full HD 1080p 8 hồi có thuyết minh giọng Việt (95,3s), Proposal Word trắng đen (~3.700 từ), 12 Slide Keynote v9.0 và Website Showcase (Vercel)."),
+            ("Việc còn lại duy nhất cả đội cần chốt: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; chạy 1 lệnh finalize_submission.py gắn link Showcase Vercel & QR trắng đen, kiểm tra Tab Ẩn danh và nộp sớm trước 26/12."),
         ],
         font_size_pt=10.5,
     )
@@ -643,35 +646,45 @@ def build_update_log(out_path: Path) -> None:
             [
                 "v3.0 - v4.0",
                 "23/12/2026\n(DexArm-22 &\nĐại tu BGK)",
-                "Xây dựng cánh tay 5 ngón 22-DOF DexArm-22 đạt 20/20 PASS trên 4 kỹ năng công nghiệp (ColorSort, KittingPack, PrecisionStack, PushAlign) và 12/12 OOD Gauntlet, xuất LeRobot 22-DOF (1.134 frames). Đại tu 12 Slide chuẩn Keynote (0 đè chữ, 0 nhãn điểm thừa), Video PoC 1080p kể chuyện 7 hồi và tinh gọn Proposal cùng Thư mời GVHD 1 trang A4.",
+                "Xây dựng cánh tay 5 ngón 22-DOF DexArm-22 đạt 20/20 PASS trên 4 kỹ năng công nghiệp (ColorSort, KittingPack, PrecisionStack, PushAlign) và 12/12 OOD Gauntlet, xuất LeRobot 22-DOF (1.134 frames). Đại tu 12 Slide chuẩn Keynote (0 đè chữ, 0 nhãn điểm thừa) và tinh gọn Proposal cùng Thư mời GVHD 1 trang A4.",
             ],
             [
-                "v5.0 - v5.1",
-                "23/12/2026\n(Shadow Hand\n24-DOF & 3D Orbit)",
-                "Tích hợp chính thức Bàn tay giống người 24-DOF Shadow Dexterous Hand E3M5 (14 mesh CAD thật, Apache-2.0 DeepMind) + 6 cảm biến xúc giác <touch>. Kiểm chứng 4 kỹ năng tinh xảo đạt 18/20 PASS (90%), OOD 11/12 (91,7%) và xuất LeRobot v2.1 (26-DOF + 6 xúc giác). Bổ sung kéo chuột xoay 3D Orbit tự do, chuẩn hóa góc cổ tay SO(3) và sửa độ nhạy trục Z.",
+                "v5.0 - v7.0",
+                "23/12/2026\n(Shadow 48/24-DOF &\nZero-Code)",
+                "Tích hợp Bàn tay Shadow Hand E3M5 (CAD Apache-2.0 DeepMind): Shadow-24 đạt 18/20 PASS (OOD 91,7%); Bimanual 48-DOF (5 Map 3D + 12 xúc giác) & Nhà máy Kỹ năng Zero-Code đạt 22/30 PASS (98,4/100 · 1.410 frames LeRobot v2.1 tên khớp lh_*/rh_*), Always-On 3D Twin & tinh gọn 3 tab (17/17 pytest PASS).",
             ],
             [
-                "v6.0 - v7.0\n(Mới nhất)",
-                "23/12/2026\n(2 Tay 48-DOF,\nZero-Code &\nAlways-On 1.0x)",
-                "Ra mắt Bàn thao tác 2 tay cố định Shadow Hand E3M5 (48-DOF Trái + Phải, 12 xúc giác) trong src/12_bimanual_shadow_workstation.py với 2 chế độ Khóa cẳng tay / 2 Tay vươn gắp & 5 Map 3D vật lý thật + Nhà máy Kỹ năng Zero-Code trong src/13_skill_factory_engine.py (tự Record -> đặt tên -> nhân bản song song 30/100/300 lượt -> lưu Thư viện Simulation & LeRobot v2.1 chuẩn tên khớp thị trường lh_*/rh_*). Bản v7.0 bật Always-On 3D Twin (đổi Map, Tay, Khóa cẳng tay tức thì trước cả khi bật camera), nâng vật lý lên đúng 1.0x thời gian thực + hợp nhất 2D/3D chống đơ ngón webcam (nâng tỷ lệ PASS Sắp xếp bóng lên 22/30 = 73,3%, điểm 98,4/100, 1.410 frames), xóa bỏ app Streamlit cũ và tinh gọn giao diện xuống 3 tab nhẹ mượt (17/17 pytest PASS).",
+                "v7.1 - v7.3",
+                "23/12/2026\n(Cloud 0 USD &\nTracking)",
+                "Bổ sung Browser Webcam WebSocket (/ws/camera), 3 cách triển khai miễn phí 0 USD (Cloudflare 1-Click 30 FPS, Google Colab 12,7 GB RAM, Render Free 24/7 Cloud Lite) và sửa triệt để theo dõi Trái<->Phải, Lên<->Xuống & đảo trục ngón tay phải lật gương.",
+            ],
+            [
+                "v8.0 - v8.1",
+                "23/12/2026\n(+/-180° Palm Flip &\nVideo 1080p)",
+                "Mở rộng xoay cẳng tay đủ +/-180° phân biệt rạch ròi Tay Ngửa <-> Tay Úp (Front & Top-Down Cam), thiết kế lại giao diện Obsidian Minimalist, xuất 4 bản vẽ CAD/Cơ chế 1920x1080, 4 video đồ họa 3D lặp mượt trên web và Video PoC Full HD 1080p 8 hồi có thuyết minh giọng Việt Neural TTS (95,3s, 20/20 pytest PASS).",
+            ],
+            [
+                "v9.0\n(Mới nhất)",
+                "24/12/2026\n(Voice Repair &\nExperience Vault)",
+                "Hoàn thiện kiến trúc 2 vòng lặp tự học Talk - Show - Heal - Remember - Recall (src/14_voice_intent_repair.py & src/15_experience_vault.py): thu giọng Việt live (Web Speech vi-VN + SmartVoice STT), V Swift sửa sai bảo toàn phong cách (kể cả gắp 5 ngón Thumb-Backstop-First vượt thành rổ 4,6 cm), piecewise MimicGen, V Flash 5-Axis Critic Best-of-N, Kho Kinh Nghiệm + EMA global_cv_bias + Live Recall < 2 ms. Ablation: Say Hi 0% -> 100% (20/20 · 94,3đ · Recall 94,0% · 0 FP); Gắp bóng đỏ 0% -> 65,0% DR (13/20 · 1,1 cm tâm rổ). Đồng bộ 100% hồ sơ & đạt 21/21 pytest PASS.",
             ],
         ],
-        col_widths_cm=[2.1, 2.5, 11.9],
-        font_size_pt=9.6,
+        col_widths_cm=[2.1, 2.6, 11.8],
+        font_size_pt=9.4,
     )
 
     _add_heading(doc, "2. Danh mục tệp mới nhất từng thành viên cần mở xem")
-    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen v7.0 (~3.600 từ, 0 nhãn điểm thi) đã nhúng đủ 5 biểu đồ trắng đen 300 DPI (cập nhật Bimanual 48-DOF, Zero-Code Skill Factory và Shadow Hand 24-DOF).", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 12 Slide chuẩn Keynote thẩm mỹ cao, trình bày nổi bật Shadow Hand CAD, DexPilot IK, 4 kỹ năng phức tạp và Ablation 91,7%.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC Full HD 1080p 7 hồi có lồng tiếng Việt khớp từng cảnh và nhạc nền công nghệ.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase tương tác có 15 video mô phỏng thật (gồm Bimanual Shadow 48-DOF 22/30 PASS, 5 video Shadow 24-DOF, 4 video DexArm-22, Cobots & Policy), bảng OOD và Máy tính ROI.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "5. src/studio_server.py (Real-Time Studio v7.0 - 3 Tab Tinh Gọn): ", "Chạy bằng lệnh uvicorn src.studio_server:app --port 8000 để trải nghiệm ngay Always-On 3D 2 Tay 48-DOF / 1 Tay 24-DOF, đổi 5 Map 3D & Khóa cẳng tay tức thì, quay tự do và chạy Zero-Code Skill Factory.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen v9.0 (~3.700 từ, 0 nhãn điểm thi) đã nhúng đủ 7 hình trắng đen 300 DPI (gồm 4 bản vẽ CAD/Cơ chế & biểu đồ).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 12 Slide chuẩn Keynote v9.0 (nổi bật +/-180° Ngửa <-> Úp, AI Tự Sửa Sai Say Hi 0% -> 100% & Experience Vault Live Recall 94,0%).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC Full HD 1080p 8 hồi (95,3s) có giọng thuyết minh Việt vi-VN-NamMinhNeural & nhạc nền ambient.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase Obsidian Minimalist (Vercel): Official Pitch Reel 720p, 4 video đồ họa 3D, 15+ video MuJoCo, Ablation v9.0 & Máy tính ROI.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "5. src/studio_server.py (Live Studio v9.0 - 3 Tab Tinh Gọn): ", "Chạy bằng uvicorn src.studio_server:app --port 8000 (hoặc start_public_studio.bat) để trải nghiệm Live Mic vi-VN, AI Tự Sửa Sai, Experience Vault Live Recall < 2 ms & công tắc Trước/Sau AI Sửa.", indent_cm=0.7, space_after_pt=3)
 
-    _add_heading(doc, "3. Hành động ngay ngày 23 - 24/12 cho cả đội")
+    _add_heading(doc, "3. Hành động ngay ngày 24 - 25/12 cho cả đội")
     _add_para(doc, "Bước 1 (Kiểm tra hợp lệ): ", "Xác nhận tất cả thành viên đủ 18 tuổi và điền tên vào bảng phân công ở tệp 03.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 2 (Quay 15 giây tay thật): ", "Chạy lệnh src/06_human_to_robot_splitscreen.py --record-seconds 15 để có video bàn tay thật của thành viên điều khiển cánh tay Panda.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 3 (Deploy Website & Chốt QR): ", "Kéo thả web_showcase lên Netlify Drop lấy link HTTPS, chạy src/finalize_submission.py để tự điền tên đội, chèn Mã QR trắng đen và xuất lại bản cuối.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 4 (Kiểm tra Ẩn danh & Nộp sớm): ", "Mở link Website và Video bằng tab Ẩn danh (Incognito) xác nhận xem được 100%, nộp lên cổng BTC trước hạn ngày 26/12 tối thiểu 4 đến 6 tiếng.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 2 (Kiểm tra kiểm thử tự động): ", "Chạy lệnh pytest tests\\ -v xác nhận đủ 21/21 bài PASS (bao gồm Proposal <= 4.200 từ và 0 nhãn điểm thi).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 3 (Chốt link Vercel & QR): ", "Chạy src/finalize_submission.py --team-name ... --leader ... --website-url <link Vercel> để điền tên đội, chèn Mã QR trắng đen và xuất lại bản cuối.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 4 (Kiểm tra Ẩn danh & Nộp sớm): ", "Mở link Website Vercel và Video 1080p bằng tab Ẩn danh xác nhận xem được 100%, xuất thêm bản PDF dự phòng và nộp sớm trước hạn 26/12 tối thiểu 4 đến 6 tiếng.", indent_cm=0.7, space_after_pt=3)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))

@@ -17,6 +17,7 @@
   * Bổ sung endpoint `/api/voice/transcribe`, `/api/vault`, `/api/vault/toggle_recall`, `/api/vault/trigger/{vault_id}`, `DELETE /api/vault/{vault_id}`.
   * Thêm **Mic lời nói `vi-VN` live**, thanh phụ đề trực tiếp, **4 chip câu mẫu 1-click**, badge nổi **`RECALL ĐÃ HỌC`**, khu vực **Kho Kinh Nghiệm Tự Học** (`▶ Chạy trên Tay 3D`), và công tắc xem video **`Sau AI Sửa (Best)` / `Trước Sửa (Bản Gốc)`** ngay trong Thư viện Simulation.
 * **Kiểm thử tự động mở rộng lên 21/21 PASS (`tests/test_pipeline.py`).**
+* **Đồng bộ toàn bộ tài liệu & hồ sơ nộp Vòng 1 lên `v9.0` (24/12/2026):** `README.md`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md`, `proposal_v_mimic_full.md` & `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx` (thuần trắng đen), `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx` (12 Slide Keynote), `team_docs/01..05` & `zalo_update_message.txt`, `CHECKLIST_NOP_BAI_VONG_1.md`, `slide_outline_and_script.md`, `DEPLOY_FREE_CLOUD.md` và `web_showcase/DEPLOY_GUIDE.md`.
 
 ## Phiên bản v8.1 (23/12/2026) — Video Thuyết Minh 3D Full HD 1080p & 4 Video Đồ Họa Chuyển Động Trực Tiếp Trên Web
 * **Dựng mới toàn diện Video Thuyết Trình Full HD 1080p có thuyết minh giọng Việt Neural TTS (`proposal_round1/V-Mimic_PoC_Highlight.mp4`, `src/render_poc_video.py`, `95,3 giây · 8 Hồi · 1920×1080 · 30 FPS`):**

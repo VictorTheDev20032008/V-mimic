@@ -182,7 +182,7 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     r_idx = client.get("/")
     assert r_idx.status_code == 200
     assert "no-store" in r_idx.headers.get("cache-control", "")
-    assert "?v=7.1" in r_idx.text
+    assert "?v=7.3" in r_idx.text
     assert "Trình duyệt (Cloud)" in r_idx.text
     assert "2 Tay 48-DOF" in r_idx.text
     assert "1 Tay Cận 24-DOF" in r_idx.text
@@ -657,7 +657,7 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
         assert r_health.status_code == 200
         hdata = r_health.json()
         assert hdata["status"] == "ok"
-        assert hdata["version"] == "7.2"
+        assert hdata["version"] == "7.3"
         assert hdata["cloud_lite"] is False
 
         os.environ["VMIMIC_CLOUD_LITE"] = "1"
@@ -713,3 +713,55 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
             os.environ["VMIMIC_CLOUD_LITE"] = prev_lite
         client.post("/api/camera/stop")
         srv.engine.shutdown()
+
+
+def test_v73_live_left_right_up_down_and_mirrored_right_hand_fingers() -> None:
+    ws = _load("12_bimanual_shadow_workstation.py", "test_ws_v73")
+    sh = _load("10_shadow_dexpilot_retargeting.py", "test_sh_v73")
+
+    # 1. Xác minh Tay Phải qua Webcam lật gương (`geom_h='Left'`) KHÔNG còn bị đảo trục X (ngón cái mở ra âm, nắm vào dương!)
+    ret = ws.BimanualShadowRetargeter(filter_enabled=False)
+    lm_open = sh.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (0.04, 0.04, 0.04), "middle": (0.04, 0.04, 0.04), "ring": (0.04, 0.04, 0.04), "pinky": (0.04, 0.04, 0.04)},
+        thumb_opp=-0.30, thumb_abd=0.18, thumb_flex=(0.04, 0.04),
+    )
+    lm_open[:, 0] *= -1.0  # Mirrored Right Hand -> geom_h = "Left"
+    lm2_open = np.column_stack([0.50 + lm_open[:, 0] * 1.5, 0.52 + lm_open[:, 1] * 2.0, lm_open[:, 2]])
+    r_open = ret.right.retarget(lm_open, n_iters=3, geometric_hand="Left", lm_2d=lm2_open, aspect=1.33)
+    assert r_open["ctrl_20"][2] < -0.20, f"Mirrored right thumb THJ5 inverted when open: {r_open['ctrl_20'][2]}"
+    assert r_open["ctrl_20"][8] < 0.25 and r_open["ctrl_20"][11] < 0.25
+
+    # 2. Xác minh co RIÊNG 1 ngón trỏ trên Tay Phải lật gương (ngón trỏ gập sâu, ngón giữa vẫn duỗi thẳng!)
+    lm_idx = sh.generate_synthetic_human_hand_3d(
+        finger_flex={"index": (1.40, 1.45, 1.0), "middle": (0.04, 0.04, 0.04), "ring": (0.04, 0.04, 0.04), "pinky": (0.04, 0.04, 0.04)},
+        thumb_opp=-0.25, thumb_abd=0.18, thumb_flex=(0.05, 0.05),
+    )
+    lm_idx[:, 0] *= -1.0
+    lm2_idx = np.column_stack([0.50 + lm_idx[:, 0] * 1.5, 0.52 + lm_idx[:, 1] * 2.0, lm_idx[:, 2]])
+    r_idx = ret.right.retarget(lm_idx, n_iters=3, geometric_hand="Left", lm_2d=lm2_idx, aspect=1.33)
+    assert r_idx["ctrl_20"][8] > 1.25 and r_idx["ctrl_20"][9] > 2.40, "Index finger failed to curl on mirrored right hand"
+    assert r_idx["ctrl_20"][11] < 0.25, "Middle finger should stay straight when only index curls"
+
+    # 3. Xác minh chuyển động Trái↔Phải và Lên↕Xuống hoạt động rõ ràng ngay trong chế độ mặc định `fixed_bench`!
+    sim = ws.BimanualWorkstationSimulator(map_id="ball_sorting", mount_mode="fixed_bench", headless=True)
+    try:
+        for _ in range(10):
+            sim.step(np.zeros(6), sim.IDLE_HAND_20, np.array([0.0, +0.11, 0.02, 0.0, 0.0, 0.0]), r_open["ctrl_20"], substeps=8, render=False)
+        y_left = sim.get_scene_state()["palm_r_xyz"][1]
+
+        for _ in range(10):
+            sim.step(np.zeros(6), sim.IDLE_HAND_20, np.array([0.0, -0.18, 0.02, 0.0, 0.0, 0.0]), r_open["ctrl_20"], substeps=8, render=False)
+        y_right = sim.get_scene_state()["palm_r_xyz"][1]
+
+        for _ in range(10):
+            sim.step(np.zeros(6), sim.IDLE_HAND_20, np.array([0.0, 0.0, +0.14, 0.0, 0.0, 0.0]), r_open["ctrl_20"], substeps=8, render=False)
+        z_up = sim.get_scene_state()["palm_r_xyz"][2]
+
+        for _ in range(10):
+            sim.step(np.zeros(6), sim.IDLE_HAND_20, np.array([0.0, 0.0, -0.07, 0.0, 0.0, 0.0]), r_open["ctrl_20"], substeps=8, render=False)
+        z_down = sim.get_scene_state()["palm_r_xyz"][2]
+
+        assert (y_left - y_right) > 0.22, f"Left-Right sweep too small in fixed_bench: {y_left:.3f} vs {y_right:.3f}"
+        assert (z_up - z_down) > 0.13, f"Up-Down lift too small in fixed_bench: {z_up:.3f} vs {z_down:.3f}"
+    finally:
+        sim.close()

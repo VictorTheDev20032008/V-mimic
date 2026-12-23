@@ -85,7 +85,7 @@
     if ($("bimanualMountWrap")) $("bimanualMountWrap").classList.toggle("hidden", !isBi);
     if ($("bimanualMapWrap")) $("bimanualMapWrap").classList.toggle("hidden", !isBi);
     if ($("btnResetMap")) $("btnResetMap").classList.toggle("hidden", !isBi);
-    if ($("zSensWrap")) $("zSensWrap").classList.toggle("hidden", isBi && currentMountMode === "fixed_bench");
+    if ($("zSensWrap")) $("zSensWrap").classList.remove("hidden");
     if ($("btnDemoLive")) {
       $("btnDemoLive").textContent = isBi ? "▶ Chạy Demo 2 Tay 48-DOF (0 Cam)" : "▶ Chạy Demo 1 Tay 24-DOF (0 Cam)";
     }
@@ -493,10 +493,18 @@
     browserWs = ws;
     ws.onmessage = () => { waitingAck = false; };
     ws.onerror = () => { useHttpFallback = true; waitingAck = false; };
+    ws.onclose = () => { if (browserActive) { useHttpFallback = true; waitingAck = false; } };
+    // Nếu WebSocket không mở được sau 1.8 giây (qua proxy/firewall), tự chuyển mượt sang HTTP POST fallback!
+    setTimeout(() => {
+      if (browserActive && ws.readyState !== WebSocket.OPEN) {
+        useHttpFallback = true;
+        waitingAck = false;
+      }
+    }, 1800);
 
     function tick() {
       if (!browserActive) return;
-      const delay = useHttpFallback ? 65 : 42;
+      const delay = useHttpFallback ? 60 : 38;
       if (vid.readyState >= 2 && !waitingAck) {
         ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(async (blob) => {
@@ -509,7 +517,7 @@
               useHttpFallback = true;
               waitingAck = false;
             }
-            setTimeout(() => { waitingAck = false; }, 180);
+            setTimeout(() => { waitingAck = false; }, 160);
           } else if (useHttpFallback) {
             waitingAck = true;
             try {
@@ -556,11 +564,7 @@
       robot_mirror: $("chkRobotMirror").checked,
     };
     try {
-      if (isBrowserCam) {
-        await startBrowserWebcamStream();
-      } else {
-        stopBrowserWebcamStream();
-      }
+      stopBrowserWebcamStream();
       const r = await fetch("/api/camera/start", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -568,11 +572,14 @@
       });
       const data = await r.json();
       if (!r.ok) {
-        stopBrowserWebcamStream();
         throw new Error(data.detail || "Không thể kết nối nguồn camera");
+      }
+      if (isBrowserCam) {
+        await startBrowserWebcamStream();
       }
       const ts = Date.now();
       $("camFeed").src = `/api/stream/camera?t=${ts}`;
+      $("robotFeed").src = `/api/stream/robot?t=${ts}`;
       $("btnConnect").classList.add("hidden");
       $("btnDemoLive").classList.add("hidden");
       $("btnDisconnect").classList.remove("hidden");
@@ -580,6 +587,7 @@
       showToast(isDemo ? "Đang chạy Demo 0 Cam (30 FPS)" : (isBrowserCam ? "Đã mở Webcam Trình duyệt (Cloud Live)!" : "Đã kết nối Camera Cục bộ!"));
     } catch (err) {
       stopBrowserWebcamStream();
+      fetch("/api/camera/stop", { method: "POST" }).catch(() => {});
       setError(err.message);
     } finally {
       btn.disabled = false;

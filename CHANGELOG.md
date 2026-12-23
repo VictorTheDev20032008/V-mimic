@@ -5,6 +5,16 @@
 
 ---
 
+## Phiên bản v7.3 (23/12/2026) — Sửa Triệt Để Theo Dõi Trái↔Phải, Lên↕Xuống & Khớp Ngón Tay Trên Webcam Thật
+* **Khắc phục triệt để lỗi bàn tay robot không di chuyển Trái↔Phải / Lên↕Xuống (`src/12_bimanual_shadow_workstation.py` + `src/studio_server.py`):**
+  * Nâng cấp chế độ mặc định **`Khóa cẳng tay (fixed_bench)`** từ khóa cứng `5 mm` thành **Ray trượt titan cố định trên bàn** cho phép trượt mượt **Trái↔Phải**, **Lên↕Xuống**, **Gần↔Xa** & xoay cổ tay trực tiếp theo vị trí bàn tay trên Webcam mà vẫn giữ 2 tay gọn gàng trong khung hình, không bay lung tung hay va chéo nhau!
+  * Nâng cấp chế độ **`2 Tay vươn gắp (anchored_reach)`** & **`1 Tay Cận 24-DOF`**: tự căn tâm `cx_ref = 0.50` khi chỉ giơ 1 tay giúp quét trọn toàn bộ mặt bàn dễ dàng; hiển thị thanh trượt **`Độ nhạy lên / xuống (Z)`** ở mọi chế độ.
+* **Khắc phục lỗi đảo trục `x_axis` trên Tay Phải qua Webcam lật gương & nâng cấp bắt chước từng ngón tay (`SingleHandPhalanxRetargeter`):**
+  * Sửa lỗi tính `x_axis = cross(y_dorsal, z_axis)` làm đảo ngược trục ngang ngón cái/dạng ngón trên mọi **Tay Phải khi bật Mirror** — thay bằng trực giao hóa `+x_thumb` chuẩn xác (đã kiểm chứng hình ảnh thực 6 tư thế: **Trái + Xòe rộng, Phải + Nắm đấm, Lên + Peace V, Xuống + OK Pinch, Co riêng 1 ngón trỏ, 2 tay đồng thời Thumbs Up + Rock On**).
+  * Chống đảo dấu gập MCP khi MediaPipe lật chiều sâu Z hoặc nghiêng góc tay, tăng tốc phản hồi `OneEuroFilter(6.0, 0.55)`.
+* **Tối ưu luồng Camera & Browser Webcam (`src/studio_server.py` + `src/studio_ui/app.js`):**
+  * Đồng bộ theo sự kiện khung hình mới (`_raw_frame_seq` + `_frame_event`) giúp không chạy thừa MediaPipe trên khung lặp, đánh thức MuJoCo tức thì (`_robot_wake.set()`), bọc `try/except` chống chết luồng Vision và tự động chuyển mượt sang fallback HTTP nếu WebSocket `/ws/camera` bị ngắt bởi proxy Cloud.
+
 ## Phiên bản v7.2 (23/12/2026) — Bộ 3 Triển Khai Miễn Phí 0 USD (Cloudflare 1-Click 30 FPS · Google Colab 12,7 GB · Render 24/7 Cloud Lite)
 * **Chế độ tiết kiệm RAM `VMIMIC_CLOUD_LITE=1` + Blueprint [`render.yaml`](./render.yaml) cho Render.com Free (512 MB · 0 USD · Link 24/7):**
   * Tự động hạ độ phân giải render OSMesa (`320×236` / JPEG `q=66`), giãn chu kỳ idle (`180 ms`), gọi `gc.collect()` khi chuyển mô hình và chạy **Skill Factory** tuần tự 1 luồng (`n_workers=1`, render Top-1 `360×260`) giúp tránh OOM trên container miễn phí 512 MB RAM.

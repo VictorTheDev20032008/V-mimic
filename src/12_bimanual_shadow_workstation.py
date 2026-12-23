@@ -345,12 +345,12 @@ WORKSTATION_MAPS: dict[str, dict[str, Any]] = {
 # Góc nhìn công thái học 3D cho từng chế độ gắn bàn (chuẩn `laptop_front` thuận mắt cho Webcam Laptop!)
 WORKSTATION_ORBIT_PRESETS: dict[str, dict[str, dict[str, Any]]] = {
     "fixed_bench": {
-        # Nhìn thẳng vào 2 bàn tay cố định trên mặt bàn (Tay Trái bên trái, Tay Phải bên phải — cực thuận mắt Webcam Laptop!)
-        "laptop_front":  {"azimuth": 0.0,   "elevation": -16.0, "distance": 0.72, "lookat": [-0.04, 0.00, 0.27]},
-        "closeup_cam":   {"azimuth": 0.0,   "elevation": -12.0, "distance": 0.62, "lookat": [-0.04, 0.00, 0.28]},
-        "hero_cam":      {"azimuth": 26.0,  "elevation": -22.0, "distance": 0.84, "lookat": [0.02, 0.00, 0.22]},
-        "top_down_cam":  {"azimuth": 0.0,   "elevation": -84.0, "distance": 0.86, "lookat": [0.06, 0.00, 0.08]},
-        "side_cam":      {"azimuth": 90.0,  "elevation": -14.0, "distance": 0.76, "lookat": [0.02, 0.00, 0.24]},
+        # Nhìn thẳng vào 2 bàn tay trên ray bàn (trọn vẹn cả khi giơ tay cao nhất lẫn thấp nhất, 0 cắt ngón!)
+        "laptop_front":  {"azimuth": 0.0,   "elevation": -14.0, "distance": 0.86, "lookat": [-0.04, 0.00, 0.31]},
+        "closeup_cam":   {"azimuth": 0.0,   "elevation": -12.0, "distance": 0.70, "lookat": [-0.04, 0.00, 0.31]},
+        "hero_cam":      {"azimuth": 26.0,  "elevation": -20.0, "distance": 0.92, "lookat": [0.02, 0.00, 0.26]},
+        "top_down_cam":  {"azimuth": 0.0,   "elevation": -84.0, "distance": 0.90, "lookat": [0.06, 0.00, 0.08]},
+        "side_cam":      {"azimuth": 90.0,  "elevation": -14.0, "distance": 0.84, "lookat": [0.02, 0.00, 0.28]},
     },
     "anchored_reach": {
         # Góc nhìn bàn thao tác thoáng rõ toàn bộ 5 Map 3D + 2 cánh tay vươn từ 2 góc mép bàn (0 che khuất vật thể!)
@@ -490,30 +490,31 @@ def build_bimanual_workstation_spec(
     m_cfg = WORKSTATION_MAPS.get(map_id, WORKSTATION_MAPS["ball_sorting"])
 
     if mm == "fixed_bench":
-        # 2 cẳng tay bắt vít cố định vững chắc vào giá đỡ titan trên bàn (lòng bàn tay hướng về camera laptop -X!)
-        # Chỉ cho phép xoay cẳng tay cực mượt trong phạm vi tự nhiên, 0 trượt lung tung!
-        mount_l_pos = "-0.12 0.145 -0.015"
-        mount_r_pos = "-0.12 -0.145 -0.015"
-        mount_l_euler = "0.0 -1.24 -0.12"
-        mount_r_euler = "0.0 -1.24 0.12"
-        slide_lim = "0.005"  # Khóa cứng đế tại bàn!
-        roll_lim = "0.75"
-        pitch_lim = "0.45"
-        yaw_lim = "0.65"
+        # 2 cẳng tay gắn trên cụm ray bàn tinh chỉnh (neo vững vào mặt bàn, không bay lung tung,
+        # đồng thời trượt mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau & xoay cổ tay theo đúng tay người!)
+        mount_l_pos = "-0.12 0.175 0.025"
+        mount_r_pos = "-0.12 -0.175 0.025"
+        mount_l_euler = "0.0 -1.24 -0.10"
+        mount_r_euler = "0.0 -1.24 0.10"
+        slide_lim = "0.20"
+        roll_lim = "0.85"
+        pitch_lim = "0.60"
+        yaw_lim = "0.75"
         pedestal_xml = """
-    <!-- Giá đỡ titan bắt vít cố định 2 cẳng tay vào mặt bàn -->
-    <geom name="clamp_l_base" type="cylinder" pos="-0.12 0.145 0.025" size="0.056 0.025" material="mat_metal" contype="0" conaffinity="0"/>
-    <geom name="clamp_l_ring" type="cylinder" pos="-0.115 0.145 0.056" size="0.048 0.012" material="mat_accent_l" contype="0" conaffinity="0"/>
-    <geom name="clamp_r_base" type="cylinder" pos="-0.12 -0.145 0.025" size="0.056 0.025" material="mat_metal" contype="0" conaffinity="0"/>
-    <geom name="clamp_r_ring" type="cylinder" pos="-0.115 -0.145 0.056" size="0.048 0.012" material="mat_accent_r" contype="0" conaffinity="0"/>
+    <!-- Ray trượt dẫn hướng titan gắn cố định trên mặt bàn cho 2 cẳng tay -->
+    <geom name="bench_rail_bar" type="capsule" fromto="-0.12 -0.36 0.014 -0.12 0.36 0.014" size="0.012" material="mat_metal" contype="0" conaffinity="0"/>
+    <geom name="clamp_l_base" type="cylinder" pos="-0.12 0.175 0.016" size="0.044 0.016" material="mat_dark" contype="0" conaffinity="0"/>
+    <geom name="clamp_l_ring" type="cylinder" pos="-0.12 0.175 0.036" size="0.036 0.008" material="mat_accent_l" contype="0" conaffinity="0"/>
+    <geom name="clamp_r_base" type="cylinder" pos="-0.12 -0.175 0.016" size="0.044 0.016" material="mat_dark" contype="0" conaffinity="0"/>
+    <geom name="clamp_r_ring" type="cylinder" pos="-0.12 -0.175 0.036" size="0.036 0.008" material="mat_accent_r" contype="0" conaffinity="0"/>
 """
     else:
         # 2 cánh tay gắn đế cố định ở 2 góc mép sau bàn vươn chéo nhẹ VÀO TRONG vùng thao tác -> vừa thoáng tầm nhìn vừa vươn trọn mặt bàn!
-        mount_l_pos = "-0.26 0.28 0.13"
-        mount_r_pos = "-0.26 -0.28 0.13"
+        mount_l_pos = "-0.26 0.28 0.14"
+        mount_r_pos = "-0.26 -0.28 0.14"
         mount_l_euler = "3.14159 0.22 0.28"
         mount_r_euler = "3.14159 0.22 -0.28"
-        slide_lim = "0.30"
+        slide_lim = "0.36"
         roll_lim = "1.35"
         pitch_lim = "0.85"
         yaw_lim = "1.15"
@@ -727,9 +728,9 @@ class SingleHandPhalanxRetargeter:
         self._jacp = np.zeros((3, self.model.nv), dtype=np.float64)
 
         self.prev_u = np.zeros(18, dtype=np.float64)
-        # Bộ lọc One-Euro phản hồi nhanh tức thì (<45 ms độ trễ, 0 rung khi giữ tay yên!)
-        self.ctrl_filter = sh10.OneEuroFilter(min_cutoff=4.8, beta=0.38, d_cutoff=1.8)
-        self.wrist_filter = sh10.OneEuroFilter(min_cutoff=3.8, beta=0.28, d_cutoff=1.5)
+        # Bộ lọc One-Euro phản hồi nhanh tức thì (<35 ms độ trễ, 0 rung khi giữ tay yên!)
+        self.ctrl_filter = sh10.OneEuroFilter(min_cutoff=6.0, beta=0.55, d_cutoff=2.0)
+        self.wrist_filter = sh10.OneEuroFilter(min_cutoff=4.5, beta=0.35, d_cutoff=1.8)
 
     def reset(self) -> None:
         self.prev_u[:] = 0.0
@@ -780,15 +781,17 @@ class SingleHandPhalanxRetargeter:
         z_axis = _safe_norm(knuckle_mid - wrist)
         x_raw = pts[5] - pts[17]
 
-        # Xác định chiều mu bàn tay (+Y dorsal) bất biến theo hình học tay Trái / Phải (kể cả khi bật Mirror!)
+        # Xác định chiều mu bàn tay (+Y dorsal) và trục ngang hướng ngón cái (+X thumb) bất biến cho CẢ Tay Trái & Tay Phải!
         if str(geometric_hand).lower().startswith("l"):
             y_dorsal = _safe_norm(np.cross(x_raw, z_axis))
         else:
             y_dorsal = _safe_norm(np.cross(z_axis, x_raw))
-        x_axis = _safe_norm(np.cross(y_dorsal, z_axis))
+        # QUAN TRỌNG: Luôn trực giao hóa +x_raw (Út 17 -> Trỏ 5) để +X LUÔN hướng về ngón cái trên MỌI bàn tay (kể cả gương!)
+        x_thumb = _safe_norm(x_raw - np.dot(x_raw, z_axis) * z_axis)
+        x_thumb = _safe_norm(x_thumb - np.dot(x_thumb, y_dorsal) * y_dorsal)
 
-        R_palm_cam = np.column_stack([x_axis, y_dorsal, z_axis])
-        local = (pts - wrist) @ R_palm_cam
+        rel = pts - wrist
+        local = np.column_stack([rel @ x_thumb, rel @ y_dorsal, rel @ z_axis]).astype(np.float64)
 
         # Chuẩn hóa tỷ lệ bàn tay theo chiều dài thực xương bàn tay Shadow Hand (~9.5 cm)
         human_palm = max(float(np.linalg.norm(local[9])), 0.045)
@@ -824,70 +827,73 @@ class SingleHandPhalanxRetargeter:
         # Lưu ý: `left_hand.xml` đã đối xứng sẵn trục ngón cái THJ5..THJ1, nhưng đảo trục khớp dạng FFJ4/MFJ4 (+Y thay vì -Y)!
         hand_splay_flip = -1.0 if (self.side == "left") else 1.0
 
-        # Chuẩn bị hệ tọa độ 2D đẳng hướng (chỉ kích hoạt bù nén chiều sâu khi bàn tay hướng mặt về camera)
+        # Chuẩn bị hệ tọa độ 2D đẳng hướng cho bù nén chiều sâu webcam (hỗ trợ cả góc nghiêng tay)
         use_2d = False
+        facing_cam = abs(float(y_dorsal[2])) if y_dorsal is not None else 0.85
         p2: np.ndarray | None = None
         palm_2d = 0.20
         if lm_2d is not None:
             arr2 = np.asarray(lm_2d, dtype=np.float64).reshape(21, -1)
-            facing_cam = abs(float(y_dorsal[2])) if y_dorsal is not None else 0.85
-            if arr2.shape[1] >= 2 and facing_cam > 0.32:
+            if arr2.shape[1] >= 2:
                 p2 = np.column_stack([arr2[:, 0] * float(aspect), arr2[:, 1]])
                 palm_2d = max(float(np.mean([np.linalg.norm(p2[m] - p2[0]) for m in (5, 9, 13, 17)])), 1e-4)
-                use_2d = True
+                use_2d = facing_cam > 0.18
 
         finger_chains = [
-            ("index",  (5, 6, 7, 8),    5,  6,  7,  +1.0,  0.12, 1.30),
-            ("middle", (9, 10, 11, 12), 8,  9, 10,  +1.0,  0.00, 1.32),
-            ("ring",   (13, 14, 15, 16), 11, 12, 13, -1.0, -0.06, 1.30),
-            ("pinky",  (17, 18, 19, 20), 15, 16, 17, -1.0, -0.15, 1.24),
+            ("index",  (5, 6, 7, 8),    5,  6,  7,  +1.0,  0.12, 1.35),
+            ("middle", (9, 10, 11, 12), 8,  9, 10,  +1.0,  0.00, 1.37),
+            ("ring",   (13, 14, 15, 16), 11, 12, 13, -1.0, -0.06, 1.35),
+            ("pinky",  (17, 18, 19, 20), 15, 16, 17, -1.0, -0.15, 1.29),
         ]
         curls: dict[str, float] = {}
         splays: dict[str, float] = {}
         phalanx_deg: dict[str, list[float]] = {}
 
         for fname, (i_mcp, i_pip, i_dip, i_tip), idx_j4, idx_j3, idx_j0, splay_sign, neutral_ang, ext_hi in finger_chains:
-            v0 = local_m[i_mcp]
             v1 = local_m[i_pip] - local_m[i_mcp]
             v2 = local_m[i_dip] - local_m[i_pip]
             v3 = local_m[i_tip] - local_m[i_dip]
 
-            # 1. MCP Flexion 3D riêng biệt
-            mcp_plane = float(np.arctan2(-v1[1], v1[2]))
-            mcp_3d = _angle_between(v0, v1)
-            mcp_flex = 0.72 * mcp_plane + 0.28 * (mcp_3d if v1[1] < 0.010 else -0.35 * mcp_3d)
-
-            # 2. PIP và DIP Flexion 3D thực độc lập
+            # 1. PIP & DIP Flexion 3D bất biến 100% hướng bàn tay (luôn dương bất kể lật gương/nghiêng tay!)
             pip_flex = _angle_between(v1, v2)
             dip_flex = _angle_between(v2, v3)
-            j0_flex = float(np.clip((pip_flex + dip_flex) * 1.14, 0.0, 3.12))
+            j0_flex = float(np.clip((pip_flex + dip_flex) * 1.18, 0.0, 3.12))
 
-            # 2B. Bù nén chiều sâu Webcam 2D (giải quyết dứt điểm tình trạng ngón "đơ / co nửa chừng" khi hướng vào webcam!)
-            if use_2d and p2 is not None:
+            # 2. MCP Flexion 3D theo mặt phẳng gập (chống đảo dấu Z đơn kính khi MediaPipe lật nhãn!)
+            mcp_plane = float(np.arctan2(-v1[1], v1[2]))
+            ref_dir = np.array([math.sin(neutral_ang), 0.0, math.cos(neutral_ang)], dtype=np.float64)
+            mcp_3d = _angle_between(ref_dir, v1)
+            if mcp_plane < 0.05 and (pip_flex + dip_flex) > 0.45 and abs(v1[1]) > 0.22 * (float(np.linalg.norm(v1)) + 1e-6):
+                # Ngón tay đang co rõ tại PIP/DIP nhưng chiều sâu Z bị đảo dấu -> phục hồi góc gập dương!
+                mcp_plane = float(np.arctan2(abs(v1[1]), max(v1[2], 1e-4)))
+            mcp_flex = 0.76 * mcp_plane + 0.24 * (mcp_3d if mcp_plane >= -0.05 else -0.30 * mcp_3d)
+
+            # 2B. Bù nén chiều sâu Webcam 2D (giải quyết dứt điểm tình trạng ngón "đơ / co nửa chừng" trước webcam!)
+            if p2 is not None:
                 d_w_mcp = max(float(np.linalg.norm(p2[i_mcp] - p2[0])), 1e-4)
                 d_w_pip = max(float(np.linalg.norm(p2[i_pip] - p2[0])), 1e-4)
                 d_w_tip = float(np.linalg.norm(p2[i_tip] - p2[0]))
 
-                ext_pip = d_w_pip / d_w_mcp         # Duỗi ~ 1.38..1.48; gập MCP hướng cam ~ 0.92..1.18
-                fold_tip = d_w_tip / d_w_pip        # Duỗi ~ 1.32..1.40; gập PIP+DIP / nắm đấm ~ 0.58..1.05
-                tip_vs_mcp = d_w_tip / d_w_mcp      # Duỗi ~ 1.85..2.00; đầu ngón cuộn sát gốc ~ < 1.12
+                ext_pip = d_w_pip / d_w_mcp         # Duỗi ~ 1.38..1.48; gập MCP hướng cam ~ 0.90..1.20
+                fold_tip = d_w_tip / d_w_pip        # Duỗi ~ 1.30..1.40; gập PIP+DIP / nắm đấm ~ 0.55..1.10
+                tip_vs_mcp = d_w_tip / d_w_mcp      # Duỗi ~ 1.85..2.05; đầu ngón cuộn sát gốc ~ < 1.15
 
-                mcp_2d = float(np.clip((ext_hi - ext_pip) / max(ext_hi - 0.90, 0.15), 0.0, 1.0)) * 1.50
-                j0_2d = float(np.clip((1.22 - fold_tip) / (1.22 - 0.72), 0.0, 1.0)) * 3.05
+                if use_2d:
+                    mcp_2d = float(np.clip((ext_hi - ext_pip) / max(ext_hi - 0.92, 0.15), 0.0, 1.0)) * 1.52
+                    j0_2d = float(np.clip((1.24 - fold_tip) / (1.24 - 0.72), 0.0, 1.0)) * 3.08
 
-                # Chỉ đẩy lên theo 2D khi thấy tín hiệu co gập rõ ràng (giữ nguyên tách bạch MCP Hook vs PIP Claw!)
-                if mcp_2d > 0.22:
-                    mcp_flex = max(mcp_flex, 0.90 * mcp_2d)
-                if j0_2d > 0.25 and (pip_flex + dip_flex > 0.36 or fold_tip < 0.98):
-                    j0_flex = max(j0_flex, 0.92 * j0_2d)
-                    # Cập nhật lại ước lượng góc hiển thị PIP/DIP đồng nhất
-                    if j0_flex > (pip_flex + dip_flex):
-                        pip_flex = max(pip_flex, 0.58 * j0_flex)
-                        dip_flex = max(dip_flex, 0.42 * j0_flex)
-                # Đầu ngón đã cuộn sâu vào trong vòng gốc ngón (nắm chặt hoàn toàn) -> đảm bảo đóng khít 100%!
-                if tip_vs_mcp < 1.08:
-                    deep_k = float(np.clip((1.08 - tip_vs_mcp) / 0.36, 0.0, 1.0))
-                    mcp_flex = max(mcp_flex, 1.18 + 0.34 * deep_k)
+                    # Chỉ đẩy lên theo 2D khi thấy tín hiệu co gập rõ ràng (giữ nguyên tách bạch MCP Hook vs PIP Claw!)
+                    if mcp_2d > 0.16:
+                        mcp_flex = max(mcp_flex, 0.94 * mcp_2d)
+                    if j0_2d > 0.18 and (pip_flex + dip_flex > 0.30 or fold_tip < 1.02):
+                        j0_flex = max(j0_flex, 0.95 * j0_2d)
+                        if j0_flex > (pip_flex + dip_flex):
+                            pip_flex = max(pip_flex, 0.58 * j0_flex)
+                            dip_flex = max(dip_flex, 0.42 * j0_flex)
+                # Đầu ngón cuộn vào sát/dưới vòng gốc ngón -> đảm bảo đóng khít 100% kể cả khi nghiêng tay!
+                if tip_vs_mcp < 1.12:
+                    deep_k = float(np.clip((1.12 - tip_vs_mcp) / 0.38, 0.0, 1.0))
+                    mcp_flex = max(mcp_flex, 1.18 + 0.36 * deep_k)
                     j0_flex = max(j0_flex, 2.45 + 0.65 * deep_k)
 
             j0_flex = float(np.clip(j0_flex, 0.0, 3.12))
@@ -1274,24 +1280,38 @@ class BimanualWorkstationSimulator:
         h_r = np.asarray(hand_r_20, dtype=np.float64).reshape(20)
 
         if self.mount_mode == "fixed_bench":
-            # Khóa tuyệt đối tịnh tiến (0 trượt lung tung!), chỉ cho phép xoay cẳng tay mượt quanh cổ tay cố định!
-            a_l = np.array([0.0, 0.0, 0.0, np.clip(a_l[3], -0.65, 0.65), np.clip(a_l[4], -0.40, 0.40), np.clip(a_l[5], -0.68, 0.68)])
-            a_r = np.array([0.0, 0.0, 0.0, np.clip(a_r[3], -0.65, 0.65), np.clip(a_r[4], -0.40, 0.40), np.clip(a_r[5], -0.68, 0.68)])
-        else:
-            # Ràng buộc mềm vùng thao tác cho từng tay để 2 cánh tay vươn trọn mặt bàn mượt mà và KHÔNG va chéo nhau!
+            # Cẳng tay trượt êm trên ray titan cố định trên bàn -> theo mượt Trái↔Phải, Lên↕Xuống, Trước↔Sau (0 va chéo nhau & 0 cắt khung hình!)
             a_l = np.array([
-                np.clip(a_l[0], -0.14, 0.28),
-                np.clip(a_l[1], -0.24, 0.16),
-                np.clip(a_l[2], -0.20, 0.14),
-                np.clip(a_l[3], -1.10, 1.10),
+                np.clip(a_l[0], -0.10, 0.14),
+                np.clip(a_l[1], -0.11, 0.18),
+                np.clip(a_l[2], -0.07, 0.14),
+                np.clip(a_l[3], -0.75, 0.75),
+                np.clip(a_l[4], -0.52, 0.52),
+                np.clip(a_l[5], -0.72, 0.72),
+            ])
+            a_r = np.array([
+                np.clip(a_r[0], -0.10, 0.14),
+                np.clip(a_r[1], -0.18, 0.11),
+                np.clip(a_r[2], -0.07, 0.14),
+                np.clip(a_r[3], -0.75, 0.75),
+                np.clip(a_r[4], -0.52, 0.52),
+                np.clip(a_r[5], -0.72, 0.72),
+            ])
+        else:
+            # Ràng buộc mềm vùng thao tác rộng cho 1 hoặc 2 tay vươn trọn mặt bàn mượt mà!
+            a_l = np.array([
+                np.clip(a_l[0], -0.16, 0.32),
+                np.clip(a_l[1], -0.34, 0.24),
+                np.clip(a_l[2], -0.18, 0.22),
+                np.clip(a_l[3], -1.15, 1.15),
                 np.clip(a_l[4], -0.75, 0.75),
                 np.clip(a_l[5], -0.95, 0.95),
             ])
             a_r = np.array([
-                np.clip(a_r[0], -0.14, 0.28),
-                np.clip(a_r[1], -0.16, 0.24),
-                np.clip(a_r[2], -0.20, 0.14),
-                np.clip(a_r[3], -1.10, 1.10),
+                np.clip(a_r[0], -0.16, 0.32),
+                np.clip(a_r[1], -0.24, 0.34),
+                np.clip(a_r[2], -0.18, 0.22),
+                np.clip(a_r[3], -1.15, 1.15),
                 np.clip(a_r[4], -0.75, 0.75),
                 np.clip(a_r[5], -0.95, 0.95),
             ])

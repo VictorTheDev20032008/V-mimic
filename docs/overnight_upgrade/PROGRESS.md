@@ -1,11 +1,12 @@
 # Progress Log
 
-## 2026-12-24 — Session Start
-- Audited repository at commit `af30650` (`main`). Confirmed clean working tree.
-- Verified hardware: i7-1255U (10C/12T), 15.71 GB RAM, Intel Iris Xe Graphics (CPU-only), 52.99 GB free on `D:`.
-- Verified official VNPT AI Hackathon 2026 Problem 05 (*Physical AI*) focuses on service spaces, retail stores, and transaction centers.
-- Completed Phase A source-level audit: independently **VERIFIED** all 9 suspected weaknesses (A–I) plus 5 additional bugs.
-- Completed Phase B research & architecture selection matrix.
-- Created branch `feat/v10-physical-ai-upgrade`; installed Python 3.10.22 `.venv` + 84 packages from `src/requirements.txt` + `scikit-learn` + `python-pptx` + CPU `torch==2.14.1+cpu` via `uv`. Imports verified: `mujoco==3.3.7`, `robosuite==1.5.2`, `torch==2.14.1+cpu`.
-- **M0 Baseline (`tests/test_pipeline.py`, unmodified v9.0 code)**: **21 passed, 0 failed, 5 warnings in 131.38s (0:02:11)** (`VERIFIED`).
-- **Finding B Reproduction (`src/14_voice_intent_repair.py`, unmodified v9.0)**: Zeroing out all four demo arrays (`arm_l`, `hand_l`, `arm_r`, `hand_r`) produces bit-for-bit identical `pick_and_place` output (`max_diff = 0.0` across all 4 arrays) while still claiming `style_preservation_pct = 76.0` (vs `95.2` on the broken demo). (`VERIFIED`).
+## 2026-12-24 — Overnight Mission Complete (`feat/v10-physical-ai-upgrade`)
+- **M0 (`b4f0822`)**: Audited repo at `af30650`; created branch `feat/v10-physical-ai-upgrade`; installed Python 3.10.22 `.venv` (`mujoco==3.3.7`, `robosuite==1.5.2`, `torch==2.14.1+cpu`, 84 reqs + `scikit-learn` + `python-pptx`); baseline `tests/test_pipeline.py` **21/21 PASS** (`131.38s`); reproduced Finding B (`max_diff=0.0` on zeroed demo arrays).
+- **M1 (`5f348f6`)**: Upgraded `src/01_privacy_and_vnpt_adapter.py` with `ExecutionMode`, `CallAuditRecord`, injectable `http_transport`, `get_runtime_status()`, `[LOCAL]`/`[MOCK]`/`[LIVE]` tagging, honest Decree 13 Haar fallback label, and 4 v10 methods. Fixed `src/studio_server.py:2072` `vnpt_gateway`. Fixed `src/13_skill_factory_engine.py` to quarantine failed rollouts (`quarantine_failures.json`), block 0-pass LeRobot exports & Vault saves, and fix `physics_gate_verified`. Verified 0-pass quarantine assertion + `test_pipeline.py` **21/21 PASS** (`88.97s`).
+- **M2 (`bc263f3`)**: Verified `vnpt_station_env.py` (dual embodiments `vnpt_arm_7dof` & `compact_arm_6dof`, `condim=6/elliptic/impratio=20`, `<equality>` gripper sync) and `perception.py` (metric overhead RGB-D, `1.46–1.55 mm` mean XY error, 5/5 objects + 2/2 trays detected).
+- **M3 (`76c2afb`)**: Verified `object_centric_skill.py` (strictly demo-derived local frames, fixed `approach_clearance_m` bug) and `neural_policy.py` (190,373-param PyTorch ACT-mini CVAE + 2L Transformer, CPU training `16.45s`, val loss `0.424 -> 0.189`).
+- **M4 (`9529e12`)**: Fixed 2 bugs caught by `formal_verifier.py` (`VERIFY` guard + explicit `estop_clear`); verified **115 states, 348 transitions, P1–P6 all true, 0 counterexamples**; exported UPPAAL `.xml`/`.q`. Fixed `recovery_bt.py` to shield all retreats and hold gripper closed on `TARGET_MOVED`/`OBSTACLE_DETECTED`. Verified `safety_monitor.py`, `failure_memory.py`, `verified_vault.py`.
+- **M5 (`ae51b06`)**: Verified `active_clarifier.py` (Bayesian/Conformal Vietnamese disambiguation) and `httpx.MockTransport` HTTP 200/500 contracts.
+- **M6 (`6e88ec3`)**: Mounted `/api/v10/*` in `studio_server.py` (hoisted Pydantic models to fix 422); added 4th tab `view-v10` in `index.html` (`?v=9.0` preserved). Verified `test_v10_studio_api.py` 1/1 PASS + `test_pipeline.py` 21/21 PASS.
+- **M7 (Cycle 1 + Full Benchmark + Cycle 2)**: Fixed Cycle 1 smoke-test bugs (`q_home` inside workspace box, `APPROACH` 24 steps eliminating `170 N` diagonal slam, side-vantage retreat for `overhead_cam`, soft-force damping `0.72x`, servo ramp `max_dgrip=0.30`). Ran full disjoint-seed benchmarks (`721.03s`, `80.53 MB` peak RAM). Full pytest suite: **33/33 PASS in `105.09s`**.
+- **M8**: Finalized all `docs/overnight_upgrade/` files including `COMPETITION_PROPOSAL_V10.md` and 17-deliverable `FINAL_REPORT.md` (Vietnamese Exec Summary + English technical docs).

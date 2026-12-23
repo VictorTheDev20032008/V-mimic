@@ -14,8 +14,8 @@
       <div class="brand-title">V-Mimic Studio</div>
       <nav class="nav-tabs" id="navTabs">
         <button class="nav-tab active" data-view="capture">Capture</button>
+        <button class="nav-tab" data-view="simulation">Thư viện Simulation <span class="tab-count hidden" id="libCountBadge">0</span></button>
         <button class="nav-tab" data-view="subtasks">Subtasks</button>
-        <button class="nav-tab" data-view="simulation">Simulation</button>
         <button class="nav-tab" data-view="export">Export &amp; QA</button>
       </nav>
     </div>
@@ -38,7 +38,7 @@
           <div class="dual-viewport" id="liveStage">
             <div class="viewport-card">
               <div class="vp-head">
-                <span class="vp-title">Human Vision · 21-Joint &amp; NĐ 13</span>
+                <span class="vp-title">Human Vision · 2-Hand 48-DOF &amp; BlazeFace NĐ 13</span>
                 <span class="vp-badge" id="camStateBadge">STANDBY</span>
               </div>
               <div class="vp-body">
@@ -47,14 +47,17 @@
             </div>
             <div class="viewport-card">
               <div class="vp-head">
-                <span class="vp-title" id="robotVpTitle">MuJoCo Twin · Shadow Hand 24-DOF (DexPilot IK)</span>
-                <span class="vp-badge" id="robotStateBadge">IDLE</span>
+                <span class="vp-title" id="robotVpTitle">MuJoCo Twin · Shadow Hand 48-DOF (2 Tay Cố Định)</span>
+                <div class="vp-head-actions">
+                  <button type="button" class="vp-mini-btn" id="btnResetMap" title="Đặt lại toàn bộ vật thể trên Map">↺ Reset Map</button>
+                  <span class="vp-badge" id="robotStateBadge">IDLE</span>
+                </div>
               </div>
               <div class="vp-body vp-interactive" id="robotViewport">
                 <img id="robotFeed" src="/api/stream/robot" alt="Live MuJoCo Twin" draggable="false" />
                 <div class="orbit-hint">Kéo xoay 3D · Cuộn zoom · Shift+kéo dịch</div>
                 <div class="orbit-hud" id="orbitHud">
-                  <span class="orbit-readout" id="orbitReadout">43° · -14° · 0.50m</span>
+                  <span class="orbit-readout" id="orbitReadout">0° · -16° · 0.72m</span>
                   <button type="button" class="orbit-btn" id="btnOrbitIn" title="Phóng to">+</button>
                   <button type="button" class="orbit-btn" id="btnOrbitOut" title="Thu nhỏ">−</button>
                   <button type="button" class="orbit-btn" id="btnOrbitReset" title="Đặt lại góc nhìn (nhấp đúp)">⟲</button>
@@ -63,8 +66,52 @@
             </div>
           </div>
 
-          <!-- Quick Complex Gesture Strip (1-Click Test on 24-DOF Shadow Hand) -->
-          <div class="pose-bar" id="poseBar">
+          <!-- Zero-Code Skill Factory Drawer (Opens automatically after Stop Record!) -->
+          <div class="factory-panel hidden" id="skillFactoryPanel">
+            <div class="panel-head" style="margin-bottom:10px;">
+              <div>
+                <h3>⚡ Đặt Tên Skill &amp; AI Nhân Bản Hàng Loạt</h3>
+                <span class="muted" id="sfRecMeta">Đã ghi xong bản thao tác — AI sẽ làm mượt, tự suy luận mục tiêu &amp; nhân bản vật lý chuẩn tay Shadow E3M5.</span>
+              </div>
+              <button type="button" class="btn btn-ghost" id="btnCloseFactory" style="padding:5px 10px;">✕</button>
+            </div>
+            <div class="factory-grid">
+              <div>
+                <label class="field-label">Tên Skill bạn vừa quay (tự đặt bất kỳ)</label>
+                <input type="text" id="inSkillName" class="input" placeholder="VD: Sắp xếp bóng đỏ vào rổ trái..." />
+              </div>
+              <div>
+                <label class="field-label">Mô tả mục tiêu (tùy chọn cho VNPT V Swift)</label>
+                <input type="text" id="inSkillNotes" class="input" placeholder="VD: Dùng tay trái ôm bóng lùa vào khay màu đỏ" />
+              </div>
+            </div>
+            <div class="factory-bar">
+              <div class="rollout-pills" id="rolloutTierGroup">
+                <span class="muted" style="margin-right:4px;">Số lượt mô phỏng:</span>
+                <button type="button" class="pose-pill active" data-rollouts="30">30 lượt (Nhanh)</button>
+                <button type="button" class="pose-pill" data-rollouts="100">100 lượt (Chuẩn)</button>
+                <button type="button" class="pose-pill" data-rollouts="300">300 lượt (Sâu)</button>
+              </div>
+              <button type="button" class="btn btn-emerald" id="btnRunSkillFactory">⚡ AI Xử lý &amp; Nhân bản → Xuất Thư viện</button>
+            </div>
+            <div class="progress-wrap hidden" id="sfProgressWrap">
+              <div class="progress-meta">
+                <span id="sfProgressMsg">Đang khởi chạy...</span>
+                <strong id="sfProgressPct">0%</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill" id="sfProgressFill"></div></div>
+            </div>
+            <div class="sf-done-bar hidden" id="sfDoneBar">
+              <div id="sfDoneSummary" class="emerald" style="font-weight:600;"></div>
+              <div class="inline-row">
+                <a class="btn btn-emerald" id="btnSfDownloadZip" download>↓ Tải LeRobot v2.1 (.zip)</a>
+                <button type="button" class="btn btn-primary" id="btnSfOpenLib">Mở Thư viện Simulation →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Complex Gesture Strip (1-Click Test on Legacy Single ShadowHand24) -->
+          <div class="pose-bar hidden" id="poseBar">
             <span class="pose-bar-lbl">Cử chỉ 24-DOF:</span>
             <button class="pose-pill active" data-pose="auto">Auto 8-Pose</button>
             <button class="pose-pill" data-pose="open_splay">Xòe rộng</button>
@@ -127,14 +174,15 @@
         <!-- RIGHT: COMPACT CONTROL RAIL -->
         <aside class="control-rail">
           <div class="card">
+            <!-- BƯỚC 1: CHỌN CAMERA -->
             <div class="seg-control" id="sourceTabs">
-              <button class="seg-btn active" data-src="droidcam">DroidCam</button>
+              <button class="seg-btn active" data-src="webcam">Webcam Laptop</button>
+              <button class="seg-btn" data-src="droidcam">DroidCam</button>
               <button class="seg-btn" data-src="video">Video</button>
-              <button class="seg-btn" data-src="webcam">Webcam</button>
             </div>
 
             <!-- DroidCam Controls -->
-            <div class="src-panel" id="panel-droidcam">
+            <div class="src-panel hidden" id="panel-droidcam">
               <div class="field-row">
                 <label class="field-label">Kết nối iPhone</label>
                 <div class="mini-seg">
@@ -158,12 +206,12 @@
             </div>
 
             <!-- Webcam Controls -->
-            <div class="src-panel hidden" id="panel-webcam">
+            <div class="src-panel" id="panel-webcam">
               <div class="field-row">
-                <label class="field-label">Thiết bị</label>
+                <label class="field-label">Thiết bị Webcam</label>
                 <div class="inline-row">
                   <select id="wbCamSelect" class="input">
-                    <option value="0">Camera 0 (Mặc định)</option>
+                    <option value="0">Camera 0 (Laptop Mặc định)</option>
                     <option value="1">Camera 1</option>
                   </select>
                   <button class="btn btn-ghost" id="btnScanWb">Quét</button>
@@ -189,43 +237,64 @@
 
             <div class="divider"></div>
 
-            <!-- Shared Robot & Orientation Settings -->
-            <div class="two-col">
-              <div>
-                <label class="field-label">Tác vụ / Kỹ năng</label>
-                <select id="selTask" class="input">
-                  <option value="InHandCubeRotate" selected>InHandCubeRotate · Lật khối 5 ngón</option>
-                  <option value="ValveDialTurn">ValveDialTurn · Vặn van 3 chấu</option>
-                  <option value="MicroPinchInsert">MicroPinchInsert · Kẹp chốt 18mm</option>
-                  <option value="BottleTiltPour">BottleTiltPour · Rót cốc 6-DOF</option>
-                  <option value="ColorSort">ColorSort · Phân loại màu</option>
-                  <option value="KittingPack">KittingPack · Đóng bộ 3 hình</option>
-                  <option value="PrecisionStack">PrecisionStack · Xếp chồng</option>
-                  <option value="PushAlign">PushAlign · Đẩy căn chỉnh</option>
-                  <option value="Lift">Lift · Nâng khối</option>
-                  <option value="PickPlaceCan">PickPlaceCan · Gắp lon</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label">Robot</label>
-                <select id="selRobot" class="input">
-                  <option value="ShadowHand24" selected>Shadow Hand 24-DOF (CAD · DexPilot)</option>
-                  <option value="DexArm5">DexArm 5-Finger (22-DOF)</option>
-                  <option value="DexHand5">DexHand 5-Finger (16-DOF)</option>
-                  <option value="Panda">Franka Panda (7-DOF)</option>
-                  <option value="UR5e">UR5e (6-DOF)</option>
-                  <option value="IIWA">IIWA (7-DOF)</option>
-                </select>
+            <!-- BƯỚC 2: CHỌN TAY ROBOT THỊ TRƯỜNG & KIỂU GẮN CỐ ĐỊNH TRÊN BÀN -->
+            <div class="field-row">
+              <label class="field-label">Tay Robot (Chuẩn Thị Trường)</label>
+              <select id="selRobot" class="input">
+                <option value="BimanualShadow48" selected>Shadow Hand E3M5 · 2 Tay Cố Định (48-DOF)</option>
+                <option value="ShadowHand24">Shadow Hand 24-DOF (1 Tay Cận Cảnh)</option>
+                <option value="DexArm5">DexArm 5-Finger (22-DOF)</option>
+                <option value="DexHand5">DexHand 5-Finger (16-DOF)</option>
+                <option value="Panda">Franka Panda (7-DOF)</option>
+                <option value="UR5e">UR5e (6-DOF)</option>
+                <option value="IIWA">IIWA (7-DOF)</option>
+              </select>
+            </div>
+
+            <div class="field-row" id="bimanualMountWrap">
+              <label class="field-label">Kiểu gắn 2 cánh tay trên bàn</label>
+              <div class="mini-seg" id="mountModeGroup">
+                <button class="mini-btn mount-btn active" data-mount="fixed_bench">Khóa cẳng tay (Đốt ngón)</button>
+                <button class="mini-btn mount-btn" data-mount="anchored_reach">2 Tay vươn gắp (Map)</button>
               </div>
             </div>
 
+            <!-- BƯỚC 3: CHỌN MAP 3D TƯƠNG TÁC (KHÔNG CẦN NHẬP SKILL CÓ SẴN!) -->
+            <div class="field-row" id="bimanualMapWrap">
+              <label class="field-label">Map 3D tương tác (tự quay mọi kỹ năng)</label>
+              <div class="map-grid" id="mapGroup">
+                <button class="map-btn active" data-map="ball_sorting">Sắp xếp bóng</button>
+                <button class="map-btn" data-map="kitting_bench">Đóng bộ</button>
+                <button class="map-btn" data-map="control_panel">Van &amp; Nút</button>
+                <button class="map-btn" data-map="pour_lab">Rót mẫu Lab</button>
+                <button class="map-btn" data-map="free_sandbox">Bàn tự do</button>
+              </div>
+            </div>
+
+            <div class="field-row hidden" id="legacyTaskWrap">
+              <label class="field-label">Tác vụ (Chế độ robot cũ)</label>
+              <select id="selTask" class="input">
+                <option value="InHandCubeRotate" selected>InHandCubeRotate</option>
+                <option value="ValveDialTurn">ValveDialTurn</option>
+                <option value="MicroPinchInsert">MicroPinchInsert</option>
+                <option value="BottleTiltPour">BottleTiltPour</option>
+                <option value="ColorSort">ColorSort</option>
+                <option value="KittingPack">KittingPack</option>
+                <option value="PrecisionStack">PrecisionStack</option>
+                <option value="PushAlign">PushAlign</option>
+                <option value="Lift">Lift</option>
+                <option value="PickPlaceCan">PickPlaceCan</option>
+              </select>
+            </div>
+
             <div class="field-row">
-              <label class="field-label">Góc nhìn 3D (Shadow Hand / MuJoCo)</label>
-              <div class="rot-group" id="simCamGroup">
-                <button class="rot-btn sim-cam-btn active" data-simcam="closeup_cam">Cận cảnh</button>
-                <button class="rot-btn sim-cam-btn" data-simcam="hero_cam">Hero 3/4</button>
-                <button class="rot-btn sim-cam-btn" data-simcam="top_down_cam">Top-Down</button>
-                <button class="rot-btn sim-cam-btn" data-simcam="side_cam">Mặt bên</button>
+              <label class="field-label">Góc nhìn 3D (hoặc kéo chuột trực tiếp)</label>
+              <div class="rot-group-5" id="simCamGroup">
+                <button class="rot-btn sim-cam-btn active" data-simcam="laptop_front">Laptop</button>
+                <button class="rot-btn sim-cam-btn" data-simcam="closeup_cam">Cận</button>
+                <button class="rot-btn sim-cam-btn" data-simcam="hero_cam">3/4</button>
+                <button class="rot-btn sim-cam-btn" data-simcam="top_down_cam">Trên</button>
+                <button class="rot-btn sim-cam-btn" data-simcam="side_cam">Bên</button>
               </div>
             </div>
 
@@ -233,8 +302,8 @@
               <div>
                 <label class="field-label">Góc camera</label>
                 <div class="mini-seg" id="camViewGroup">
-                  <button class="mini-btn cam-view-btn active" data-view="top_down">Top-Down</button>
-                  <button class="mini-btn cam-view-btn" data-view="front">Front</button>
+                  <button class="mini-btn cam-view-btn active" data-view="front">Front</button>
+                  <button class="mini-btn cam-view-btn" data-view="top_down">Top-Down</button>
                 </div>
               </div>
               <div>
@@ -259,7 +328,7 @@
                   <span>MuJoCo Twin</span>
                 </label>
                 <label class="switch-row">
-                  <input type="checkbox" id="chkCamMirror" />
+                  <input type="checkbox" id="chkCamMirror" checked />
                   <span>Lật gương (Mirror)</span>
                 </label>
               </div>
@@ -268,10 +337,10 @@
             <!-- Action Buttons -->
             <div class="action-stack" id="liveActions">
               <button class="btn btn-primary" id="btnConnect">Kết nối Live Stream</button>
-              <button class="btn btn-ghost" id="btnDemoLive">▶ Chạy Demo 24-DOF (0 Cam)</button>
+              <button class="btn btn-ghost" id="btnDemoLive">▶ Chạy Demo 2 Tay 48-DOF (0 Cam)</button>
               <button class="btn btn-danger hidden" id="btnDisconnect">Ngắt kết nối</button>
-              <button class="btn btn-emerald" id="btnRecord" disabled>● Ghi &amp; Trích xuất Data</button>
-              <button class="btn btn-amber hidden" id="btnStopRecord">■ Dừng &amp; Xuất dữ liệu</button>
+              <button class="btn btn-emerald" id="btnRecord" disabled>● Record Thao Tác Tự Do</button>
+              <button class="btn btn-amber hidden" id="btnStopRecord">■ Dừng Record &amp; Tạo Skill AI</button>
             </div>
 
             <div class="action-stack hidden" id="videoActions">
@@ -369,9 +438,19 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- VIEW 3: MULTI-ROBOT SIMULATION & PHYSICS VERIFICATION GATE       -->
+    <!-- VIEW 3: THƯ VIỆN SIMULATION OUTPUT & PHYSICS VERIFICATION GATE   -->
     <!-- ================================================================ -->
     <section class="view" id="view-simulation">
+      <div class="section-head-sm" style="margin-top:0;">
+        <h3>Thư viện Skill của Bạn (Zero-Code AI Factory · Chuẩn Tay Thật Shadow E3M5)</h3>
+        <button type="button" class="btn btn-ghost" id="btnRefreshLibrary" style="padding:5px 11px;font-size:12px;">↻ Làm mới</button>
+      </div>
+      <div class="lib-grid" id="userLibraryGrid">
+        <div class="card muted">Đang tải thư viện Simulation...</div>
+      </div>
+
+      <div class="divider" style="margin:18px 0;"></div>
+
       <div class="card sim-toolbar">
         <div class="inline-row wrap">
           <select id="simTask" class="input w-auto">

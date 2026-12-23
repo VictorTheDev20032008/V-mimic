@@ -1,0 +1,64 @@
+[
+  {
+    "skill_id": "skill_1798012737_405c7d",
+    "skill_name": "Sắp xếp bóng đỏ vào khay trái (2 Tay Shadow 48-DOF)",
+    "skill_notes": "Dùng bàn tay trái ôm lùa bóng đỏ trên bàn vào đúng rổ đỏ, thả nhẹ nhàng.",
+    "created_at": "2026-12-23 14:59:04",
+    "map_id": "ball_sorting",
+    "map_title_vi": "Sắp xếp bóng màu",
+    "mount_mode": "anchored_reach",
+    "robot_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual 48-DOF)",
+    "market_compatible": [
+      "Shadow Hand E3M5",
+      "Inspire RH56DFX (Unitree G1)",
+      "LEAP Hand 16-DOF"
+    ],
+    "num_rollouts": 30,
+    "passed_rollouts": 10,
+    "pass_rate_pct": 33.3,
+    "best_quality_score": 77.9,
+    "elapsed_sec": 15.38,
+    "goal_summary_vi": "Di chuyển vật 'ball_red_1' (16.6 cm vào vùng 'bin_blue')",
+    "jitter_reduction_pct": 0.0,
+    "lerobot_episodes": 10,
+    "lerobot_frames": 634,
+    "train_cmd": "lerobot-train \\\n  --dataset.repo_id=vmimic/sap_xep_bong_do_vao_khay_trai_2_tay_shadow \\\n  --dataset.root=./lerobot_v21 \\\n  --policy.type=act \\\n  --output_dir=./outputs/act_sap_xep_bong_do_vao_khay_trai_2_tay_shadow \\\n  --steps=20000 --batch_size=16",
+    "files": {
+      "best_video": "simulation_library/skill_1798012737_405c7d/best_rollout.mp4",
+      "thumbnail": "simulation_library/skill_1798012737_405c7d/thumbnail.jpg",
+      "lerobot_zip": "simulation_library/skill_1798012737_405c7d/lerobot_v21.zip",
+      "audit_json": "simulation_library/skill_1798012737_405c7d/audit_report.json"
+    }
+  },
+  {
+    "skill_id": "skill_1798012645_156d7b",
+    "skill_name": "Sắp xếp bóng đỏ vào khay trái (2 Tay Shadow 48-DOF)",
+    "skill_notes": "Dùng bàn tay trái ôm lùa bóng đỏ trên bàn vào đúng rổ đỏ, thả nhẹ nhàng.",
+    "created_at": "2026-12-23 14:57:33",
+    "map_id": "ball_sorting",
+    "map_title_vi": "Sắp xếp bóng màu",
+    "mount_mode": "anchored_reach",
+    "robot_embodiment": "Shadow Dexterous Hand E3M5 (Bimanual 48-DOF)",
+    "market_compatible": [
+      "Shadow Hand E3M5",
+      "Inspire RH56DFX (Unitree G1)",
+      "LEAP Hand 16-DOF"
+    ],
+    "num_rollouts": 30,
+    "passed_rollouts": 30,
+    "pass_rate_pct": 100.0,
+    "best_quality_score": 97.0,
+    "elapsed_sec": 16.23,
+    "goal_summary_vi": "Tái lập chính xác quỹ đạo khớp 48-DOF (anchored_reach) & kiểm định bền vững động lực học",
+    "jitter_reduction_pct": 0.0,
+    "lerobot_episodes": 30,
+    "lerobot_frames": 1900,
+    "train_cmd": "lerobot-train \\\n  --dataset.repo_id=vmimic/s_p_x_p_b_ng_v_o_khay_tr_i_2_tay_shadow_48_dof \\\n  --dataset.root=./lerobot_v21 \\\n  --policy.type=act \\\n  --output_dir=./outputs/act_s_p_x_p_b_ng_v_o_khay_tr_i_2_tay_shadow_48_dof \\\n  --steps=20000 --batch_size=16",
+    "files": {
+      "best_video": "simulation_library/skill_1798012645_156d7b/best_rollout.mp4",
+      "thumbnail": "simulation_library/skill_1798012645_156d7b/thumbnail.jpg",
+      "lerobot_zip": "simulation_library/skill_1798012645_156d7b/lerobot_v21.zip",
+      "audit_json": "simulation_library/skill_1798012645_156d7b/audit_report.json"
+    }
+  }
+]

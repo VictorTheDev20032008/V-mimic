@@ -186,8 +186,9 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     assert "Top-Down" in r_idx.text
 
     st = client.get("/api/status").json()
-    assert st["robot_name"] == "ShadowHand24"
-    assert st["camera_view"] == "top_down"
+    assert st["robot_name"] == "BimanualShadow48"
+    assert st["map_id"] == "ball_sorting"
+    assert st["mount_mode"] == "fixed_bench"
 
     sim = client.get("/api/simulation").json()
     assert len(sim["shadow"]["demos"]) == 4
@@ -424,4 +425,147 @@ def test_v51_interactive_3d_orbit_and_z_sensitivity_api() -> None:
         assert r_rst.status_code == 200
     finally:
         client.post("/api/camera/stop")
-        client.post("/api/camera/settings", json={"camera_view": "top_down", "z_sensitivity": 1.2, "mirror": False, "sim_camera": "closeup_cam"})
+        client.post("/api/camera/settings", json={"robot": "BimanualShadow48", "camera_view": "front", "z_sensitivity": 1.2, "mirror": False, "sim_camera": "laptop_front"})
+
+
+def test_v60_bimanual_48dof_all_5_maps_and_both_mount_modes() -> None:
+    ws = _load("12_bimanual_shadow_workstation.py", "test_ws_v60")
+    assert len(ws.WORKSTATION_MAPS) == 5
+    for map_id in ("ball_sorting", "kitting_bench", "control_panel", "pour_lab", "free_sandbox"):
+        for mm in ("fixed_bench", "anchored_reach"):
+            sim = ws.BimanualWorkstationSimulator(map_id=map_id, mount_mode=mm, headless=True)
+            _rgb, tac = sim.step(np.zeros(6), sim.IDLE_HAND_20, np.zeros(6), sim.IDLE_HAND_20, substeps=4, render=False)
+            st60, act52, tac12 = sim.get_market_state_action()
+            sc = sim.get_scene_state()
+            sim.close()
+            assert st60.shape == (60,)
+            assert act52.shape == (52,)
+            assert tac12.shape == (12,)
+            assert "left" in tac and "right" in tac and "max6" in tac
+            assert sc["map_id"] == map_id and sc["mount_mode"] == mm
+
+
+def test_v60_per_phalanx_bimanual_retargeting_fidelity() -> None:
+    ws = _load("12_bimanual_shadow_workstation.py", "test_ws_ret_v60")
+    ret = ws.BimanualShadowRetargeter(filter_enabled=False)
+
+    # Kiểm chứng phân biệt độc lập giữa MCP Hook (90/0/0) trên Tay Trái & PIP Claw (5/90/70) trên Tay Phải!
+    demo_hook = ws.interpolate_bimanual_demo_3d(3.0, mount_mode="fixed_bench")
+    rl = ret.left.retarget(demo_hook["lm_l"], n_iters=5, geometric_hand="Left")
+    rr = ret.right.retarget(demo_hook["lm_r"], n_iters=5, geometric_hand="Right")
+    assert rl["gesture_label"] == "MCP TABLETOP", f"Expected MCP TABLETOP, got {rl['gesture_label']}"
+    assert rr["gesture_label"] == "PIP CLAW HOOK", f"Expected PIP CLAW HOOK, got {rr['gesture_label']}"
+    # Đốt gốc MCP (FFJ3 = ctrl[8]) phải cao hơn PIP+DIP (FFJ0 = ctrl[9]) ở tư thế MCP Hook và ngược lại ở PIP Claw!
+    assert rl["ctrl_20"][8] > 0.95 and rl["ctrl_20"][9] < 0.70
+    assert rr["ctrl_20"][8] < 0.55 and rr["ctrl_20"][9] > 1.85
+    assert rl["solve_ms"] < 30.0 and rr["solve_ms"] < 30.0
+
+    # Kiểm chứng cặp Peace V (Trái) + OK Pinch (Phải)
+    ret.reset()
+    demo_p = ws.interpolate_bimanual_demo_3d(0.2, mount_mode="fixed_bench")
+    rl2 = ret.left.retarget(demo_p["lm_l"], n_iters=5, geometric_hand="Left")
+    rr2 = ret.right.retarget(demo_p["lm_r"], n_iters=5, geometric_hand="Right")
+    assert rl2["gesture_label"] == "PEACE SPLAY"
+    assert rr2["gesture_label"] == "TH-FF PINCH"
+    assert rr2["robot_pinch_mm"][0] < 32.0
+
+
+def test_v60_zero_code_skill_factory_parallel_and_lerobot_v21() -> None:
+    import zipfile
+    sf = _load("13_skill_factory_engine.py", "test_sf_v60")
+
+    rec = sf.create_sample_ball_sort_recording()
+    card = sf.process_recorded_skill(
+        rec,
+        skill_name="Pytest Ball Sort Bimanual",
+        skill_notes="Kiểm thử tự động nhân bản song song",
+        num_rollouts=12,
+    )
+    try:
+        assert card["num_rollouts"] == 12
+        assert card["passed_rollouts"] >= 1
+        assert card["lerobot_episodes"] >= 1
+        assert card["lerobot_frames"] >= 40
+        zip_path = ROOT / "outputs" / card["files"]["lerobot_zip"]
+        vid_path = ROOT / "outputs" / card["files"]["best_video"]
+        assert zip_path.exists() and zip_path.stat().st_size > 5000
+        assert vid_path.exists() and vid_path.stat().st_size > 2000
+
+        # Kiểm chứng bên trong file ZIP chuẩn HuggingFace LeRobotDataset v2.1 có đúng tên khớp Shadow E3M5!
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            names = set(zf.namelist())
+            assert "meta/info.json" in names
+            assert "meta/market_joint_map.json" in names
+            assert "train_lerobot_act.sh" in names
+            assert "data/chunk-000/episode_000000.parquet" in names
+            info = json.loads(zf.read("meta/info.json").decode("utf-8"))
+            assert info["codebase_version"] == "v2.1"
+            assert info["robot_type"] == "shadow_hand_e3m5_bimanual"
+            assert "lh_FFJ3" in info["features"]["observation.state"]["names"]
+            assert "rh_THJ5" in info["features"]["observation.state"]["names"]
+            assert "lh_A_FFJ3" in info["features"]["action"]["names"]
+            assert "rh_A_THJ5" in info["features"]["action"]["names"]
+    finally:
+        # Dọn thẻ test để không làm rác Thư viện Simulation của người dùng
+        sf.delete_library_skill(card["skill_id"])
+
+
+def test_v60_studio_workstation_api_record_and_library() -> None:
+    import time
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+
+    # 1. API danh sách 5 Map 3D & thư viện Simulation
+    r_maps = client.get("/api/workstation/maps")
+    assert r_maps.status_code == 200
+    assert len(r_maps.json()["maps"]) == 5
+
+    r_lib = client.get("/api/library")
+    assert r_lib.status_code == 200
+    assert isinstance(r_lib.json()["skills"], list)
+
+    # 2. Khởi chạy 2 Tay 48-DOF Demo 0-Cam + Reset Map + Record -> Stop -> lấy recording_id -> chạy AI Skill Factory!
+    r_st = client.post(
+        "/api/camera/start",
+        json={"mode": "demo_sim", "robot": "BimanualShadow48", "map_id": "ball_sorting", "mount_mode": "fixed_bench"},
+    )
+    assert r_st.status_code == 200
+    created_skill_id = None
+    try:
+        # Chờ luồng 2 tay Shadow 48-DOF biên dịch xong cả left_hand + right_hand (~1.5-2s)
+        for _ in range(20):
+            if client.get("/api/status").json().get("fps", 0.0) > 0.0:
+                break
+            time.sleep(0.25)
+        assert client.post("/api/map/reset").status_code == 200
+        assert client.post("/api/record/start").status_code == 200
+        time.sleep(1.1)
+        r_stop = client.post("/api/record/stop")
+        assert r_stop.status_code == 200, f"Record stop failed: {r_stop.text}"
+        rec_data = r_stop.json()
+        assert rec_data["recording_id"] is not None
+
+        r_proc = client.post(
+            "/api/skill/process",
+            json={
+                "recording_id": rec_data["recording_id"],
+                "skill_name": "Pytest Fixed Bench Phalanx",
+                "num_rollouts": 10,
+            },
+        )
+        assert r_proc.status_code == 200
+        job_id = r_proc.json()["job_id"]
+        for _ in range(80):
+            jb = client.get(f"/api/jobs/{job_id}").json()
+            if jb["status"] in ("done", "error"):
+                break
+            time.sleep(0.35)
+        assert jb["status"] == "done", f"Skill factory job failed: {jb}"
+        created_skill_id = jb["result"]["skill_id"]
+        assert jb["result"]["passed_rollouts"] >= 1
+    finally:
+        client.post("/api/camera/stop")
+        if created_skill_id:
+            client.delete(f"/api/library/{created_skill_id}")

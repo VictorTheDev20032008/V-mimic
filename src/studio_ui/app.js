@@ -1,12 +1,16 @@
 (function () {
   const $ = (id) => document.getElementById(id);
 
-  let currentSource = "droidcam"; // droidcam | video | webcam
+  let currentSource = "webcam";   // webcam | droidcam | video
   let dcSubMode = "wifi";         // wifi | usb
   let currentRotate = 0;
-  let currentCamView = "top_down";
-  let currentSimCam = "closeup_cam";
+  let currentCamView = "front";
+  let currentSimCam = "laptop_front";
+  let currentMapId = "ball_sorting";
+  let currentMountMode = "fixed_bench";
   let currentZSens = 1.2;
+  let selectedRollouts = 30;
+  let lastRecordingId = null;
   let selectedFile = null;
   let currentSubtasks = [];
 
@@ -23,15 +27,34 @@
     }
   }
 
+  function syncSimCamUI(cam) {
+    currentSimCam = cam;
+    document.querySelectorAll("#simCamGroup .sim-cam-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.simcam === cam);
+    });
+  }
+
+  function syncRobotModeUI(rVal) {
+    const isBi = rVal === "BimanualShadow48";
+    const isSingleShadow = rVal === "ShadowHand24";
+    if ($("bimanualMountWrap")) $("bimanualMountWrap").classList.toggle("hidden", !isBi);
+    if ($("bimanualMapWrap")) $("bimanualMapWrap").classList.toggle("hidden", !isBi);
+    if ($("btnResetMap")) $("btnResetMap").classList.toggle("hidden", !isBi);
+    if ($("legacyTaskWrap")) $("legacyTaskWrap").classList.toggle("hidden", isBi);
+    if ($("poseBar")) $("poseBar").classList.toggle("hidden", !isSingleShadow || currentSource === "video");
+    $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName(rVal)}`;
+  }
+
   function updateOrbitReadout(cam) {
     if (!cam || !$("orbitReadout")) return;
-    const az = Math.round(cam.azimuth ?? 43);
-    const el = Math.round(cam.elevation ?? -12);
-    const d = (cam.distance ?? 0.44).toFixed(2);
+    const az = Math.round(cam.azimuth ?? 0);
+    const el = Math.round(cam.elevation ?? -16);
+    const d = (cam.distance ?? 0.72).toFixed(2);
     $("orbitReadout").textContent = `${az}° · ${el}° · ${d}m`;
   }
 
   function robotDisplayName(val) {
+    if (val === "BimanualShadow48") return "Shadow Hand 48-DOF (2 Tay Cố Định)";
     if (val === "ShadowHand24") return "Shadow Hand 24-DOF (DexPilot IK)";
     if (val === "DexArm5") return "DexArm-22 (5-Finger)";
     if (val === "DexHand5") return "DexHand-16 (5-Finger)";
@@ -41,16 +64,16 @@
   // ------------------------------------------------------------------
   // 1. TOP NAVIGATION TABS
   // ------------------------------------------------------------------
+  function switchTab(viewName) {
+    document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + viewName));
+    if (viewName === "subtasks") loadSubtasks();
+    if (viewName === "simulation") { loadUserLibrary(); loadSimulation(); }
+    if (viewName === "export") { loadSimulation(); loadBenchmarks(); }
+  }
+
   document.querySelectorAll(".nav-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-      btn.classList.add("active");
-      $("view-" + btn.dataset.view).classList.add("active");
-      if (btn.dataset.view === "subtasks") loadSubtasks();
-      if (btn.dataset.view === "simulation") loadSimulation();
-      if (btn.dataset.view === "export") { loadSimulation(); loadBenchmarks(); }
-    });
+    btn.addEventListener("click", () => switchTab(btn.dataset.view));
   });
 
   // ------------------------------------------------------------------
@@ -72,18 +95,32 @@
       });
       const isVideo = currentSource === "video";
       $("liveStage").classList.toggle("hidden", isVideo);
-      if ($("poseBar")) $("poseBar").classList.toggle("hidden", isVideo);
+      if ($("poseBar")) $("poseBar").classList.toggle("hidden", isVideo || $("selRobot").value !== "ShadowHand24");
       $("videoStage").classList.toggle("hidden", !isVideo);
       $("liveActions").classList.toggle("hidden", isVideo);
       $("liveExtras").classList.toggle("hidden", isVideo);
       $("videoActions").classList.toggle("hidden", !isVideo);
-      // Tự động tối ưu góc camera & lật gương theo nguồn: Webcam -> Front + Mirror ON; DroidCam -> Top-Down + Mirror OFF
+      // Tự động tối ưu góc camera, lật gương & góc nhìn 3D thuận mắt theo loại camera:
+      // - Webcam Laptop -> Front + Mirror ON + góc nhìn 3D `laptop_front` (nhìn thuận mắt 2 tay đặt trước bàn!)
+      // - DroidCam iPhone -> Top-Down + Mirror OFF + góc nhìn `top_down_cam`
       if (currentSource === "webcam") {
         syncCamViewUI("front");
+        syncSimCamUI("laptop_front");
         if ($("chkCamMirror")) $("chkCamMirror").checked = true;
+        fetch("/api/camera/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ camera_view: "front", mirror: true, sim_camera: "laptop_front" }),
+        }).catch(() => {});
       } else if (currentSource === "droidcam") {
         syncCamViewUI("top_down");
+        syncSimCamUI(currentMountMode === "anchored_reach" ? "top_down_cam" : "hero_cam");
         if ($("chkCamMirror")) $("chkCamMirror").checked = false;
+        fetch("/api/camera/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ camera_view: "top_down", mirror: false, sim_camera: currentSimCam }),
+        }).catch(() => {});
       }
       setError("");
     });
@@ -321,26 +358,57 @@
     if ($("btnOrbitReset")) $("btnOrbitReset").addEventListener("click", resetOrbit);
   })();
 
-  document.querySelectorAll(".pose-pill").forEach((btn) => {
+  document.querySelectorAll("#poseBar .pose-pill").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const pid = btn.dataset.pose;
-      document.querySelectorAll(".pose-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("#poseBar .pose-pill").forEach((b) => b.classList.toggle("active", b === btn));
       await fetch("/api/camera/demo_pose", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pose_id: pid }),
       }).catch(() => {});
-      // Nếu chưa bật live stream, tự động khởi chạy Demo 24-DOF để người dùng thấy cử chỉ ngay sau 1 cú nhấp!
       if ($("btnDisconnect").classList.contains("hidden")) {
         $("selRobot").value = "ShadowHand24";
+        syncRobotModeUI("ShadowHand24");
         startLiveStream("demo_sim");
       }
     });
   });
 
+  // 2C. CHỌN KIỂU GẮN 2 TAY TRÊN BÀN + 5 MAP 3D TƯƠNG TÁC + RESET MAP
+  document.querySelectorAll("#mountModeGroup .mount-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      currentMountMode = btn.dataset.mount;
+      document.querySelectorAll("#mountModeGroup .mount-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mount_mode: currentMountMode }),
+      }).catch(() => {});
+    });
+  });
+
+  document.querySelectorAll("#mapGroup .map-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      currentMapId = btn.dataset.map;
+      document.querySelectorAll("#mapGroup .map-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ map_id: currentMapId }),
+      }).catch(() => {});
+    });
+  });
+
+  if ($("btnResetMap")) {
+    $("btnResetMap").addEventListener("click", async () => {
+      await fetch("/api/map/reset", { method: "POST" }).catch(() => {});
+    });
+  }
+
   $("selRobot").addEventListener("change", async () => {
     const rVal = $("selRobot").value;
-    $("robotVpTitle").textContent = `MuJoCo Twin · ${robotDisplayName(rVal)}`;
+    syncRobotModeUI(rVal);
     await fetch("/api/camera/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -414,6 +482,8 @@
       mirror: !isDemo && ($("chkCamMirror") ? $("chkCamMirror").checked : (currentSource === "webcam")),
       robot: $("selRobot").value,
       task: $("selTask").value,
+      map_id: currentMapId,
+      mount_mode: currentMountMode,
       camera_view: currentCamView,
       sim_camera: currentSimCam,
       z_sensitivity: currentZSens,
@@ -467,21 +537,115 @@
 
   $("btnStopRecord").addEventListener("click", async () => {
     $("btnStopRecord").disabled = true;
-    $("btnStopRecord").textContent = "Đang xuất dữ liệu...";
+    $("btnStopRecord").textContent = "Đang lưu bản quay...";
     try {
       const r = await fetch("/api/record/stop", { method: "POST" });
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || "Lỗi xuất dữ liệu");
       renderExtractionResult(data);
+      // Nếu vừa quay bản thao tác 2 tay -> mở ngay bảng Zero-Code Skill Factory để đặt tên & nhân bản 30/100/300 lượt!
+      if (data.recording_id && $("skillFactoryPanel")) {
+        lastRecordingId = data.recording_id;
+        $("skillFactoryPanel").classList.remove("hidden");
+        $("sfProgressWrap").classList.add("hidden");
+        $("sfDoneBar").classList.add("hidden");
+        $("sfRecMeta").textContent = `Đã ghi ${data.total_frames} khung (${data.duration_sec}s) trên Map "${data.map_id}" (${data.mount_mode}) — đặt tên skill để AI nhân bản song song!`;
+        if (!$("inSkillName").value.trim()) {
+          const mapNames = {
+            ball_sorting: "Sắp xếp bóng màu",
+            kitting_bench: "Đóng bộ linh kiện",
+            control_panel: "Thao tác van & nút bấm",
+            pour_lab: "Rót mẫu phòng Lab",
+            free_sandbox: "Kỹ năng tự do 2 tay",
+          };
+          $("inSkillName").value = `${mapNames[data.map_id] || "Kỹ năng tùy chỉnh"} (${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })})`;
+        }
+        $("skillFactoryPanel").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
       $("btnStopRecord").disabled = false;
-      $("btnStopRecord").textContent = "■ Dừng & Xuất dữ liệu";
+      $("btnStopRecord").textContent = "■ Dừng Record & Tạo Skill AI";
       $("btnStopRecord").classList.add("hidden");
       $("btnRecord").classList.remove("hidden");
     }
   });
+
+  // ------------------------------------------------------------------
+  // 3B. ZERO-CODE SKILL FACTORY (NAME -> 30/100/300 PARALLEL ROLLOUTS -> LIBRARY)
+  // ------------------------------------------------------------------
+  document.querySelectorAll("#rolloutTierGroup .pose-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectedRollouts = Number(btn.dataset.rollouts || 30);
+      document.querySelectorAll("#rolloutTierGroup .pose-pill").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  if ($("btnCloseFactory")) {
+    $("btnCloseFactory").addEventListener("click", () => $("skillFactoryPanel").classList.add("hidden"));
+  }
+  if ($("btnSfOpenLib")) {
+    $("btnSfOpenLib").addEventListener("click", () => switchTab("simulation"));
+  }
+
+  if ($("btnRunSkillFactory")) {
+    $("btnRunSkillFactory").addEventListener("click", async () => {
+      const sName = ($("inSkillName").value || "").trim() || "Kỹ năng 2 tay tùy chỉnh";
+      const sNotes = ($("inSkillNotes").value || "").trim();
+      setError("");
+      $("btnRunSkillFactory").disabled = true;
+      $("sfDoneBar").classList.add("hidden");
+      $("sfProgressWrap").classList.remove("hidden");
+      $("sfProgressFill").style.width = "5%";
+      $("sfProgressPct").textContent = "5%";
+      $("sfProgressMsg").textContent = `Đang khởi chạy ${selectedRollouts} mô phỏng vật lý song song...`;
+
+      try {
+        const r = await fetch("/api/skill/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            recording_id: lastRecordingId,
+            skill_name: sName,
+            skill_notes: sNotes,
+            num_rollouts: selectedRollouts,
+          }),
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Không thể khởi chạy AI Skill Factory");
+        const jobId = d.job_id;
+        const poll = setInterval(async () => {
+          try {
+            const jr = await fetch(`/api/jobs/${jobId}`);
+            const job = await jr.json();
+            const pct = Math.round((job.progress || 0) * 100);
+            $("sfProgressFill").style.width = `${pct}%`;
+            $("sfProgressPct").textContent = `${pct}%`;
+            $("sfProgressMsg").textContent = job.message || "Đang nhân bản vật lý...";
+            if (job.status === "done") {
+              clearInterval(poll);
+              $("btnRunSkillFactory").disabled = false;
+              const card = job.result;
+              $("sfDoneBar").classList.remove("hidden");
+              $("sfDoneSummary").textContent = `✓ Đã xuất "${card.skill_name}": ${card.passed_rollouts}/${card.num_rollouts} PASS (${card.pass_rate_pct}%) · Điểm ${card.best_quality_score}/100 · ${card.lerobot_frames} frames LeRobot v2.1 (${card.elapsed_sec}s)`;
+              if (card.files && card.files.lerobot_zip) {
+                $("btnSfDownloadZip").href = `/api/files/${card.files.lerobot_zip}`;
+              }
+              loadUserLibrary();
+            } else if (job.status === "error") {
+              clearInterval(poll);
+              $("btnRunSkillFactory").disabled = false;
+              setError(job.error || "Lỗi xử lý Skill Factory");
+            }
+          } catch {}
+        }, 300);
+      } catch (err) {
+        $("btnRunSkillFactory").disabled = false;
+        setError(err.message);
+      }
+    });
+  }
 
   // Lightweight 10 Hz live telemetry poller (zero DOM thrashing)
   async function pollTelemetry() {
@@ -755,8 +919,76 @@
   });
 
   // ------------------------------------------------------------------
-  // 6. SIMULATION & PHYSICS GATE
+  // 6. THƯ VIỆN SIMULATION OUTPUT & PHYSICS GATE
   // ------------------------------------------------------------------
+  async function loadUserLibrary() {
+    const grid = $("userLibraryGrid");
+    if (!grid) return;
+    try {
+      const r = await fetch("/api/library");
+      const data = await r.json();
+      const skills = data.skills || [];
+      if ($("libCountBadge")) {
+        $("libCountBadge").textContent = String(skills.length);
+        $("libCountBadge").classList.toggle("hidden", skills.length === 0);
+      }
+      if (!skills.length) {
+        grid.innerHTML = `<div class="card muted" style="grid-column:1/-1;">Chưa có Skill tùy chỉnh nào. Hãy sang tab <strong>Capture</strong> → chọn Map 3D → bấm <strong>● Record Thao Tác Tự Do</strong> để tạo bộ dữ liệu chuẩn tay thật đầu tiên!</div>`;
+        return;
+      }
+      grid.innerHTML = skills.map((s) => {
+        const compatTags = (s.market_compatible || []).map((c) => `<span class="lib-tag">${c}</span>`).join("");
+        const mountLbl = s.mount_mode === "fixed_bench" ? "Khóa cẳng tay" : "2 Tay vươn gắp";
+        const cmdSafe = (s.train_cmd || "").replace(/"/g, "&quot;");
+        return `
+          <div class="lib-card">
+            <div class="lib-card-head">
+              <div>
+                <div class="lib-card-title">${s.skill_name}</div>
+                <div class="lib-card-sub">Map: ${s.map_title_vi} · ${mountLbl} · ${s.created_at}</div>
+              </div>
+              <span class="tag-pass">${s.passed_rollouts}/${s.num_rollouts} PASS (${s.pass_rate_pct}%)</span>
+            </div>
+            <video controls muted loop playsinline poster="/api/files/${s.files.thumbnail}" src="/api/files/${s.files.best_video}?t=${Date.now()}"></video>
+            <div class="lib-card-body">
+              <div class="muted">${s.goal_summary_vi || ""}</div>
+              <div class="lib-metrics">
+                <div class="lib-m"><span>Chất lượng</span><strong class="emerald">${s.best_quality_score}/100</strong></div>
+                <div class="lib-m"><span>LeRobot Eps</span><strong>${s.lerobot_episodes} tập</strong></div>
+                <div class="lib-m"><span>Tổng Frames</span><strong>${s.lerobot_frames}</strong></div>
+                <div class="lib-m"><span>Thời gian AI</span><strong>${s.elapsed_sec}s</strong></div>
+              </div>
+              <div class="lib-tags">${compatTags}</div>
+              <div class="lib-actions">
+                <a class="btn btn-emerald" href="/api/files/${s.files.lerobot_zip}" download="lerobot_v21_${s.skill_id}.zip">↓ LeRobot v2.1 (.zip)</a>
+                <button type="button" class="btn btn-ghost btn-copy-train" data-cmd="${cmdSafe}">Copy lệnh lerobot-train</button>
+                <a class="btn btn-ghost" href="/api/files/${s.files.audit_json}" target="_blank">Audit JSON</a>
+                <button type="button" class="btn btn-ghost btn-del-skill" data-id="${s.skill_id}" style="color:#fca5a5;">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      grid.querySelectorAll(".btn-copy-train").forEach((b) => {
+        b.addEventListener("click", () => {
+          navigator.clipboard?.writeText(b.dataset.cmd).catch(() => {});
+          const orig = b.textContent;
+          b.textContent = "✓ Đã copy!";
+          setTimeout(() => { b.textContent = orig; }, 1600);
+        });
+      });
+      grid.querySelectorAll(".btn-del-skill").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetch(`/api/library/${b.dataset.id}`, { method: "DELETE" }).catch(() => {});
+          loadUserLibrary();
+        });
+      });
+    } catch {}
+  }
+
+  if ($("btnRefreshLibrary")) $("btnRefreshLibrary").addEventListener("click", loadUserLibrary);
+
   async function loadSimulation() {
     const r = await fetch("/api/simulation");
     const data = await r.json();
@@ -974,4 +1206,9 @@
       `).join("");
     }
   }
+
+  // Khởi tạo giao diện v6.0 mặc định (Webcam Laptop Front + 2 Tay Shadow 48-DOF + tải sẵn Thư viện Simulation)
+  syncCamViewUI("front");
+  syncRobotModeUI($("selRobot") ? $("selRobot").value : "BimanualShadow48");
+  loadUserLibrary();
 })();

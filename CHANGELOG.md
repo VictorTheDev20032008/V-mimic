@@ -5,6 +5,22 @@
 
 ---
 
+## Phiên bản v6.0 (23/12/2026) — Bàn Thao Tác 2 Tay Cố Định Shadow Hand 48-DOF, 5 Map 3D & Nhà Máy Kỹ Năng Zero-Code (`Simulation Library`)
+* **Bàn thao tác 2 tay cố định chuẩn thị trường `Shadow Dexterous Hand E3M5` Trái + Phải (`src/12_bimanual_shadow_workstation.py`, tổng 48-DOF CAD chính hãng `left_hand.xml` + `right_hand.xml`, 12 cảm biến xúc giác `<touch>`):**
+  * **2 chế độ gắn cố định trên mặt bàn chuyển tức thì 1 nút bấm:**
+    * **`Khóa cẳng tay (fixed_bench)`:** 2 cẳng tay bắt vít cố định vào giá đỡ titan trên bàn (triệt tiêu 100% hiện tượng tay bay lung tung), tập trung hoàn toàn độ mượt & chính xác vào cổ tay và 44 khớp đốt ngón tay.
+    * **`2 Tay vươn gắp (anchored_reach)`:** 2 chân đế ray gắn cố định ở 2 góc sau mặt bàn vươn chéo mượt vào vùng thao tác (không che vật thể), tích hợp **2 vòng laser định vị bóng chiếu trên mặt bàn** ngay dưới lòng bàn tay giúp căn độ sâu gắp bóng cực dễ.
+  * **Nâng cấp thuật toán bắt chước từng đốt ngón độc lập (`SingleHandPhalanxRetargeter`):** Tối ưu hóa đồng thời **5 đầu ngón (`tip_*`) + 5 đốt giữa (`mid_*`) + DexPilot Pinch** qua Jacobian `mj_jacSite` thực cho cả Tay Trái và Tay Phải — phân biệt hoàn toàn gập riêng đốt gốc **MCP Hook (`90°/0°/0°`)**, riêng đốt giữa/đầu **PIP Claw (`5°/90°/70°`)**, **Peace V**, **OK Pinch**, **Thumbs Up**, **Rock On**, **Vòm ngón út LFJ5** (`~11–14 ms/tay`).
+  * **5 Map 3D tương tác vật lý thật (không cần nhập skill có sẵn):** `Sắp xếp bóng màu (ball_sorting)`, `Đóng bộ linh kiện (kitting_bench)`, `Bảng van & nút bấm công nghiệp (control_panel)`, `Bàn rót mẫu Lab (pour_lab)` và `Bàn tự do (free_sandbox)` + nút **`↺ Reset Map`** tức thì.
+* **Tự động nhận diện 1 tay hoặc 2 tay (`max_num_hands=2`), góc nhìn thuận mắt cho Webcam Laptop & BlazeFace NĐ 13 (`src/studio_server.py`):**
+  * Khi chọn tab **`Webcam Laptop`**, giao diện tự chuyển sang góc nhìn công thái học **`laptop_front`** (Tay Trái bên trái, Tay Phải bên phải thuận mắt) + `Front` + `Mirror`.
+  * Thay OpenCV Haar Cascade bằng **MediaPipe `FaceDetection` (BlazeFace)** giúp che mặt chuẩn Nghị định 13 kể cả khi ngược sáng cửa sổ mạnh.
+* **Nhà máy Kỹ năng Zero-Code & Thư viện Simulation (`src/13_skill_factory_engine.py` + `src/studio_ui/`):**
+  * Quy trình 3 bước hoàn toàn tự do: **Chọn Tay & Kiểu gắn + Chọn 1 trong 5 Map 3D + Chọn Camera → Bấm `● Record` tự thao tác → Đặt tên Skill bất kỳ → Chọn `30 / 100 / 300 lượt` → Bấm `⚡ AI Xử lý & Nhân bản`**.
+  * **AI hậu xử lý & nhân bản song song đa luồng MuJoCo C:** Lọc mượt Savitzky-Golay + kẹp vận tốc an toàn `Shadow E3M5` → tự suy luận mục tiêu vật thể/van/nút/cử chỉ (kèm `VNPT V Swift`) → bù tọa độ vật thể kiểu `MimicGen` → chạy song song 30/100/300 mô phỏng ngẫu nhiên hóa vật lý → lọc **Physics Verification Gate** sau khi lắng → lưu thành quả tốt nhất vào **Thư viện Simulation** (`outputs/simulation_library/`).
+  * **Dữ liệu đầu ra chuẩn thị trường sử dụng ngay:** Video HD **Best Rollout**, Báo cáo **Audit JSON**, và gói **`LeRobotDataset v2.1 (.zip)`** chứa Apache Arrow `.parquet` + `.mp4` + `meta/info.json` với **đúng tên khớp thương mại `Shadow Hand E3M5` (`lh_WRJ2..lh_THJ1`, `rh_WRJ2..rh_THJ1`)** + bảng ánh xạ sang `Inspire RH56DFX (Unitree G1)` / `LEAP Hand` + lệnh chạy thẳng `lerobot-train --policy.type=act`.
+* **Kiểm thử tự động mở rộng lên 16/16 PASS** (`tests/test_pipeline.py`).
+
 ## Phiên bản v5.1 (23/12/2026) — Tương Tác Xoay 3D Digital Twin Tự Do, Fix Độ Nhạy Trục Z & Bắt Chước Toàn Vẹn Cử Chỉ Tay Thật
 * **Tương tác xoay 3D trực tiếp trên Digital Twin (`#robotViewport` + `POST /api/camera/orbit`):**
   * Cho phép người dùng **kéo chuột trái / chạm 1 ngón** để xoay 360° mọi góc nhìn (`azimuth` / `elevation`), **cuộn chuột / chụm 2 ngón** để zoom gần–xa mượt, **giữ Shift + kéo / kéo chuột phải** để dịch chuyển tâm nhìn (`pan`) và **nhấp đúp / bấm nút `⟲`** để đặt lại góc nhìn trên cả 3 mô hình MuJoCo (`Shadow Hand 24-DOF`, `DexArm-22`, `DexHand-16`) ở tốc độ **30 FPS**.

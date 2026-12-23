@@ -59,20 +59,24 @@ dex_mod = _load("07_five_finger_retargeting_preview.py", "studio_dex")
 dexarm_mod = _load("09_dexterous_arm_skills.py", "studio_dexarm")
 shadow_mod = _load("10_shadow_dexpilot_retargeting.py", "studio_shadow")
 shadow_skills_mod = _load("11_shadow_dexterous_skills.py", "studio_shadow_skills")
+ws_mod = _load("12_bimanual_shadow_workstation.py", "studio_ws")
+sf_mod = _load("13_skill_factory_engine.py", "studio_sf")
 
 DEXARM_SKILLS = ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign")
 SHADOW_SKILLS = ("InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour")
-VALID_SIM_CAMS = ("closeup_cam", "hero_cam", "top_down_cam", "side_cam")
+VALID_SIM_CAMS = ("laptop_front", "closeup_cam", "hero_cam", "top_down_cam", "side_cam")
 
 ORBIT_PRESETS_BY_ROBOT: dict[str, dict[str, dict[str, Any]]] = {
     "ShadowHand24": shadow_mod.SHADOW_ORBIT_PRESETS,
     "DexArm5": {
+        "laptop_front":{"azimuth": 125.0, "elevation": -24.0, "distance": 0.92, "lookat": [0.06, 0.00, 0.15]},
         "closeup_cam": {"azimuth": 125.0, "elevation": -20.0, "distance": 0.60, "lookat": [0.08, 0.00, 0.15]},
         "hero_cam":    {"azimuth": 125.0, "elevation": -26.0, "distance": 0.98, "lookat": [0.06, 0.00, 0.15]},
         "top_down_cam":{"azimuth": 0.0,   "elevation": -86.0, "distance": 0.82, "lookat": [0.06, 0.00, 0.08]},
         "side_cam":    {"azimuth": 90.0,  "elevation": -10.0, "distance": 0.68, "lookat": [0.06, 0.00, 0.14]},
     },
     "DexHand5": {
+        "laptop_front":{"azimuth": 108.0, "elevation": -16.0, "distance": 0.48, "lookat": [0.00, 0.00, 0.14]},
         "closeup_cam": {"azimuth": 108.0, "elevation": -16.0, "distance": 0.48, "lookat": [0.00, 0.00, 0.14]},
         "hero_cam":    {"azimuth": 118.0, "elevation": -20.0, "distance": 0.56, "lookat": [0.00, 0.00, 0.14]},
         "top_down_cam":{"azimuth": 0.0,   "elevation": -82.0, "distance": 0.52, "lookat": [0.00, 0.00, 0.10]},
@@ -81,7 +85,9 @@ ORBIT_PRESETS_BY_ROBOT: dict[str, dict[str, dict[str, Any]]] = {
 }
 
 
-def _get_orbit_preset(robot_name: str, cam_name: str) -> dict[str, Any]:
+def _get_orbit_preset(robot_name: str, cam_name: str, mount_mode: str = "fixed_bench") -> dict[str, Any]:
+    if robot_name == "BimanualShadow48":
+        return ws_mod.get_workstation_orbit_preset(mount_mode, cam_name)
     by_robot = ORBIT_PRESETS_BY_ROBOT.get(robot_name, ORBIT_PRESETS_BY_ROBOT["ShadowHand24"])
     default_cam = "hero_cam" if robot_name == "DexArm5" else "closeup_cam"
     p = by_robot.get(cam_name) or by_robot[default_cam]
@@ -129,25 +135,32 @@ class RealTimeStudioEngine:
         self.mirror = False
         self.pinch_thresh = 0.065
         self.robot_mirror_enabled = True
-        self.robot_name = "ShadowHand24"
+        self.robot_name = "BimanualShadow48"
         self.task_name = "InHandCubeRotate"
-        self.camera_view = "top_down"   # top_down | front
-        self.sim_camera = "closeup_cam"  # closeup_cam | hero_cam | top_down_cam | side_cam
+        self.map_id = "ball_sorting"
+        self.mount_mode = "fixed_bench"  # fixed_bench | anchored_reach
+        self.camera_view = "front"       # front | top_down
+        self.sim_camera = "laptop_front"
         self.demo_pose_id = "auto"
         self.s_table = 0.150
         self.s_high = 0.340
         self.z_sensitivity = 1.20
-        self.orbit_cam: dict[str, Any] = _get_orbit_preset(self.robot_name, self.sim_camera)
+        self.orbit_cam: dict[str, Any] = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
+        self._map_reset_flag = threading.Event()
+        self._latest_scene_state: dict[str, Any] = {}
+        self.recordings_store: dict[str, dict[str, Any]] = {}
 
         # Latest raw frame & processed JPEG buffers
         self._latest_raw_bgr: np.ndarray | None = None
-        self._latest_cam_jpeg: bytes = _placeholder_jpeg("V-Mimic Live Vision", "3D World Landmarks · DexPilot IK · ND 13")
-        self._latest_robot_jpeg: bytes = _placeholder_jpeg("Shadow Hand 24-DOF (CAD · DexPilot IK)", "Click Demo 0-Cam or Connect DroidCam")
+        self._latest_cam_jpeg: bytes = _placeholder_jpeg("V-Mimic 2-Hand Vision", "2-Hand 48-DOF Phalanx IK · BlazeFace ND 13")
+        self._latest_robot_jpeg: bytes = _placeholder_jpeg("Bimanual Shadow Hand 48-DOF", "Fixed Desk Mount · 5 Interactive Maps")
         self._latest_left_rgb: np.ndarray | None = None
         self._latest_sim_rgb: np.ndarray | None = None
         self._latest_q_arm_6: np.ndarray = np.array([0.0, 0.30, 1.38, 1.46, 0.0, 0.0], dtype=np.float32)
         self._latest_shadow_ctrl_26: np.ndarray = np.zeros(26, dtype=np.float32)
+        self._latest_bi_act_52: np.ndarray = np.zeros(52, dtype=np.float32)
 
+        idle20 = ws_mod.BimanualWorkstationSimulator.IDLE_HAND_20.tolist()
         # Live telemetry (updated at ~25-30 Hz)
         self.telemetry: dict[str, Any] = {
             "active": False,
@@ -155,6 +168,11 @@ class RealTimeStudioEngine:
             "robot_fps": 0.0,
             "resolved_source": "",
             "hand_detected": False,
+            "hands_count": 0,
+            "left_detected": False,
+            "right_detected": False,
+            "left_gesture": "REST",
+            "right_gesture": "REST",
             "handedness": "Right",
             "mirror": False,
             "gripper_closed": False,
@@ -168,8 +186,10 @@ class RealTimeStudioEngine:
             "s_table": 0.150,
             "s_high": 0.340,
             "z_sensitivity": 1.20,
-            "camera_view": "top_down",
-            "sim_camera": "closeup_cam",
+            "camera_view": "front",
+            "sim_camera": "laptop_front",
+            "map_id": "ball_sorting",
+            "mount_mode": "fixed_bench",
             "orbit_cam": dict(self.orbit_cam),
             "demo_pose_id": "auto",
             "gesture_label": "WIDE SPLAY",
@@ -185,10 +205,14 @@ class RealTimeStudioEngine:
             "shadow_ctrl_20": [0.0] * 20,
             "shadow_wrist_xyz": [0.0, 0.0, 0.0],
             "shadow_wrist_rpy": [0.0, 0.0, 0.0],
+            "bi_arm_l_6": [0.0] * 6,
+            "bi_hand_l_20": list(idle20),
+            "bi_arm_r_6": [0.0] * 6,
+            "bi_hand_r_20": list(idle20),
             "recording": False,
             "recorded_frames": 0,
             "recorded_sec": 0.0,
-            "robot_name": "ShadowHand24",
+            "robot_name": "BimanualShadow48",
             "task_name": "InHandCubeRotate",
             "robot_mirror": True,
             "error": "",
@@ -202,6 +226,11 @@ class RealTimeStudioEngine:
         self._rec_split_frames: list[np.ndarray] = []
         self._rec_sim_frames: list[np.ndarray] = []
         self._rec_actions: list[np.ndarray] = []
+        self._rec_bi_arm_l: list[list[float]] = []
+        self._rec_bi_hand_l: list[list[float]] = []
+        self._rec_bi_arm_r: list[list[float]] = []
+        self._rec_bi_hand_r: list[list[float]] = []
+        self._rec_scene_start: dict[str, Any] = {}
 
     def start(
         self,
@@ -209,18 +238,25 @@ class RealTimeStudioEngine:
         rotate_deg: int = 0,
         mirror: bool = False,
         pinch_thresh: float = 0.065,
-        robot: str = "ShadowHand24",
+        robot: str = "BimanualShadow48",
         task: str = "InHandCubeRotate",
         robot_mirror: bool = True,
-        camera_view: str = "top_down",
-        sim_camera: str = "closeup_cam",
+        camera_view: str = "front",
+        sim_camera: str = "laptop_front",
         z_sensitivity: float = 1.20,
+        map_id: str | None = None,
+        mount_mode: str | None = None,
     ) -> dict[str, Any]:
         self.stop()
         is_demo = (isinstance(source, str) and source == "DEMO_TOPDOWN")
         cap = None
         if is_demo:
-            resolved = "DEMO_SHADOW24_DEXPILOT (30 FPS)" if robot == "ShadowHand24" else "DEMO_TOPDOWN (30 FPS)"
+            if robot == "BimanualShadow48":
+                resolved = "DEMO_BIMANUAL_SHADOW48 (30 FPS)"
+            elif robot == "ShadowHand24":
+                resolved = "DEMO_SHADOW24_DEXPILOT (30 FPS)"
+            else:
+                resolved = "DEMO_TOPDOWN (30 FPS)"
         else:
             cap, resolved = cap_mod.open_capture_source(source)
             # Đặt buffer size = 1 để OpenCV không tích tụ độ trễ
@@ -238,18 +274,25 @@ class RealTimeStudioEngine:
         self.pinch_thresh = pinch_thresh
         self.robot_name = robot
         self.task_name = task
-        self.camera_view = camera_view if camera_view in ("top_down", "front") else "top_down"
-        self.sim_camera = sim_camera if sim_camera in VALID_SIM_CAMS else "closeup_cam"
+        if map_id and map_id in ws_mod.WORKSTATION_MAPS:
+            self.map_id = map_id
+        if mount_mode and mount_mode in ws_mod.VALID_MOUNT_MODES:
+            self.mount_mode = mount_mode
+        self.camera_view = camera_view if camera_view in ("top_down", "front") else "front"
+        self.sim_camera = sim_camera if sim_camera in VALID_SIM_CAMS else ("laptop_front" if robot == "BimanualShadow48" else "closeup_cam")
         self.z_sensitivity = float(np.clip(z_sensitivity, 0.50, 2.50))
-        self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera)
+        self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
         self.robot_mirror_enabled = robot_mirror
 
         with self._lock:
+            self._latest_sim_rgb = None
             self.telemetry.update({
                 "active": True,
                 "resolved_source": resolved,
                 "robot_name": self.robot_name,
                 "task_name": self.task_name,
+                "map_id": self.map_id,
+                "mount_mode": self.mount_mode,
                 "mirror": self.mirror,
                 "z_sensitivity": round(self.z_sensitivity, 2),
                 "camera_view": self.camera_view,
@@ -283,6 +326,7 @@ class RealTimeStudioEngine:
         t_start = time.monotonic()
         prev_xyz = np.array([0.05, 0.0, 0.16], dtype=np.float32)
         shadow_ret = None
+        bi_ret = None
         fps_t0 = time.monotonic()
         fps_frames = 0
         cur_fps = 30.0
@@ -295,6 +339,90 @@ class RealTimeStudioEngine:
                 cur_fps = round(min(35.0, fps_frames / max(1e-3, now - fps_t0)), 1)
                 fps_t0 = now
                 fps_frames = 0
+
+            if self.robot_name == "BimanualShadow48":
+                if bi_ret is None:
+                    bi_ret = ws_mod.BimanualShadowRetargeter(filter_enabled=True)
+                demo = ws_mod.interpolate_bimanual_demo_3d(t, mount_mode=self.mount_mode)
+                rl = bi_ret.left.retarget(demo["lm_l"], timestamp=now, n_iters=4, geometric_hand="Left")
+                rr = bi_ret.right.retarget(demo["lm_r"], timestamp=now, n_iters=4, geometric_hand="Right")
+                # Vẽ song song khung xương 2 tay 3D (Trái Xanh dương + Phải Xanh ngọc)
+                bgr_l = shadow_mod.draw_projected_human_hand_3d(
+                    demo["lm_l"], pose_title="Tay Trái (Left)", gesture_label=rl["gesture_label"],
+                    solve_ms=rl["solve_ms"], min_pinch_mm=rl["min_pinch_mm"], w=w_img // 2, h=h_img,
+                )
+                bgr_r = shadow_mod.draw_projected_human_hand_3d(
+                    demo["lm_r"], pose_title="Tay Phải (Right)", gesture_label=rr["gesture_label"],
+                    solve_ms=rr["solve_ms"], min_pinch_mm=rr["min_pinch_mm"], w=w_img // 2, h=h_img,
+                )
+                bgr = np.hstack([bgr_l, bgr_r])
+                cv2.line(bgr, (w_img // 2, 0), (w_img // 2, h_img), (51, 65, 85), 2)
+                jpg = _encode_jpeg(bgr, is_rgb=False, quality=80)
+                left_rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+                curls = rr["curls"]
+                ik_tot = round(rl["solve_ms"] + rr["solve_ms"], 2)
+                min_p = min(rl["min_pinch_mm"], rr["min_pinch_mm"])
+                gest_lbl = f"L:{rl['gesture_label']} | R:{rr['gesture_label']}"
+                gripper_closed = min_p < 40.0
+                with self._lock:
+                    self._latest_cam_jpeg = jpg
+                    self._latest_left_rgb = left_rgb
+                    self.telemetry.update({
+                        "fps": cur_fps,
+                        "hand_detected": True,
+                        "hands_count": 2,
+                        "left_detected": True,
+                        "right_detected": True,
+                        "left_gesture": rl["gesture_label"],
+                        "right_gesture": rr["gesture_label"],
+                        "gripper_closed": gripper_closed,
+                        "faces_masked": 1,
+                        "min_pinch_mm": round(min_p, 1),
+                        "gesture_label": gest_lbl,
+                        "ik_ms": ik_tot,
+                        "curls": curls,
+                        "splays": rr["splays"],
+                        "bi_arm_l_6": [float(v) for v in demo["arm_l_6"]],
+                        "bi_hand_l_20": rl["ctrl_20"].tolist(),
+                        "bi_arm_r_6": [float(v) for v in demo["arm_r_6"]],
+                        "bi_hand_r_20": rr["ctrl_20"].tolist(),
+                    })
+                    if self._recording and len(self._rec_rows) < 600:
+                        idx = len(self._rec_rows)
+                        elapsed = round(now - self._rec_start, 3)
+                        self._rec_bi_arm_l.append([float(v) for v in demo["arm_l_6"]])
+                        self._rec_bi_hand_l.append(rl["ctrl_20"].tolist())
+                        self._rec_bi_arm_r.append([float(v) for v in demo["arm_r_6"]])
+                        self._rec_bi_hand_r.append(rr["ctrl_20"].tolist())
+                        self._rec_rows.append({
+                            "frame": idx, "timestamp_s": elapsed, "camera_view": "bimanual_demo",
+                            "hand_detected": 1, "faces_masked_nd13": 1,
+                            "wrist_x": 0.0, "wrist_y": 0.0, "wrist_z": 0.0,
+                            "palm_scale": 0.22, "est_table_x": 0.08, "est_table_y": 0.0, "est_z_m": 0.14,
+                            "wrist_yaw_rad": 0.0, "pinch_dist": round(min_p / 1000.0, 5),
+                            "gripper_closed": int(gripper_closed),
+                            "thumb_curl": curls["thumb"], "index_curl": curls["index"],
+                            "middle_curl": curls["middle"], "ring_curl": curls["ring"], "pinky_curl": curls["pinky"],
+                            "robot_dx": 0.0, "robot_dy": 0.0, "robot_dz": 0.0, "robot_grip": 1.0 if gripper_closed else -1.0,
+                            "inferred_phase": rl["gesture_label"].lower().replace(" ", "_"),
+                        })
+                        self._rec_landmarks.append([[round(float(v), 5) for v in p] for p in demo["lm_r"]])
+                        sim_ref = self._latest_sim_rgb
+                        if sim_ref is not None:
+                            self._rec_sim_frames.append(sim_ref.copy())
+                        self._rec_split_frames.append(
+                            cap_mod._compose_split_frame(
+                                left_rgb,
+                                sim_ref if sim_ref is not None else np.zeros((340, 440, 3), dtype=np.uint8),
+                                gripper_closed=gripper_closed, step_idx=idx, faces_masked=1,
+                                mode_tag="BIMANUAL 48-DOF", robot_name="Shadow Hand 48-DOF", phase=gest_lbl[:28],
+                            )
+                        )
+                        self._rec_actions.append(self._latest_bi_act_52.copy())
+                        self.telemetry["recorded_frames"] = len(self._rec_rows)
+                        self.telemetry["recorded_sec"] = round(elapsed, 1)
+                time.sleep(0.012)
+                continue
 
             if self.robot_name == "ShadowHand24":
                 if shadow_ret is None:
@@ -537,10 +665,10 @@ class RealTimeStudioEngine:
         with self._lock:
             if preset and preset in VALID_SIM_CAMS:
                 self.sim_camera = preset
-                self.orbit_cam = _get_orbit_preset(self.robot_name, preset)
+                self.orbit_cam = _get_orbit_preset(self.robot_name, preset, self.mount_mode)
                 self.telemetry["sim_camera"] = preset
             elif reset:
-                self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera)
+                self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
             else:
                 az = float(self.orbit_cam["azimuth"]) + float(d_az)
                 # Quấn góc phương vị về [-180, 180] mượt mà khi xoay vòng 360°
@@ -585,6 +713,10 @@ class RealTimeStudioEngine:
             self.telemetry["orbit_cam"] = dict(self.orbit_cam)
             return dict(self.orbit_cam)
 
+    def reset_map(self) -> dict[str, Any]:
+        self._map_reset_flag.set()
+        return {"status": "reset_requested", "map_id": self.map_id, "mount_mode": self.mount_mode}
+
     def update_settings(
         self,
         rotate_deg: int | None = None,
@@ -596,6 +728,8 @@ class RealTimeStudioEngine:
         camera_view: str | None = None,
         sim_camera: str | None = None,
         z_sensitivity: float | None = None,
+        map_id: str | None = None,
+        mount_mode: str | None = None,
     ) -> None:
         if rotate_deg is not None:
             self.rotate_deg = rotate_deg
@@ -613,17 +747,29 @@ class RealTimeStudioEngine:
             self.camera_view = camera_view
             with self._lock:
                 self.telemetry["camera_view"] = camera_view
+        need_restart_robot = False
+        if map_id is not None and map_id in ws_mod.WORKSTATION_MAPS and map_id != self.map_id:
+            self.map_id = map_id
+            with self._lock:
+                self.telemetry["map_id"] = map_id
+            need_restart_robot = True
+        if mount_mode is not None and mount_mode in ws_mod.VALID_MOUNT_MODES and mount_mode != self.mount_mode:
+            self.mount_mode = mount_mode
+            with self._lock:
+                self.orbit_cam = _get_orbit_preset(self.robot_name, self.sim_camera, self.mount_mode)
+                self.telemetry["mount_mode"] = mount_mode
+                self.telemetry["orbit_cam"] = dict(self.orbit_cam)
+            need_restart_robot = True
         if sim_camera is not None and sim_camera in VALID_SIM_CAMS:
             self.sim_camera = sim_camera
             with self._lock:
-                self.orbit_cam = _get_orbit_preset(self.robot_name, sim_camera)
+                self.orbit_cam = _get_orbit_preset(self.robot_name, sim_camera, self.mount_mode)
                 self.telemetry["sim_camera"] = sim_camera
                 self.telemetry["orbit_cam"] = dict(self.orbit_cam)
-        need_restart_robot = False
         if robot is not None and robot != self.robot_name:
             self.robot_name = robot
             with self._lock:
-                self.orbit_cam = _get_orbit_preset(robot, self.sim_camera)
+                self.orbit_cam = _get_orbit_preset(robot, self.sim_camera, self.mount_mode)
                 self.telemetry["robot_name"] = robot
                 self.telemetry["orbit_cam"] = dict(self.orbit_cam)
             need_restart_robot = True
@@ -709,9 +855,13 @@ class RealTimeStudioEngine:
 
         face_cascade = vnpt_mod._get_face_cascade()
         mp_hands = mp.solutions.hands
+        mp_face_det = mp.solutions.face_detection
         mp_draw = mp.solutions.drawing_utils
-        draw_spec_lm = mp_draw.DrawingSpec(color=(94, 242, 182), thickness=2, circle_radius=3)
-        draw_spec_conn = mp_draw.DrawingSpec(color=(56, 189, 248), thickness=2)
+        # Màu khung xương tách biệt: Tay Phải = Xanh ngọc (Emerald), Tay Trái = Xanh dương (Cyan-Blue) khớp màu khớp robot!
+        draw_spec_lm_r = mp_draw.DrawingSpec(color=(94, 242, 182), thickness=2, circle_radius=3)
+        draw_spec_conn_r = mp_draw.DrawingSpec(color=(16, 185, 129), thickness=2)
+        draw_spec_lm_l = mp_draw.DrawingSpec(color=(125, 211, 252), thickness=2, circle_radius=3)
+        draw_spec_conn_l = mp_draw.DrawingSpec(color=(56, 189, 248), thickness=2)
 
         cached_faces: list[tuple[int, int, int, int]] = []
         frame_counter = 0
@@ -725,14 +875,25 @@ class RealTimeStudioEngine:
         prev_closed = False
         had_grasp = False
         shadow_ret = None
+        bi_ret = None
+        idle20 = ws_mod.BimanualWorkstationSimulator.IDLE_HAND_20.copy()
+        bi_arm_l = np.zeros(6, dtype=np.float32)
+        bi_hand_l = idle20.copy()
+        bi_arm_r = np.zeros(6, dtype=np.float32)
+        bi_hand_r = idle20.copy()
+        last_seen_l = 0.0
+        last_seen_r = 0.0
 
         with mp_hands.Hands(
             static_image_mode=False,
-            max_num_hands=1,
-            model_complexity=1,  # Full 3D world_landmarks chuẩn xác cao (giữ 25-30 FPS nhờ khung 560px!)
-            min_detection_confidence=0.50,
-            min_tracking_confidence=0.50,
-        ) as hands:
+            max_num_hands=2,     # Tự động nhận diện đồng thời 1 tay hoặc 2 tay (Bimanual 48-DOF)!
+            model_complexity=1,  # Full 3D world_landmarks chuẩn xác cao (giữ 25-30 FPS ở khung 560px!)
+            min_detection_confidence=0.48,
+            min_tracking_confidence=0.48,
+        ) as hands, mp_face_det.FaceDetection(
+            model_selection=0,
+            min_detection_confidence=0.38,
+        ) as face_det:
             while not self._stop_event.is_set():
                 with self._lock:
                     raw = None if self._latest_raw_bgr is None else self._latest_raw_bgr.copy()
@@ -742,25 +903,44 @@ class RealTimeStudioEngine:
 
                 bgr = cap_mod._prepare_frame(raw, rotate_deg=self.rotate_deg, mirror=self.mirror, max_width=560)
                 h_img, w_img = bgr.shape[:2]
+                rgb_raw = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
-                # Chạy phát hiện khuôn mặt NĐ 13 mỗi 4 khung hình và tái sử dụng tọa độ -> mượt 30 FPS!
-                if frame_counter % 4 == 0:
-                    small_gray = cv2.cvtColor(cv2.resize(bgr, (w_img // 2, h_img // 2)), cv2.COLOR_BGR2GRAY)
-                    dets = face_cascade.detectMultiScale(small_gray, scaleFactor=1.15, minNeighbors=4, minSize=(20, 20))
-                    cached_faces = [(int(x * 2), int(y * 2), int(w * 2), int(h * 2)) for (x, y, w, h) in dets]
+                # Nâng cấp ẩn danh NĐ 13 bằng MediaPipe BlazeFace (chống sót mặt khi ngược sáng cửa sổ!) + Haar fallback
+                if frame_counter % 3 == 0:
+                    boxes: list[tuple[int, int, int, int]] = []
+                    fres = face_det.process(rgb_raw)
+                    if fres and fres.detections:
+                        for det in fres.detections:
+                            rb = det.location_data.relative_bounding_box
+                            fx = max(0, int(rb.xmin * w_img))
+                            fy = max(0, int(rb.ymin * h_img))
+                            fw = max(12, int(rb.width * w_img))
+                            fh = max(12, int(rb.height * h_img))
+                            boxes.append((fx, fy, fw, fh))
+                    if not boxes:
+                        small_gray = cv2.cvtColor(cv2.resize(bgr, (w_img // 2, h_img // 2)), cv2.COLOR_BGR2GRAY)
+                        dets = face_cascade.detectMultiScale(small_gray, scaleFactor=1.15, minNeighbors=4, minSize=(20, 20))
+                        boxes = [(int(x * 2), int(y * 2), int(w * 2), int(h * 2)) for (x, y, w, h) in dets]
+                    cached_faces = boxes
 
                 for (x, y, w, h) in cached_faces:
-                    x1, y1 = max(0, x - 12), max(0, y - 12)
-                    x2, y2 = min(w_img, x + w + 12), min(h_img, y + h + 12)
+                    x1, y1 = max(0, x - 14), max(0, y - 18)
+                    x2, y2 = min(w_img, x + w + 14), min(h_img, y + h + 14)
                     roi = bgr[y1:y2, x1:x2]
                     if roi.size > 0:
-                        bgr[y1:y2, x1:x2] = cv2.GaussianBlur(roi, (45, 45), 0)
+                        bgr[y1:y2, x1:x2] = cv2.GaussianBlur(roi, (51, 51), 0)
                         cv2.rectangle(bgr, (x1, y1), (x2, y2), (16, 185, 129), 2)
 
                 rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
                 res = hands.process(rgb)
 
+                now_t = time.monotonic()
                 hand_detected = False
+                hands_count = 0
+                left_detected = False
+                right_detected = False
+                left_gesture = str(self.telemetry.get("left_gesture", "REST"))
+                right_gesture = str(self.telemetry.get("right_gesture", "REST"))
                 geometric_hand = str(self.telemetry.get("handedness", "Right"))
                 gripper_closed = False
                 wrist_xyz = [0.0, 0.0, 0.0]
@@ -786,128 +966,244 @@ class RealTimeStudioEngine:
 
                 if res.multi_hand_landmarks:
                     hand_detected = True
-                    hlm = res.multi_hand_landmarks[0]
-                    mp_draw.draw_landmarks(bgr, hlm, mp_hands.HAND_CONNECTIONS, draw_spec_lm, draw_spec_conn)
-                    lm = hlm.landmark
-                    lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
+                    hands_count = len(res.multi_hand_landmarks)
 
-                    # Đọc chính xác thuận tay hình học trong ảnh (MediaPipe mặc định giả định ảnh selfie lật gương:
-                    # label=='Left' => tay phải hình học; label=='Right' => tay trái hình học, bao gồm tay phải khi bật Mirror!)
-                    mp_label = "Left"
-                    if getattr(res, "multi_handedness", None):
-                        mp_label = res.multi_handedness[0].classification[0].label
-                    geometric_hand = "Right" if mp_label == "Left" else "Left"
+                    # --------------------------------------------------------------
+                    # A. Chế độ mặc định v6.0: Bimanual 48-DOF Shadow Hand Workstation
+                    #    Hỗ trợ mượt 1 hoặc 2 tay cùng lúc + 2 chế độ bàn (`fixed_bench` / `anchored_reach`)!
+                    # --------------------------------------------------------------
+                    if self.robot_name == "BimanualShadow48":
+                        if bi_ret is None:
+                            bi_ret = ws_mod.BimanualShadowRetargeter(filter_enabled=True)
+                        handed_list = list(getattr(res, "multi_handedness", None) or [])
+                        world_list = list(getattr(res, "multi_hand_world_landmarks", None) or [])
 
-                    raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
-                    curr = raw_curr if prev_smooth is None else (ema_alpha * raw_curr + (1.0 - ema_alpha) * prev_smooth)
-                    wrist_xyz = [round(float(curr[0]), 4), round(float(curr[1]), 4), round(float(curr[2]), 4)]
-                    pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
-                    curls = cap_mod._compute_five_finger_curls(lm)
+                        # Ghép từng bàn tay phát hiện được vào đúng slot Trái / Phải thuận mắt
+                        entries = []
+                        for k, hlm_k in enumerate(res.multi_hand_landmarks):
+                            lm_k = hlm_k.landmark
+                            cx_k = float(0.25 * (lm_k[0].x + lm_k[5].x + lm_k[9].x + lm_k[17].x))
+                            cy_k = float(0.25 * (lm_k[0].y + lm_k[5].y + lm_k[9].y + lm_k[17].y))
+                            mp_lbl = handed_list[k].classification[0].label if k < len(handed_list) else ("Left" if cx_k < 0.5 else "Right")
+                            geom_h = "Right" if mp_lbl == "Left" else "Left"
+                            slot = mp_lbl.lower() if self.mirror else geom_h.lower()
+                            entries.append((k, hlm_k, lm_k, cx_k, cy_k, geom_h, slot))
 
-                    # Tính vị trí 3D tách biệt chuẩn xác theo góc đặt Camera (Front trực diện vs Top-Down trên bàn)
-                    td = cap_mod.compute_topdown_hand_pose(lm, s_table=self.s_table, s_high=self.s_high)
-                    palm_scale = float(td["palm_scale"])
-                    z_sens = float(self.z_sensitivity)
+                        # Nếu phát hiện 2 tay trùng nhãn, tách theo vị trí trái/phải màn hình (cx nhỏ -> left, cx lớn -> right)
+                        if len(entries) == 2 and entries[0][6] == entries[1][6]:
+                            entries.sort(key=lambda e: e[3])
+                            entries[0] = (*entries[0][:6], "left")
+                            entries[1] = (*entries[1][:6], "right")
 
-                    if self.camera_view == "front":
-                        # Camera trực diện / Webcam: Di chuyển tay LÊN/XUỐNG trên màn hình -> Robot LÊN/XUỐNG ngay lập tức!
-                        cx_h = float(0.25 * (lm[0].x + lm[5].x + lm[9].x + lm[17].x))
-                        cy_h = float(0.25 * (lm[0].y + lm[5].y + lm[9].y + lm[17].y))
-                        raw_fp = np.array([cx_h, cy_h, palm_scale], dtype=np.float32)
-                        fp = raw_fp if prev_front_pos is None else (ema_alpha * raw_fp + (1.0 - ema_alpha) * prev_front_pos)
-                        prev_front_pos = fp
-                        fx, fy, f_sc = float(fp[0]), float(fp[1]), float(fp[2])
-                        height_ratio = float(np.clip(0.50 + (0.55 - fy) * 1.45 * z_sens, 0.0, 1.0))
-                        front_z_m = 0.022 + height_ratio * (0.280 - 0.022)
-                        raw_td_xyz = np.array([
-                            float(np.clip(0.06 + (0.21 - f_sc) * 0.45, -0.11, 0.23)),
-                            float(np.clip((fx - 0.50) * 0.48, -0.24, 0.24)),
-                            float(front_z_m),
-                        ], dtype=np.float32)
-                        td_xyz = raw_td_xyz
-                        shadow_wrist_xyz = [
-                            float(np.clip((0.21 - f_sc) * 0.55, -0.15, 0.15)),
-                            float(np.clip((0.50 - fx) * 0.42, -0.20, 0.20)),
-                            float(np.clip((0.55 - fy) * 0.46 * z_sens, -0.18, 0.22)),
-                        ]
-                    else:
-                        # Camera thẳng đứng từ trên xuống (Top-Down Overhead): kích thước xương bàn tay -> độ cao Z + độ nhạy z_sens
-                        prev_front_pos = None
-                        height_ratio = float(np.clip(0.50 + (float(td["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
-                        td_z_m = 0.022 + height_ratio * (0.280 - 0.022)
-                        raw_td_xyz = np.array([td["table_xyz"][0], td["table_xyz"][1], td_z_m], dtype=np.float32)
-                        td_xyz = raw_td_xyz if prev_td_xyz is None else (ema_alpha * raw_td_xyz + (1.0 - ema_alpha) * prev_td_xyz)
-                        shadow_wrist_xyz = [
-                            float(np.clip(td_xyz[0] - 0.06, -0.18, 0.18)),
-                            float(np.clip(td_xyz[1], -0.20, 0.20)),
-                            float(np.clip((height_ratio - 0.50) * 0.38, -0.18, 0.20)),
-                        ]
+                        tot_ik = 0.0
+                        min_p_all = 99.0
+                        z_sens = float(self.z_sensitivity)
+                        for (k, hlm_k, lm_k, cx_k, cy_k, geom_h, slot) in entries:
+                            if slot == "left":
+                                mp_draw.draw_landmarks(bgr, hlm_k, mp_hands.HAND_CONNECTIONS, draw_spec_lm_l, draw_spec_conn_l)
+                            else:
+                                mp_draw.draw_landmarks(bgr, hlm_k, mp_hands.HAND_CONNECTIONS, draw_spec_lm_r, draw_spec_conn_r)
 
-                    wrist_yaw = float(td["wrist_yaw"] if prev_td_xyz is None else (ema_alpha * td["wrist_yaw"] + (1.0 - ema_alpha) * prev_td_yaw))
-                    table_xyz = [round(float(td_xyz[0]), 4), round(float(td_xyz[1]), 4), round(float(td_xyz[2]), 4)]
+                            if k < len(world_list):
+                                lm3d_k = np.array([[p.x, p.y, p.z] for p in world_list[k].landmark], dtype=np.float64)
+                            else:
+                                lm3d_k = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm_k], dtype=np.float64)
 
-                    # SOTA 24-DOF DexPilot + AnyTeleop IK từ MediaPipe 3D World Landmarks (đơn vị mét thật + đúng chiều gương & thuận tay!)
-                    if self.robot_name == "ShadowHand24":
-                        if shadow_ret is None:
-                            shadow_ret = shadow_mod.ShadowDexPilotRetargeter(filter_enabled=True)
-                        if getattr(res, "multi_hand_world_landmarks", None):
-                            wlm = res.multi_hand_world_landmarks[0].landmark
-                            lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
+                            td_k = cap_mod.compute_topdown_hand_pose(lm_k, s_table=self.s_table, s_high=self.s_high)
+                            ps_k = float(td_k["palm_scale"])
+
+                            ret_side = bi_ret.left if slot == "left" else bi_ret.right
+                            r_out = ret_side.retarget(lm3d_k, timestamp=now_t, n_iters=4, geometric_hand=geom_h)
+                            tot_ik += float(r_out["solve_ms"])
+                            min_p_all = min(min_p_all, float(r_out["min_pinch_mm"]))
+                            wa = r_out["wrist_angles"]  # [side_tilt, flex_tilt, forearm_roll]
+
+                            if self.mount_mode == "fixed_bench":
+                                # Khóa cứng cẳng tay tại bàn -> chỉ xoay nhẹ cổ tay quanh trục cẳng tay tự nhiên!
+                                target_arm = np.array([0.0, 0.0, 0.0, 0.0, 0.0, float(np.clip(-wa[2] * 0.45, -0.50, 0.50))], dtype=np.float32)
+                            else:
+                                # 2 cánh tay gắn đế cố định vươn mượt trong vùng thao tác của từng bên!
+                                if self.camera_view == "front":
+                                    # Trước mặt webcam: tay trái nằm nửa trái (cx ~ 0.28), tay phải nửa phải (cx ~ 0.72)
+                                    cx_ref = 0.30 if slot == "left" else 0.70
+                                    ax = float(np.clip((ps_k - 0.17) * 0.95, -0.10, 0.26))
+                                    ay = float(np.clip((cx_ref - cx_k) * 0.62, -0.22, 0.22))
+                                    az = float(np.clip((0.55 - cy_k) * 0.42 * z_sens - 0.04, -0.19, 0.13))
+                                else:
+                                    # Top-Down DroidCam: ánh xạ trực tiếp X, Y trên mặt bàn + độ cao Z từ palm_scale
+                                    h_r = float(np.clip(0.50 + (float(td_k["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
+                                    y_off = 0.20 if slot == "left" else -0.20
+                                    ax = float(np.clip(td_k["table_xyz"][0] + 0.04, -0.12, 0.26))
+                                    ay = float(np.clip(td_k["table_xyz"][1] - y_off, -0.22, 0.22))
+                                    az = float(np.clip((h_r - 0.60) * 0.34, -0.19, 0.13))
+                                target_arm = np.array([
+                                    ax, ay, az,
+                                    float(np.clip(wa[2] * 0.45, -0.85, 0.85)),
+                                    float(np.clip(wa[1] * 0.35, -0.55, 0.55)),
+                                    float(np.clip(wa[0] * 0.35, -0.65, 0.65)),
+                                ], dtype=np.float32)
+
+                            if slot == "left":
+                                left_detected = True
+                                last_seen_l = now_t
+                                bi_arm_l = 0.42 * target_arm + 0.58 * bi_arm_l
+                                bi_hand_l = r_out["ctrl_20"].copy()
+                                left_gesture = r_out["gesture_label"]
+                            else:
+                                right_detected = True
+                                last_seen_r = now_t
+                                bi_arm_r = 0.42 * target_arm + 0.58 * bi_arm_r
+                                bi_hand_r = r_out["ctrl_20"].copy()
+                                right_gesture = r_out["gesture_label"]
+
+                            curls = r_out["curls"]
+                            splays = r_out["splays"]
+                            palm_scale = ps_k
+                            height_ratio = float(np.clip(0.50 + (0.55 - cy_k) * 1.45 * z_sens, 0.0, 1.0)) if self.camera_view == "front" else float(td_k["height_ratio"])
+                            table_xyz = [round(float(target_arm[0] + 0.06), 4), round(float(target_arm[1]), 4), round(0.022 + height_ratio * 0.258, 4)]
+
+                        ik_ms = round(tot_ik, 2)
+                        min_pinch_mm = round(min_p_all, 1) if min_p_all < 90.0 else 85.0
+                        if left_detected and right_detected:
+                            gesture_label = f"L:{left_gesture} | R:{right_gesture}"
+                        elif left_detected:
+                            gesture_label = f"L:{left_gesture}"
                         else:
-                            lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
-                        sret = shadow_ret.retarget(
-                            lm3d,
-                            timestamp=time.monotonic(),
-                            n_iters=5,
-                            geometric_hand=geometric_hand,
-                            camera_view=self.camera_view,
-                        )
-                        shadow_ctrl_20 = sret["ctrl_20"].tolist()
-                        shadow_wrist_rpy = [float(a) for a in sret["wrist_rpy"]]
-                        wrist_rpy_deg = [round(float(np.degrees(a)), 1) for a in shadow_wrist_rpy]
-                        min_pinch_mm = float(sret["min_pinch_mm"])
-                        gesture_label = str(sret["gesture_label"])
-                        ik_ms = float(sret["solve_ms"])
-                        splays = sret["splays"]
-                        curls = sret["curls"]
+                            gesture_label = f"R:{right_gesture}"
+                        gripper_closed = min_pinch_mm < 40.0 or ("FIST" in gesture_label) or ("PINCH" in gesture_label)
+                        hlm0 = res.multi_hand_landmarks[0].landmark
+                        lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in hlm0]
+                        wrist_xyz = [round(float(hlm0[0].x), 4), round(float(hlm0[0].y), 4), round(float(hlm0[0].z), 4)]
+                        pinch = float(np.linalg.norm([hlm0[4].x - hlm0[8].x, hlm0[4].y - hlm0[8].y]))
+                    else:
+                        # Các chế độ robot đơn cũ (ShadowHand24, DexArm5, DexHand5, Panda, UR5e, IIWA) giữ tương thích 100%
+                        hlm = res.multi_hand_landmarks[0]
+                        mp_draw.draw_landmarks(bgr, hlm, mp_hands.HAND_CONNECTIONS, draw_spec_lm_r, draw_spec_conn_r)
+                        lm = hlm.landmark
+                        lm_frame = [[round(float(p.x), 5), round(float(p.y), 5), round(float(p.z), 5)] for p in lm]
 
-                    wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
-                    dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm, wrist_pitch=wrist_pitch).tolist()
-                    dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls, lm=lm).tolist()
+                        mp_label = "Left"
+                        if getattr(res, "multi_handedness", None):
+                            mp_label = res.multi_handedness[0].classification[0].label
+                        geometric_hand = "Right" if mp_label == "Left" else "Left"
 
-                    avg_4f = 0.25 * (curls["index"] + curls["middle"] + curls["ring"] + curls["pinky"])
-                    gripper_closed = (pinch < self.pinch_thresh) or (min_pinch_mm < 38.0) or (avg_4f > 0.58 and curls["thumb"] > 0.38)
-                    if gripper_closed:
-                        had_grasp = True
+                        raw_curr = np.array([lm[0].x, lm[0].y, lm[0].z], dtype=np.float32)
+                        curr = raw_curr if prev_smooth is None else (ema_alpha * raw_curr + (1.0 - ema_alpha) * prev_smooth)
+                        wrist_xyz = [round(float(curr[0]), 4), round(float(curr[1]), 4), round(float(curr[2]), 4)]
+                        pinch = float(np.linalg.norm([lm[4].x - lm[8].x, lm[4].y - lm[8].y]))
+                        curls = cap_mod._compute_five_finger_curls(lm)
 
-                    if prev_smooth is not None and prev_td_xyz is not None:
-                        if self.camera_view == "top_down":
-                            d_td = td_xyz - prev_td_xyz
-                            speed = float(np.linalg.norm(d_td))
-                            delta_cmd = [
-                                float(np.clip(d_td[0] * 14.0, -0.85, 0.85)),
-                                float(np.clip(d_td[1] * 14.0, -0.85, 0.85)),
-                                float(np.clip(d_td[2] * 14.0, -0.85, 0.85)),
-                                1.0 if gripper_closed else -1.0,
+                        td = cap_mod.compute_topdown_hand_pose(lm, s_table=self.s_table, s_high=self.s_high)
+                        palm_scale = float(td["palm_scale"])
+                        z_sens = float(self.z_sensitivity)
+
+                        if self.camera_view == "front":
+                            cx_h = float(0.25 * (lm[0].x + lm[5].x + lm[9].x + lm[17].x))
+                            cy_h = float(0.25 * (lm[0].y + lm[5].y + lm[9].y + lm[17].y))
+                            raw_fp = np.array([cx_h, cy_h, palm_scale], dtype=np.float32)
+                            fp = raw_fp if prev_front_pos is None else (ema_alpha * raw_fp + (1.0 - ema_alpha) * prev_front_pos)
+                            prev_front_pos = fp
+                            fx, fy, f_sc = float(fp[0]), float(fp[1]), float(fp[2])
+                            height_ratio = float(np.clip(0.50 + (0.55 - fy) * 1.45 * z_sens, 0.0, 1.0))
+                            front_z_m = 0.022 + height_ratio * (0.280 - 0.022)
+                            raw_td_xyz = np.array([
+                                float(np.clip(0.06 + (0.21 - f_sc) * 0.45, -0.11, 0.23)),
+                                float(np.clip((fx - 0.50) * 0.48, -0.24, 0.24)),
+                                float(front_z_m),
+                            ], dtype=np.float32)
+                            td_xyz = raw_td_xyz
+                            shadow_wrist_xyz = [
+                                float(np.clip((0.21 - f_sc) * 0.55, -0.15, 0.15)),
+                                float(np.clip((0.50 - fx) * 0.42, -0.20, 0.20)),
+                                float(np.clip((0.55 - fy) * 0.46 * z_sens, -0.18, 0.22)),
                             ]
                         else:
-                            delta = curr - prev_smooth
-                            speed = float(np.linalg.norm(delta))
-                            delta_cmd = [
-                                float(np.clip(-delta[2] * 22.0, -0.85, 0.85)),
-                                float(np.clip(-delta[0] * 18.0, -0.85, 0.85)),
-                                float(np.clip(-delta[1] * 18.0 * z_sens, -0.85, 0.85)),
-                                1.0 if gripper_closed else -1.0,
+                            prev_front_pos = None
+                            height_ratio = float(np.clip(0.50 + (float(td["height_ratio"]) - 0.50) * z_sens, 0.0, 1.0))
+                            td_z_m = 0.022 + height_ratio * (0.280 - 0.022)
+                            raw_td_xyz = np.array([td["table_xyz"][0], td["table_xyz"][1], td_z_m], dtype=np.float32)
+                            td_xyz = raw_td_xyz if prev_td_xyz is None else (ema_alpha * raw_td_xyz + (1.0 - ema_alpha) * prev_td_xyz)
+                            shadow_wrist_xyz = [
+                                float(np.clip(td_xyz[0] - 0.06, -0.18, 0.18)),
+                                float(np.clip(td_xyz[1], -0.20, 0.20)),
+                                float(np.clip((height_ratio - 0.50) * 0.38, -0.18, 0.20)),
                             ]
-                    else:
-                        delta_cmd = [0.0, 0.0, 0.0, 1.0 if gripper_closed else -1.0]
-                    prev_smooth = curr
-                    prev_td_xyz = td_xyz
-                    prev_td_yaw = wrist_yaw
+
+                        wrist_yaw = float(td["wrist_yaw"] if prev_td_xyz is None else (ema_alpha * td["wrist_yaw"] + (1.0 - ema_alpha) * prev_td_yaw))
+                        table_xyz = [round(float(td_xyz[0]), 4), round(float(td_xyz[1]), 4), round(float(td_xyz[2]), 4)]
+
+                        if self.robot_name == "ShadowHand24":
+                            if shadow_ret is None:
+                                shadow_ret = shadow_mod.ShadowDexPilotRetargeter(filter_enabled=True)
+                            if getattr(res, "multi_hand_world_landmarks", None):
+                                wlm = res.multi_hand_world_landmarks[0].landmark
+                                lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
+                            else:
+                                lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
+                            sret = shadow_ret.retarget(
+                                lm3d,
+                                timestamp=now_t,
+                                n_iters=5,
+                                geometric_hand=geometric_hand,
+                                camera_view=self.camera_view,
+                            )
+                            shadow_ctrl_20 = sret["ctrl_20"].tolist()
+                            shadow_wrist_rpy = [float(a) for a in sret["wrist_rpy"]]
+                            wrist_rpy_deg = [round(float(np.degrees(a)), 1) for a in shadow_wrist_rpy]
+                            min_pinch_mm = float(sret["min_pinch_mm"])
+                            gesture_label = str(sret["gesture_label"])
+                            ik_ms = float(sret["solve_ms"])
+                            splays = sret["splays"]
+                            curls = sret["curls"]
+
+                        wrist_pitch = float(np.clip((curr[1] - 0.55) * 1.4, -0.55, 0.55))
+                        dex_ctrl_16 = dex_mod.compute_dexhand_16dof_ctrl(curls, lm=lm, wrist_pitch=wrist_pitch).tolist()
+                        dexarm_hand_16 = dexarm_mod.curls_to_dexarm_hand_16(curls, lm=lm).tolist()
+
+                        avg_4f = 0.25 * (curls["index"] + curls["middle"] + curls["ring"] + curls["pinky"])
+                        gripper_closed = (pinch < self.pinch_thresh) or (min_pinch_mm < 38.0) or (avg_4f > 0.58 and curls["thumb"] > 0.38)
+                        if gripper_closed:
+                            had_grasp = True
+
+                        if prev_smooth is not None and prev_td_xyz is not None:
+                            if self.camera_view == "top_down":
+                                d_td = td_xyz - prev_td_xyz
+                                speed = float(np.linalg.norm(d_td))
+                                delta_cmd = [
+                                    float(np.clip(d_td[0] * 14.0, -0.85, 0.85)),
+                                    float(np.clip(d_td[1] * 14.0, -0.85, 0.85)),
+                                    float(np.clip(d_td[2] * 14.0, -0.85, 0.85)),
+                                    1.0 if gripper_closed else -1.0,
+                                ]
+                            else:
+                                delta = curr - prev_smooth
+                                speed = float(np.linalg.norm(delta))
+                                delta_cmd = [
+                                    float(np.clip(-delta[2] * 22.0, -0.85, 0.85)),
+                                    float(np.clip(-delta[0] * 18.0, -0.85, 0.85)),
+                                    float(np.clip(-delta[1] * 18.0 * z_sens, -0.85, 0.85)),
+                                    1.0 if gripper_closed else -1.0,
+                                ]
+                        else:
+                            delta_cmd = [0.0, 0.0, 0.0, 1.0 if gripper_closed else -1.0]
+                        prev_smooth = curr
+                        prev_td_xyz = td_xyz
+                        prev_td_yaw = wrist_yaw
                 else:
                     prev_smooth = None
                     prev_td_xyz = None
                     prev_front_pos = None
+
+                # Nếu 1 bên tay không xuất hiện > 0.35s, đưa bàn tay bên đó về tư thế nghỉ gọn trên bàn (không rung!)
+                if self.robot_name == "BimanualShadow48":
+                    if not left_detected and (now_t - last_seen_l) > 0.35:
+                        bi_arm_l *= 0.86
+                        bi_hand_l = 0.86 * bi_hand_l + 0.14 * idle20
+                        left_gesture = "REST"
+                    if not right_detected and (now_t - last_seen_r) > 0.35:
+                        bi_arm_r *= 0.86
+                        bi_hand_r = 0.86 * bi_hand_r + 0.14 * idle20
+                        right_gesture = "REST"
 
                 phase = cap_mod._infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                 prev_closed = gripper_closed
@@ -924,7 +1220,9 @@ class RealTimeStudioEngine:
 
                 # HUD siêu gọn góc trên video
                 badge_col = (16, 185, 129) if gripper_closed else (59, 130, 246)
-                if self.camera_view == "top_down":
+                if self.robot_name == "BimanualShadow48":
+                    hud_text = f"{cur_fps:4.1f} FPS | {hands_count} HAND(S) | {gesture_label[:30]}"
+                elif self.camera_view == "top_down":
                     hud_text = f"{cur_fps:4.1f} FPS | TOP-DOWN | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
                 else:
                     hud_text = f"{cur_fps:4.1f} FPS | FRONT | Z:{int(round(table_xyz[2]*100)):2d}cm | {gesture_label}"
@@ -935,7 +1233,7 @@ class RealTimeStudioEngine:
                     hud_text,
                     (18, 29),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    0.46,
+                    0.45,
                     badge_col,
                     1,
                     cv2.LINE_AA,
@@ -950,6 +1248,11 @@ class RealTimeStudioEngine:
                     self.telemetry.update({
                         "fps": cur_fps,
                         "hand_detected": hand_detected,
+                        "hands_count": hands_count,
+                        "left_detected": left_detected,
+                        "right_detected": right_detected,
+                        "left_gesture": left_gesture,
+                        "right_gesture": right_gesture,
                         "handedness": geometric_hand,
                         "gripper_closed": gripper_closed,
                         "faces_masked": len(cached_faces),
@@ -971,11 +1274,19 @@ class RealTimeStudioEngine:
                         "shadow_ctrl_20": shadow_ctrl_20,
                         "shadow_wrist_xyz": shadow_wrist_xyz,
                         "shadow_wrist_rpy": shadow_wrist_rpy,
+                        "bi_arm_l_6": bi_arm_l.tolist(),
+                        "bi_hand_l_20": bi_hand_l.tolist(),
+                        "bi_arm_r_6": bi_arm_r.tolist(),
+                        "bi_hand_r_20": bi_hand_r.tolist(),
                     })
 
                     if self._recording and len(self._rec_rows) < 600:
                         idx = len(self._rec_rows)
                         elapsed = round(now - self._rec_start, 3)
+                        self._rec_bi_arm_l.append(bi_arm_l.tolist())
+                        self._rec_bi_hand_l.append(bi_hand_l.tolist())
+                        self._rec_bi_arm_r.append(bi_arm_r.tolist())
+                        self._rec_bi_hand_r.append(bi_hand_r.tolist())
                         self._rec_rows.append({
                             "frame": idx,
                             "timestamp_s": elapsed,
@@ -1019,7 +1330,9 @@ class RealTimeStudioEngine:
                                 phase=phase,
                             )
                         )
-                        if self.robot_name == "ShadowHand24":
+                        if self.robot_name == "BimanualShadow48":
+                            act_vec = self._latest_bi_act_52.copy()
+                        elif self.robot_name == "ShadowHand24":
                             act_vec = self._latest_shadow_ctrl_26.copy()
                         elif self.robot_name == "DexArm5":
                             act_vec = np.concatenate([self._latest_q_arm_6, np.asarray(dexarm_hand_16, dtype=np.float32)]).astype(np.float32)
@@ -1039,16 +1352,18 @@ class RealTimeStudioEngine:
         dex_sim = None
         dexarm_sim = None
         shadow_sim = None
-        active_key: tuple[str, str] = ("", "")
+        bi_sim = None
+        active_key: tuple[str, str, str, str] = ("", "", "", "")
         try:
             t0 = time.monotonic()
             frames = 0
             while not self._stop_event.is_set() and self.robot_mirror_enabled:
                 desired_robot = self.robot_name
                 desired_task = self.task_name
-                desired_key = (desired_robot, desired_task)
+                desired_map = self.map_id
+                desired_mount = self.mount_mode
+                desired_key = (desired_robot, desired_task, desired_map, desired_mount)
                 if desired_key != active_key:
-                    # Hot-swap mượt giữa Shadow Hand 24-DOF (CAD), DexArm-22, DexHand-16 và Panda/UR5e/IIWA
                     if env is not None:
                         env.close()
                         env = None
@@ -1061,8 +1376,18 @@ class RealTimeStudioEngine:
                     if shadow_sim is not None:
                         shadow_sim.close()
                         shadow_sim = None
+                    if bi_sim is not None:
+                        bi_sim.close()
+                        bi_sim = None
                     active_key = desired_key
-                    if desired_robot == "ShadowHand24":
+                    if desired_robot == "BimanualShadow48":
+                        bi_sim = ws_mod.BimanualWorkstationSimulator(
+                            map_id=desired_map,
+                            mount_mode=desired_mount,
+                            width=480,
+                            height=350,
+                        )
+                    elif desired_robot == "ShadowHand24":
                         shadow_sim = shadow_mod.ShadowHandLiveSimulator(width=440, height=340, palm_down_base=False)
                     elif desired_robot == "DexArm5":
                         dex_skill = desired_task if desired_task in DEXARM_SKILLS else "ColorSort"
@@ -1082,7 +1407,32 @@ class RealTimeStudioEngine:
                         )
                         env.reset()
 
-                if desired_robot == "ShadowHand24" and shadow_sim is not None:
+                if desired_robot == "BimanualShadow48" and bi_sim is not None:
+                    if self._map_reset_flag.is_set():
+                        self._map_reset_flag.clear()
+                        bi_sim.reset_map()
+                    with self._lock:
+                        al = list(self.telemetry["bi_arm_l_6"])
+                        hl = list(self.telemetry["bi_hand_l_20"])
+                        ar = list(self.telemetry["bi_arm_r_6"])
+                        hr = list(self.telemetry["bi_hand_r_20"])
+                        cur_orbit = dict(self.orbit_cam)
+                    sim_rgb, tac_bi = bi_sim.step(
+                        np.asarray(al, dtype=np.float64),
+                        np.asarray(hl, dtype=np.float64),
+                        np.asarray(ar, dtype=np.float64),
+                        np.asarray(hr, dtype=np.float64),
+                        substeps=5,
+                        orbit_cam=cur_orbit,
+                    )
+                    _st60, act52, _tc12 = bi_sim.get_market_state_action()
+                    sc_state = bi_sim.get_scene_state()
+                    with self._lock:
+                        self._latest_bi_act_52 = act52.copy()
+                        self._latest_scene_state = sc_state
+                        self.telemetry["tactile_6"] = tac_bi["max6"]
+                    sleep_dt = 0.008  # ~25-30 Hz mượt cho 2 tay Shadow Hand 48-DOF + 5 Map vật lý!
+                elif desired_robot == "ShadowHand24" and shadow_sim is not None:
                     with self._lock:
                         s_xyz = list(self.telemetry["shadow_wrist_xyz"])
                         s_rpy = list(self.telemetry["shadow_wrist_rpy"])
@@ -1164,6 +1514,8 @@ class RealTimeStudioEngine:
                 dexarm_sim.close()
             if shadow_sim is not None:
                 shadow_sim.close()
+            if bi_sim is not None:
+                bi_sim.close()
 
     def start_recording(self) -> None:
         with self._lock:
@@ -1172,6 +1524,11 @@ class RealTimeStudioEngine:
             self._rec_split_frames = []
             self._rec_sim_frames = []
             self._rec_actions = []
+            self._rec_bi_arm_l = []
+            self._rec_bi_hand_l = []
+            self._rec_bi_arm_r = []
+            self._rec_bi_hand_r = []
+            self._rec_scene_start = dict(self._latest_scene_state)
             self._rec_start = time.monotonic()
             self._recording = True
             self.telemetry["recording"] = True
@@ -1187,9 +1544,17 @@ class RealTimeStudioEngine:
             splits = list(self._rec_split_frames)
             sims = list(self._rec_sim_frames)
             acts = list(self._rec_actions)
+            bi_al = list(self._rec_bi_arm_l)
+            bi_hl = list(self._rec_bi_hand_l)
+            bi_ar = list(self._rec_bi_arm_r)
+            bi_hr = list(self._rec_bi_hand_r)
+            sc_start = dict(self._rec_scene_start)
+            sc_end = dict(self._latest_scene_state)
             src_label = self.resolved_source or "LIVE_STREAM"
             robot = self.robot_name
             task = self.task_name
+            map_id = self.map_id
+            mount_mode = self.mount_mode
 
         if not rows:
             raise RuntimeError("Chưa có khung hình nào được ghi.")
@@ -1198,6 +1563,26 @@ class RealTimeStudioEngine:
         out_dir.mkdir(parents=True, exist_ok=True)
 
         fps = max(10, min(25, int(round(len(rows) / max(0.5, rows[-1]["timestamp_s"])))))
+        # Lưu bản ghi thô 48-DOF vào bộ nhớ đệm để người dùng bấm ngay "AI Xử lý & Nhân bản (30/100/300 lượt)"!
+        recording_id = f"rec_{uuid.uuid4().hex[:10]}"
+        if bi_al:
+            self.recordings_store[recording_id] = {
+                "recording_id": recording_id,
+                "map_id": map_id,
+                "mount_mode": mount_mode,
+                "fps": float(fps),
+                "arm_l_traj": np.asarray(bi_al, dtype=np.float32),
+                "hand_l_traj": np.asarray(bi_hl, dtype=np.float32),
+                "arm_r_traj": np.asarray(bi_ar, dtype=np.float32),
+                "hand_r_traj": np.asarray(bi_hr, dtype=np.float32),
+                "scene_start": sc_start,
+                "scene_end": sc_end,
+            }
+            # Giữ tối đa 8 bản ghi gần nhất tránh tốn RAM
+            if len(self.recordings_store) > 8:
+                oldest = next(iter(self.recordings_store))
+                self.recordings_store.pop(oldest, None)
+
         vid_path = out_dir / "human_to_robot_splitscreen.mp4"
         imageio.mimsave(str(vid_path), splits, fps=fps)
 
@@ -1207,11 +1592,21 @@ class RealTimeStudioEngine:
             writer.writeheader()
             writer.writerows(rows)
 
+        if sims:
+            ref_h, ref_w = sims[-1].shape[:2]
+            norm_sims = [
+                f if f.shape[:2] == (ref_h, ref_w) else cv2.resize(f, (ref_w, ref_h))
+                for f in sims
+            ]
+            frames_arr = np.asarray(norm_sims, dtype=np.uint8)
+        else:
+            frames_arr = np.zeros((1, 288, 288, 3), dtype=np.uint8)
+
         npz_path = out_dir / "extracted_episode.npz"
         np.savez_compressed(
             npz_path,
             actions=np.asarray(acts, dtype=np.float32),
-            frames=np.asarray(sims, dtype=np.uint8) if sims else np.zeros((1, 288, 288, 3), dtype=np.uint8),
+            frames=frames_arr,
             robot=robot,
             task=task,
             source=src_label,
@@ -1222,6 +1617,9 @@ class RealTimeStudioEngine:
         grasps = sum(1 for i in range(1, len(rows)) if rows[i]["gripper_closed"] == 1 and rows[i - 1]["gripper_closed"] == 0)
 
         summary = {
+            "recording_id": recording_id if bi_al else None,
+            "map_id": map_id,
+            "mount_mode": mount_mode,
             "source": src_label,
             "task": task,
             "robot": robot,
@@ -1265,7 +1663,7 @@ class RealTimeStudioEngine:
 # FastAPI App + Clean Production Endpoints
 # ============================================================================
 
-app = FastAPI(title="V-Mimic Studio API", version="5.1")
+app = FastAPI(title="V-Mimic Studio API", version="6.0")
 engine = RealTimeStudioEngine()
 adapter = vnpt_mod.VNPTAIAdapter()
 
@@ -1374,10 +1772,12 @@ class CameraStartReq(BaseModel):
     rotate_deg: int = 0
     mirror: bool = False
     pinch_thresh: float = 0.065
-    robot: str = "ShadowHand24"
+    robot: str = "BimanualShadow48"
     task: str = "InHandCubeRotate"
-    camera_view: str = "top_down"
-    sim_camera: str = "closeup_cam"
+    map_id: str | None = None
+    mount_mode: str | None = None
+    camera_view: str = "front"
+    sim_camera: str = "laptop_front"
     z_sensitivity: float = 1.20
     robot_mirror: bool = True
 
@@ -1404,6 +1804,8 @@ def start_camera(req: CameraStartReq):
             camera_view=req.camera_view,
             sim_camera=req.sim_camera,
             z_sensitivity=req.z_sensitivity,
+            map_id=req.map_id,
+            mount_mode=req.mount_mode,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -1422,6 +1824,8 @@ class CameraSettingsReq(BaseModel):
     robot_mirror: bool | None = None
     robot: str | None = None
     task: str | None = None
+    map_id: str | None = None
+    mount_mode: str | None = None
     camera_view: str | None = None
     sim_camera: str | None = None
     z_sensitivity: float | None = None
@@ -1436,11 +1840,96 @@ def update_camera_settings(req: CameraSettingsReq):
         robot_mirror=req.robot_mirror,
         robot=req.robot,
         task=req.task,
+        map_id=req.map_id,
+        mount_mode=req.mount_mode,
         camera_view=req.camera_view,
         sim_camera=req.sim_camera,
         z_sensitivity=req.z_sensitivity,
     )
     return {"status": "updated"}
+
+
+@app.get("/api/workstation/maps")
+def get_workstation_maps():
+    maps = [
+        {
+            "id": m["id"],
+            "title_vi": m["title_vi"],
+            "title_en": m["title_en"],
+            "desc_vi": m["desc_vi"],
+        }
+        for m in ws_mod.WORKSTATION_MAPS.values()
+    ]
+    return {"maps": maps, "mount_modes": list(ws_mod.VALID_MOUNT_MODES)}
+
+
+@app.post("/api/map/reset")
+def reset_workstation_map():
+    return engine.reset_map()
+
+
+class SkillProcessReq(BaseModel):
+    recording_id: str | None = None
+    skill_name: str = "Kỹ năng tùy chỉnh"
+    skill_notes: str = ""
+    num_rollouts: int = 100
+
+
+@app.post("/api/skill/process")
+def process_custom_skill(req: SkillProcessReq):
+    rec = engine.recordings_store.get(req.recording_id or "") if req.recording_id else None
+    if rec is None:
+        # Nếu chưa có bản ghi cụ thể, lấy bản ghi mới nhất hoặc tạo mẫu trên Map hiện tại nếu người dùng bấm test nhanh
+        if engine.recordings_store:
+            rec = list(engine.recordings_store.values())[-1]
+        else:
+            raise HTTPException(status_code=400, detail="Chưa có bản ghi thao tác nào. Hãy bấm '● Record' và thực hiện thao tác trước!")
+
+    job_id = uuid.uuid4().hex[:10]
+    n_roll = int(np.clip(req.num_rollouts, 10, 300))
+    STATE["jobs"][job_id] = {
+        "status": "running",
+        "progress": 0.04,
+        "message": f"Khởi chạy AI xử lý & nhân bản {n_roll} mô phỏng song song...",
+        "meta": {"completed": 0, "total": n_roll, "passed": 0},
+        "result": None,
+        "error": "",
+    }
+
+    def _worker():
+        try:
+            def _cb(frac: float, msg: str, meta: dict[str, Any] | None):
+                STATE["jobs"][job_id]["progress"] = round(float(frac), 3)
+                STATE["jobs"][job_id]["message"] = msg
+                if meta is not None:
+                    STATE["jobs"][job_id]["meta"] = meta
+
+            card = sf_mod.process_recorded_skill(
+                raw_recording=rec,
+                skill_name=req.skill_name.strip() or "Kỹ năng tùy chỉnh",
+                skill_notes=req.skill_notes.strip(),
+                num_rollouts=n_roll,
+                progress_cb=_cb,
+            )
+            STATE["jobs"][job_id].update({"status": "done", "progress": 1.0, "message": "Hoàn tất!", "result": card})
+        except Exception as exc:
+            STATE["jobs"][job_id].update({"status": "error", "error": str(exc), "message": str(exc)})
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return {"job_id": job_id}
+
+
+@app.get("/api/library")
+def get_simulation_library():
+    return {"skills": sf_mod.list_library_skills()}
+
+
+@app.delete("/api/library/{skill_id}")
+def delete_simulation_library_skill(skill_id: str):
+    ok = sf_mod.delete_library_skill(skill_id)
+    if not ok:
+        raise HTTPException(status_code=400, detail="Mã skill không hợp lệ.")
+    return {"status": "deleted", "skill_id": skill_id}
 
 
 class OrbitCamReq(BaseModel):

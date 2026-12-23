@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.1//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_2.dtd'>
+<nta>
+  <declaration>
+    const int MAX_RETRIES = 3;
+    int[0, MAX_RETRIES] retries = 0;
+    bool human_in_zone = false;
+    bool estop = false;
+    bool holding = false;
+    clock t_task;
+  </declaration>
+  <template>
+    <name x="5" y="5">VMimicSupervisor</name>
+    <location id="id0" x="0" y="0"><name>IDLE</name></location>
+    <location id="id1" x="140" y="0"><name>OBSERVE</name></location>
+    <location id="id2" x="140" y="-120"><name>CLARIFY</name></location>
+    <location id="id3" x="280" y="0"><name>PLAN</name></location>
+    <location id="id4" x="420" y="0"><name>EXECUTE</name></location>
+    <location id="id5" x="560" y="0"><name>VERIFY</name></location>
+    <location id="id6" x="420" y="130"><name>DIAGNOSE</name></location>
+    <location id="id7" x="260" y="130"><name>RECOVER</name></location>
+    <location id="id8" x="280" y="-120"><name>SAFE_PAUSE_HUMAN</name></location>
+    <location id="id9" x="560" y="130"><name>SAFE_STOP</name></location>
+    <location id="id10" x="420" y="-120"><name>ESTOP</name></location>
+    <location id="id11" x="700" y="0"><name>SUCCESS</name></location>
+    <init ref="id0"/>
+    <transition><source ref="id0"/><target ref="id1"/><label kind="assignment">retries = 0, t_task = 0</label></transition>
+    <transition><source ref="id1"/><target ref="id2"/></transition>
+    <transition><source ref="id1"/><target ref="id3"/><label kind="guard">!human_in_zone &amp;&amp; !estop</label></transition>
+    <transition><source ref="id2"/><target ref="id3"/><label kind="guard">!human_in_zone &amp;&amp; !estop</label></transition>
+    <transition><source ref="id3"/><target ref="id4"/><label kind="guard">!human_in_zone &amp;&amp; !estop</label></transition>
+    <transition><source ref="id4"/><target ref="id5"/><label kind="assignment">holding = false</label></transition>
+    <transition><source ref="id4"/><target ref="id6"/></transition>
+    <transition><source ref="id4"/><target ref="id8"/><label kind="guard">human_in_zone</label></transition>
+    <transition><source ref="id4"/><target ref="id10"/><label kind="guard">estop</label></transition>
+    <transition><source ref="id5"/><target ref="id11"/><label kind="guard">!holding &amp;&amp; !estop</label></transition>
+    <transition><source ref="id5"/><target ref="id6"/></transition>
+    <transition><source ref="id6"/><target ref="id7"/><label kind="guard">retries &lt; MAX_RETRIES</label><label kind="assignment">retries++</label></transition>
+    <transition><source ref="id6"/><target ref="id9"/><label kind="guard">retries &gt;= MAX_RETRIES</label></transition>
+    <transition><source ref="id7"/><target ref="id1"/><label kind="guard">!human_in_zone &amp;&amp; !estop</label></transition>
+    <transition><source ref="id8"/><target ref="id1"/><label kind="guard">!human_in_zone &amp;&amp; !estop</label></transition>
+    <transition><source ref="id10"/><target ref="id9"/><label kind="guard">!estop</label></transition>
+    <transition><source ref="id11"/><target ref="id0"/></transition>
+    <transition><source ref="id9"/><target ref="id0"/></transition>
+  </template>
+  <system>Supervisor = VMimicSupervisor(); system Supervisor;</system>
+</nta>

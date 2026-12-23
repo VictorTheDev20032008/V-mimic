@@ -16,8 +16,10 @@ from __future__ import annotations
 import atexit
 from contextlib import asynccontextmanager
 import csv
+import gc
 import importlib.util
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -87,6 +89,10 @@ def _shadow_skills_mod():
 DEXARM_SKILLS = ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign")
 SHADOW_SKILLS = ("InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour")
 VALID_SIM_CAMS = ("laptop_front", "closeup_cam", "hero_cam", "top_down_cam", "side_cam")
+
+
+def _is_cloud_lite() -> bool:
+    return os.environ.get("VMIMIC_CLOUD_LITE", "0").strip().lower() in ("1", "true", "yes")
 
 ORBIT_PRESETS_BY_ROBOT: dict[str, dict[str, dict[str, Any]]] = {
     "ShadowHand24": shadow_mod.SHADOW_ORBIT_PRESETS,
@@ -1473,15 +1479,20 @@ class RealTimeStudioEngine:
                         bi_sim.close()
                         bi_sim = None
                     active_key = desired_key
+                    lite = _is_cloud_lite()
+                    if lite:
+                        gc.collect()
                     if desired_robot == "BimanualShadow48":
+                        bi_w, bi_h = (320, 236) if lite else (480, 350)
                         bi_sim = ws_mod.BimanualWorkstationSimulator(
                             map_id=desired_map,
                             mount_mode=desired_mount,
-                            width=480,
-                            height=350,
+                            width=bi_w,
+                            height=bi_h,
                         )
                     elif desired_robot == "ShadowHand24":
-                        shadow_sim = shadow_mod.ShadowHandLiveSimulator(width=440, height=340, palm_down_base=False)
+                        sh_w, sh_h = (300, 232) if lite else (440, 340)
+                        shadow_sim = shadow_mod.ShadowHandLiveSimulator(width=sh_w, height=sh_h, palm_down_base=False)
                     elif desired_robot == "DexArm5":
                         dex_skill = desired_task if desired_task in DEXARM_SKILLS else "ColorSort"
                         dexarm_sim = _dexarm_mod().DexArm22Controller(skill=dex_skill, seed=42, width=400, height=320)
@@ -1506,6 +1517,7 @@ class RealTimeStudioEngine:
                         self.telemetry["robot_ready"] = True
 
                 is_live = self.active
+                lite_now = _is_cloud_lite()
                 if desired_robot == "BimanualShadow48" and bi_sim is not None:
                     if self._map_reset_flag.is_set():
                         self._map_reset_flag.clear()
@@ -1521,7 +1533,7 @@ class RealTimeStudioEngine:
                         np.asarray(hl, dtype=np.float64),
                         np.asarray(ar, dtype=np.float64),
                         np.asarray(hr, dtype=np.float64),
-                        substeps=8 if is_live else 4,
+                        substeps=(6 if lite_now else 8) if is_live else (2 if lite_now else 4),
                         orbit_cam=cur_orbit,
                     )
                     _st60, act52, _tc12 = bi_sim.get_market_state_action()
@@ -1530,7 +1542,7 @@ class RealTimeStudioEngine:
                         self._latest_bi_act_52 = act52.copy()
                         self._latest_scene_state = sc_state
                         self.telemetry["tactile_6"] = tac_bi["max6"]
-                    sleep_dt = 0.004 if is_live else 0.032
+                    sleep_dt = (0.055 if lite_now else 0.004) if is_live else (0.180 if lite_now else 0.032)
                 elif desired_robot == "ShadowHand24" and shadow_sim is not None:
                     with self._lock:
                         s_xyz = list(self.telemetry["shadow_wrist_xyz"])
@@ -1543,13 +1555,13 @@ class RealTimeStudioEngine:
                         np.asarray(s_rpy, dtype=np.float64),
                         np.asarray(s_c20, dtype=np.float64),
                         camera=cam_name,
-                        substeps=8 if is_live else 4,
+                        substeps=(6 if lite_now else 8) if is_live else (2 if lite_now else 4),
                         orbit_cam=cur_orbit,
                     )
                     with self._lock:
                         self._latest_shadow_ctrl_26 = shadow_sim.last_ctrl_26.copy()
                         self.telemetry["tactile_6"] = tac6
-                    sleep_dt = 0.004 if is_live else 0.032
+                    sleep_dt = (0.055 if lite_now else 0.004) if is_live else (0.180 if lite_now else 0.032)
                 elif desired_robot == "DexArm5" and dexarm_sim is not None:
                     with self._lock:
                         t_xyz = list(self.telemetry["table_xyz"])
@@ -1589,7 +1601,7 @@ class RealTimeStudioEngine:
                     self._robot_wake.clear()
                     continue
 
-                jpg = _encode_jpeg(sim_rgb, is_rgb=True, quality=78)
+                jpg = _encode_jpeg(sim_rgb, is_rgb=True, quality=66 if lite_now else 78)
                 frames += 1
                 now = time.monotonic()
                 rfps = self.telemetry["robot_fps"]
@@ -1911,7 +1923,7 @@ class CameraStartReq(BaseModel):
 def health_check():
     with engine._lock:
         ready = bool(engine.telemetry.get("robot_ready", False))
-    return {"status": "ok", "version": "7.1", "robot_ready": ready}
+    return {"status": "ok", "version": "7.2", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
 
 
 @app.post("/api/camera/start")

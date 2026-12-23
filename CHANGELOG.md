@@ -5,6 +5,16 @@
 
 ---
 
+## Phiên bản v7.2 (23/12/2026) — Bộ 3 Triển Khai Miễn Phí 0 USD (Cloudflare 1-Click 30 FPS · Google Colab 12,7 GB · Render 24/7 Cloud Lite)
+* **Chế độ tiết kiệm RAM `VMIMIC_CLOUD_LITE=1` + Blueprint [`render.yaml`](./render.yaml) cho Render.com Free (512 MB · 0 USD · Link 24/7):**
+  * Tự động hạ độ phân giải render OSMesa (`320×236` / JPEG `q=66`), giãn chu kỳ idle (`180 ms`), gọi `gc.collect()` khi chuyển mô hình và chạy **Skill Factory** tuần tự 1 luồng (`n_workers=1`, render Top-1 `360×260`) giúp tránh OOM trên container miễn phí 512 MB RAM.
+  * Bổ sung trường `cloud_lite` trong `GET /health` (`version: "7.2"`) và thêm `libgomp1` vào `Dockerfile`.
+* **1-Click Public HTTPS 30 FPS từ máy cá nhân ([`start_public_studio.bat`](./start_public_studio.bat) + [`launch_public_studio.ps1`](./launch_public_studio.ps1)):**
+  * Tự động tải `cloudflared.exe` chính chủ (không cần tài khoản/thẻ), bật FastAPI MuJoCo 48-DOF, mở đường hầm HTTPS `https://xxxx.trycloudflare.com` và tự copy link vào Clipboard trong 10 giây.
+* **1-Click Google Colab Live Studio ([`deploy_colab_live_studio.ipynb`](./deploy_colab_live_studio.ipynb)):**
+  * Khởi chạy nguyên bản V-Mimic Studio trên Cloud miễn phí **12,7 GB RAM · 2 vCPU** của Google Colab kèm nút mở link HTTPS công khai trực tiếp.
+* **Cập nhật hướng dẫn [`DEPLOY_FREE_CLOUD.md`](./DEPLOY_FREE_CLOUD.md), nút CTA trên Vercel Showcase & mở rộng `tests/test_pipeline.py` kiểm chứng cả 3 cấu hình deploy + `VMIMIC_CLOUD_LITE`.**
+
 ## Phiên bản v7.1 (23/12/2026) — Live Studio trên Cloud (Browser Webcam WebSocket + Hugging Face Spaces Docker)
 * **Webcam trực tiếp qua Trình duyệt trên Cloud HTTPS (`src/studio_server.py` + `src/studio_ui/`):**
   * Bổ sung chế độ mặc định **`Trình duyệt (Cloud)`** (`getUserMedia` → `480×360` JPEG → WebSocket **`/ws/camera`** kèm ACK 1-byte chống dồn lag và fallback `POST /api/camera/frame`) hỗ trợ cả **Cam Trước (Laptop)** lẫn **Cam Sau (Điện thoại)** mà không cần cài OpenCV cục bộ hay DroidCam.

@@ -18,3 +18,6 @@ _tmp_*
 # Bulky raw numpy trajectory dumps (50+ MB, regenerable via src/03_synthetic_multiplier.py)
 outputs/synthetic_run/episodes/*.npz
 outputs/studio_run/
+
+# Local auto-downloaded tunnel binaries (e.g. cloudflared.exe)
+tools/

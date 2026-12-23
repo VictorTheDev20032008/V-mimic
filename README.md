@@ -1,14 +1,8 @@
----
-title: V-Mimic Studio
-emoji: 🤖
-colorFrom: blue
-colorTo: green
-sdk: docker
-app_port: 7860
-pinned: false
----
+# 🏆 VNPT AI Hackathon 2026 — V-Mimic Studio (Track 1: The Dreamer · Physical AI)
 
-# 🏆 VNPT AI Hackathon 2026 — Master Knowledge Base (Track 1: The Dreamer · Physical AI)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb)
+
+> **🚀 Chạy V-Mimic Studio 3D (48-DOF + 5 Map + Browser Webcam + Skill Factory) MIỄN PHÍ 0 USD:** Xem 3 cách triển khai không cần thẻ tín dụng tại **[DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)** (1-Click `.bat` Cloudflare Tunnel 30 FPS · Google Colab 12,7 GB RAM · Render.com Free 24/7).
 
 > **Tài liệu làm việc trung tâm (Single Source of Truth)** của đội thi cho **VNPT AI Hackathon 2026: "Sovereign Intelligence, NOW!"** — **Track 1: The Dreamer (Đề bài 05: Physical AI)**.
 >

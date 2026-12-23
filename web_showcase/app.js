@@ -19,7 +19,11 @@
           tip.style.cssText =
             "margin-top:14px;padding:12px 16px;border-radius:10px;background:rgba(16,185,129,0.12);border:1px solid rgba(94,242,182,0.35);color:#d1fae5;font-size:0.9rem;line-height:1.5;";
           tip.innerHTML =
-            "<strong>Live Studio 3D (48-DOF · MuJoCo + Browser Webcam):</strong> Triển khai container Docker trên <em>Hugging Face Spaces (16 GB RAM miễn phí)</em> theo <code>DEPLOY_HF_SPACES.md</code> rồi dán link <code>.hf.space</code> vào <code>web_showcase/studio_config.js</code> để nút này mở thẳng Live Studio — hoặc chạy cục bộ bằng <code>uvicorn src.studio_server:app --port 8000</code>.";
+            "<strong>Mở Live Studio 3D (48-DOF · MuJoCo + Webcam trình duyệt · 0 USD):</strong> " +
+            "Chọn 1 trong 3 cách miễn phí tại <code>DEPLOY_FREE_CLOUD.md</code>: " +
+            "(1) Bấm đúp <code>start_public_studio.bat</code> để lấy link HTTPS 30 FPS ngay từ máy bạn; " +
+            "(2) <a href=\"https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:#5ef2b6;text-decoration:underline;font-weight:600;\">Mở 1-Click trên Google Colab (12,7 GB RAM miễn phí)</a>; " +
+            "hoặc (3) Deploy <code>render.yaml</code> lên Render.com Free rồi dán link <code>.onrender.com</code> vào <code>web_showcase/studio_config.js</code>.";
           btnLive.parentElement.insertAdjacentElement("afterend", tip);
         }
       });

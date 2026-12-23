@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import gc
 import importlib.util
 import json
 import os
@@ -762,7 +763,9 @@ def process_recorded_skill(
     )
 
     # Chạy song song trên nhiều luồng (MuJoCo C nhả GIL -> 30 lượt ~1-2s, 100 lượt ~4-7s, 300 lượt ~12-18s!)
-    n_workers = max(2, min(8, (os.cpu_count() or 4) // 2, n_roll))
+    # Ở chế độ Cloud Lite (Render Free 512 MB RAM), chạy tuần tự 1 luồng để chống tràn RAM (OOM)
+    cloud_lite = os.environ.get("VMIMIC_CLOUD_LITE", "0").strip().lower() in ("1", "true", "yes")
+    n_workers = 1 if cloud_lite else max(2, min(8, (os.cpu_count() or 4) // 2, n_roll))
     completed = 0
     passed_cnt = 0
     best_score = 0.0
@@ -770,7 +773,7 @@ def process_recorded_skill(
     results: list[dict[str, Any]] = []
 
     if progress_cb:
-        progress_cb(0.18, f"Khởi chạy {n_roll} mô phỏng vật lý song song ({n_workers} luồng MuJoCo)...", {"completed": 0, "total": n_roll, "passed": 0})
+        progress_cb(0.18, f"Khởi chạy {n_roll} mô phỏng vật lý ({n_workers} luồng MuJoCo)...", {"completed": 0, "total": n_roll, "passed": 0})
 
     chunks: list[list[int]] = [[] for _ in range(n_workers)]
     for i in range(n_roll):
@@ -817,6 +820,8 @@ def process_recorded_skill(
         futs = [pool.submit(_worker_batch, ch) for ch in chunks if ch]
         for fut in concurrent.futures.as_completed(futs):
             results.extend(fut.result())
+    if cloud_lite:
+        gc.collect()
 
     results.sort(key=lambda r: (1 if r["passed"] else 0, r["quality_score"]), reverse=True)
     passed_list = [r for r in results if r["passed"]]
@@ -827,16 +832,18 @@ def process_recorded_skill(
     if progress_cb:
         progress_cb(0.84, "Đang render Video HD cho Top Best-of-N Rollout & đóng gói LeRobotDataset v2.1...", {"completed": n_roll, "total": n_roll, "passed": len(passed_list)})
 
-    # Render HD cho Top-3 tập tốt nhất (tập #1 làm Best Rollout Video hiển thị trên Thư viện + đóng vào LeRobot!)
+    # Render HD cho Top-3 tập tốt nhất (hoặc Top-1 ở Cloud Lite để giữ RAM < 400 MB)
     skill_id = f"skill_{int(time.time())}_{uuid.uuid4().hex[:6]}"
     skill_dir = LIBRARY_DIR / skill_id
     skill_dir.mkdir(parents=True, exist_ok=True)
 
     cam_render = ws_mod.get_workstation_orbit_preset(mount_mode, "hero_cam" if mount_mode == "anchored_reach" else "laptop_front")
     rendered_videos: dict[int, list[np.ndarray]] = {}
-    render_sim = ws_mod.BimanualWorkstationSimulator(map_id=map_id, mount_mode=mount_mode, width=560, height=400, headless=False)
+    rw, rh = (360, 260) if cloud_lite else (560, 400)
+    top_k_vid = 1 if cloud_lite else min(3, len(export_pool))
+    render_sim = ws_mod.BimanualWorkstationSimulator(map_id=map_id, mount_mode=mount_mode, width=rw, height=rh, headless=False)
     try:
-        for top_r in export_pool[: min(3, len(export_pool))]:
+        for top_r in export_pool[:top_k_vid]:
             rr = _run_single_rollout(
                 rollout_idx=top_r["rollout_idx"],
                 seed=top_r["seed"],

@@ -643,21 +643,38 @@ def test_v70_always_on_map_mount_hand_switch_and_webcam_2d_fusion() -> None:
 
 
 def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
+    import os
     import time
     import cv2
     from fastapi.testclient import TestClient
     import src.studio_server as srv
 
     client = TestClient(srv.app)
+    prev_lite = os.environ.get("VMIMIC_CLOUD_LITE")
     try:
-        # 1. Endpoint kiểm tra sức khỏe container Cloud (/health)
+        # 1. Endpoint kiểm tra sức khỏe container Cloud (/health) & cờ VMIMIC_CLOUD_LITE
         r_health = client.get("/health")
         assert r_health.status_code == 200
         hdata = r_health.json()
         assert hdata["status"] == "ok"
-        assert hdata["version"] == "7.1"
+        assert hdata["version"] == "7.2"
+        assert hdata["cloud_lite"] is False
 
-        # 2. Khởi chạy chế độ Browser Webcam (Cloud HTTPS, không cần OpenCV cục bộ)
+        os.environ["VMIMIC_CLOUD_LITE"] = "1"
+        assert client.get("/health").json()["cloud_lite"] is True
+        if prev_lite is None:
+            os.environ.pop("VMIMIC_CLOUD_LITE", None)
+        else:
+            os.environ["VMIMIC_CLOUD_LITE"] = prev_lite
+
+        # 2. Xác minh trọn bộ 3 tệp triển khai miễn phí 0 USD (Render Blueprint, Cloudflare 1-Click, Colab Notebook)
+        assert "VMIMIC_CLOUD_LITE" in (ROOT / "render.yaml").read_text(encoding="utf-8")
+        assert "trycloudflare.com" in (ROOT / "launch_public_studio.ps1").read_text(encoding="utf-8")
+        assert "launch_public_studio.ps1" in (ROOT / "start_public_studio.bat").read_text(encoding="utf-8")
+        nb = json.loads((ROOT / "deploy_colab_live_studio.ipynb").read_text(encoding="utf-8"))
+        assert nb["nbformat"] == 4 and len(nb["cells"]) >= 3
+
+        # 3. Khởi chạy chế độ Browser Webcam (Cloud HTTPS, không cần OpenCV cục bộ)
         r_start = client.post(
             "/api/camera/start",
             json={"mode": "browser_webcam", "robot": "BimanualShadow48", "map_id": "ball_sorting", "mount_mode": "fixed_bench"},
@@ -665,7 +682,7 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
         assert r_start.status_code == 200
         assert "BROWSER_WEBCAM" in r_start.json().get("resolved_source", "")
 
-        # 3. Đẩy khung hình JPEG thật qua WebSocket /ws/camera và xác minh ACK 1-byte chống dồn lag
+        # 4. Đẩy khung hình JPEG thật qua WebSocket /ws/camera và xác minh ACK 1-byte chống dồn lag
         dummy_bgr = np.full((360, 480, 3), 140, dtype=np.uint8)
         ok_enc, buf = cv2.imencode(".jpg", dummy_bgr)
         assert ok_enc
@@ -685,10 +702,14 @@ def test_v71_browser_webcam_websocket_and_health_endpoint() -> None:
         assert st["active"] is True
         assert "BROWSER_WEBCAM" in st["resolved_source"]
 
-        # 4. Kiểm thử fallback HTTP POST /api/camera/frame khi mạng chặn WebSocket
+        # 5. Kiểm thử fallback HTTP POST /api/camera/frame khi mạng chặn WebSocket
         r_fb = client.post("/api/camera/frame", content=jpg_bytes, headers={"Content-Type": "image/jpeg"})
         assert r_fb.status_code == 200
         assert r_fb.json()["ok"] is True
     finally:
+        if prev_lite is None:
+            os.environ.pop("VMIMIC_CLOUD_LITE", None)
+        else:
+            os.environ["VMIMIC_CLOUD_LITE"] = prev_lite
         client.post("/api/camera/stop")
         srv.engine.shutdown()

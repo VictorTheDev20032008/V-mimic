@@ -1,5 +1,5 @@
-# V-Mimic Studio v7.1 — Sovereign Physical AI Web Studio Container
-# Tương thích 100% Hugging Face Spaces (Docker · UID 1000 · Port 7860), Render, Railway & VNPT Cloud!
+# V-Mimic Studio v7.2 — Sovereign Physical AI Web Studio Container
+# Tương thích Render.com Free (render.yaml · VMIMIC_CLOUD_LITE=1), Google Colab, Railway & VNPT Cloud!
 FROM python:3.10-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -12,6 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     libosmesa6-dev \
     libglib2.0-0 \
+    libgomp1 \
     libsm6 \
     libxext6 \
     libxrender1 \

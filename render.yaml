@@ -1,0 +1,15 @@
+# Render.com Free Tier Blueprint (0 USD · Không cần thẻ tín dụng · Link HTTPS cố định 24/7)
+# Cách dùng: Truy cập https://dashboard.render.com -> New + -> Blueprint -> Chọn repo VictorTheDev20032008/V-mimic
+services:
+  - type: web
+    name: v-mimic-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: VMIMIC_CLOUD_LITE
+        value: "1"
+      - key: MUJOCO_GL
+        value: osmesa
+      - key: PYOPENGL_PLATFORM
+        value: osmesa

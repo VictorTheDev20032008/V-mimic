@@ -1,0 +1,10 @@
+src/
+tests/
+outputs/
+assets/
+proposal_round1/
+team_docs/
+.venv/
+Dockerfile
+*.md
+*.py

@@ -218,8 +218,8 @@ def make_fig1_architecture(out_path: Path, bw: bool) -> None:
     ax.text(2.2, 2.02, "V-MIMIC STUDIO 30 FPS (FASTAPI)", ha="center", va="center", fontsize=8.0, fontweight="bold", color=pal["primary"])
     ax.text(
         2.2, 1.32,
-        "Giao diện sản xuất thời gian thực:\nDroidCam iPhone Top-Down / Drag-Drop\nDexArm-22 (48 Hz) & Panda/UR5e Live\nXuất CSV/JSON/NPZ & LeRobot .ZIP",
-        ha="center", va="center", fontsize=7.3, color=pal["text"], linespacing=1.35,
+        "Giao diện sản xuất thời gian thực:\nMediaPipe 3D + DexPilot IK (9-12ms)\nShadowHand-24, DexArm-22 & Cobot Live\nXuất CSV/JSON/NPZ & LeRobot 26-DOF",
+        ha="center", va="center", fontsize=7.2, color=pal["text"], linespacing=1.35,
     )
 
     # Hộp Miền ứng dụng góc phải dưới
@@ -424,46 +424,55 @@ def make_fig4_ablation(out_path: Path, bw: bool, bench: dict) -> None:
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Panel B: Multi-Task, Cross-Embodiment & DexArm-22 5-Finger Benchmark
+    # Panel B: Multi-Embodiment & SOTA 24-DOF Shadow Hand + DexArm-22 Benchmark
     pp = bench["pickplace_can"]
-    dex = bench.get("dexarm_22dof_multiskill", {}).get("skills", {})
-    cs = dex.get("ColorSort", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.42})
-    kp = dex.get("KittingPack", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.40})
-    ps = dex.get("PrecisionStack", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.53})
-    pa = dex.get("PushAlign", {"pass_rate_pct": 100.0, "mean_ik_error_mm": 0.48})
-    sp_ik = 0.5 * (ps["mean_ik_error_mm"] + pa["mean_ik_error_mm"])
+    sh = bench.get("shadow_24dof_dexterous_skills", {})
+    sh_ood = bench.get("shadow_24dof_ood_gauntlet", {})
+    dex = bench.get("dexarm_22dof_multiskill", {})
 
     tasks = [
         "Lift\n(Panda/UR5e)",
         "PickPlace\n(Panda)",
-        "ColorSort\n(DexArm-22)",
-        "KittingPack\n(DexArm-22)",
-        "Stack+Push\n(DexArm-22)",
+        "Shadow 24-DOF\n(4 Kỹ năng)",
+        "Shadow OOD\n(T1-T3)",
+        "DexArm-22\n(4 Kỹ năng)",
     ]
-    pass_rates = [80.0, pp["pass_rate_pct"], cs["pass_rate_pct"], kp["pass_rate_pct"], 0.5 * (ps["pass_rate_pct"] + pa["pass_rate_pct"])]
-    err_mms = [7.9, pp["mean_tracking_error_mm"], cs["mean_ik_error_mm"], kp["mean_ik_error_mm"], sp_ik]
+    pass_rates = [
+        80.0,
+        pp["pass_rate_pct"],
+        sh.get("overall_pass_rate_pct", 90.0),
+        sh_ood.get("overall_pass_rate_pct", 91.7),
+        dex.get("overall_pass_rate_pct", 100.0),
+    ]
+    sub_lbls = [
+        "80%\n(4/5)",
+        f"{pp['pass_rate_pct']:.0f}%\n({pp['passed']}/{pp['total']})",
+        f"{sh.get('overall_pass_rate_pct', 90.0):.0f}%\n({sh.get('total_passed', 18)}/{sh.get('total_trials', 20)})",
+        f"{sh_ood.get('overall_pass_rate_pct', 91.7):.1f}%\n({sh_ood.get('total_passed', 11)}/{sh_ood.get('total_trials', 12)})",
+        f"{dex.get('overall_pass_rate_pct', 100.0):.0f}%\n({dex.get('total_passed', 20)}/{dex.get('total_trials', 20)})",
+    ]
     bar_cols = (
-        ["#333333", "#666666", "#111111", "#111111", "#111111"]
+        ["#444444", "#666666", "#111111", "#222222", "#111111"]
         if bw
-        else [pal["mid"], pal["accent"], pal["secondary"], pal["secondary"], pal["primary"]]
+        else [pal["mid"], pal["accent"], pal["primary"], pal["secondary"], pal["secondary"]]
     )
 
     x2 = np.arange(len(tasks))
     bars_p = ax2.bar(x2, pass_rates, width=0.56, color=bar_cols, edgecolor="#111111", lw=0.9)
-    for idx_b, (b, pr, em) in enumerate(zip(bars_p, pass_rates, err_mms)):
+    for idx_b, (b, pr, slbl) in enumerate(zip(bars_p, pass_rates, sub_lbls)):
         if bw and idx_b >= 2:
             b.set_hatch("///")
         ax2.text(
             b.get_x() + b.get_width() / 2, pr + 2.2,
-            f"{pr:.0f}%\n({em:.1f}mm)",
+            slbl,
             ha="center", va="bottom", fontsize=7.6, fontweight="bold", color=pal["text"],
         )
 
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(tasks, fontsize=7.7, fontweight="bold")
+    ax2.set_xticklabels(tasks, fontsize=7.6, fontweight="bold")
     ax2.set_ylim(0, 124)
     ax2.set_ylabel("Tỷ lệ vượt qua Physics Gate (%)", fontsize=9, fontweight="bold", color=pal["text"])
-    ax2.set_title("(B) Đa Hình thái & 4 Kỹ năng DexArm-22 (5 Ngón · 20/20 PASS)", fontsize=9.8, fontweight="bold", color=pal["text"], pad=10)
+    ax2.set_title("(B) Đa Hình Thái: Shadow Hand 24-DOF · DexArm-22 · Cobots", fontsize=9.6, fontweight="bold", color=pal["text"], pad=10)
     ax2.grid(axis="y", linestyle="--", color=pal["grid"], alpha=0.8)
     ax2.set_axisbelow(True)
     ax2.spines["top"].set_visible(False)
@@ -497,18 +506,19 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
     syn_vids = ROOT / "outputs" / "synthetic_run" / "videos"
     bench_vids = ROOT / "outputs" / "benchmark_v1" / "videos"
     dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
+    sh_vids = ROOT / "outputs" / "shadow_dexterous" / "videos"
 
     pol_vid = bench_vids / "vmimic_policy_unseen_pass.mp4"
     if not pol_vid.exists():
         pol_vid = syn_vids / "ep_0000_Panda_pass.mp4"
 
     panels = [
-        (dex_vids / "dexarm_colorsort_demo.mp4", 0.96, "(1) DexArm-22 · ColorSort (5/5 PASS · IK 0,42mm)"),
-        (dex_vids / "dexarm_kittingpack_demo.mp4", 0.96, "(2) DexArm-22 · KittingPack (3 Hình · 5/5 PASS)"),
-        (dex_vids / "dexarm_precisionstack_demo.mp4", 0.96, "(3) DexArm-22 · PrecisionStack (2 Tầng · 5/5 PASS)"),
-        (dex_vids / "dexarm_pushalign_demo.mp4", 0.96, "(4) DexArm-22 · PushAlign (Đẩy 4 Ngón · 5/5 PASS)"),
-        (syn_vids / "ep_0005_UR5e_pass.mp4", 0.92, "(5) UR5e + Robotiq · Cross-Embodiment (PASS)"),
-        (pol_vid, 0.90, "(6) Neural Policy tự hành Unseen (91,7% PASS)"),
+        (sh_vids / "shadow_inhandcuberotate_demo.mp4", 0.96, "(1) Shadow 24-DOF · InHandCubeRotate (124,6° · 5/5)"),
+        (sh_vids / "shadow_valvedialturn_demo.mp4", 0.55, "(2) Shadow 24-DOF · ValveDialTurn (107,2° · 4/5)"),
+        (sh_vids / "shadow_micropinchinsert_demo.mp4", 0.36, "(3) Shadow 24-DOF · MicroPinchInsert (12,8mm · 5/5)"),
+        (sh_vids / "shadow_bottletiltpour_demo.mp4", 0.50, "(4) Shadow 24-DOF · BottleTiltPour (3/3 bi · 4/5)"),
+        (dex_vids / "dexarm_colorsort_demo.mp4", 0.96, "(5) DexArm-22 (5 Ngón) · ColorSort (20/20 PASS)"),
+        (pol_vid, 0.90, "(6) Neural Policy Unseen (91,7% PASS)"),
     ]
 
     fig, axes = plt.subplots(2, 3, figsize=(12.0, 7.6), dpi=300)
@@ -539,17 +549,28 @@ def make_fig5_multitask_proof(out_path: Path, bw: bool, bench: dict) -> None:
             sp.set_linewidth(1.0)
 
     fig.suptitle(
-        "BẰNG CHỨNG MÔ PHỎNG THỰC TẾ: DEXARM-22 (5 NGÓN · 4 KỸ NĂNG) & ĐA ROBOT TRÊN MUJOCO",
-        fontsize=10.8, fontweight="bold", color=pal["text"], y=0.985,
+        "BẰNG CHỨNG MÔ PHỎNG VẬT LÝ THẬT: SHADOW HAND 24-DOF (4 KỸ NĂNG TINH XẢO), DEXARM-22 & POLICY",
+        fontsize=10.4, fontweight="bold", color=pal["text"], y=0.985,
     )
     plt.tight_layout(rect=[0, 0, 1, 0.955], pad=0.7)
     _safe_savefig(fig, out_path, bw=bw)
 
 
 def export_clean_slide_assets(bench: dict) -> None:
-    """Xuất riêng 4 ảnh tĩnh 960x720 sạch từ video DexArm-22 Studio + biểu đồ IFR gọn cho Slide Keynote."""
+    """Xuất riêng 4 ảnh tĩnh sạch từ Shadow Hand 24-DOF + 4 ảnh DexArm-22 Studio + biểu đồ IFR gọn cho Slide Keynote."""
     art_dir = ROOT / "proposal_round1" / "artworks"
     art_dir.mkdir(parents=True, exist_ok=True)
+    sh_vids = ROOT / "outputs" / "shadow_dexterous" / "videos"
+    for sk, ratio in (
+        ("inhandcuberotate", 0.96),
+        ("valvedialturn", 0.52),
+        ("micropinchinsert", 0.36),
+        ("bottletiltpour", 0.48),
+    ):
+        vp = sh_vids / f"shadow_{sk}_demo.mp4"
+        if vp.exists():
+            rgb = _grab_frame(vp, ratio)
+            cv2.imwrite(str(art_dir / f"shadow_{sk}.png"), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
     dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
     for sk, ratio in (
         ("colorsort", 0.96),

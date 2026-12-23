@@ -1,0 +1,4 @@
+{"episode_index": 0, "tasks": ["Rotate multi-colored cube in-hand >= 70 deg using 5-finger gaiting"], "length": 42}
+{"episode_index": 1, "tasks": ["Turn 3-spoke industrial rotary valve >= 90 deg using tripod grasp and wrist torque"], "length": 120}
+{"episode_index": 2, "tasks": ["Pinch slender 15mm micro-pin with thumb-index DexPilot pinch and insert into socket"], "length": 79}
+{"episode_index": 3, "tasks": ["Power-wrap hollow beaker and tilt wrist 95 deg to pour 3 physical beads into target tray"], "length": 154}

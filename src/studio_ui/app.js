@@ -5,11 +5,12 @@
   let dcSubMode = "wifi";         // wifi | usb
   let currentRotate = 0;
   let currentCamView = "top_down";
-  let currentSimCam = "hero_cam";
+  let currentSimCam = "closeup_cam";
   let selectedFile = null;
   let currentSubtasks = [];
 
   function robotDisplayName(val) {
+    if (val === "ShadowHand24") return "Shadow Hand 24-DOF (DexPilot IK)";
     if (val === "DexArm5") return "DexArm-22 (5-Finger)";
     if (val === "DexHand5") return "DexHand-16 (5-Finger)";
     return val;
@@ -49,6 +50,7 @@
       });
       const isVideo = currentSource === "video";
       $("liveStage").classList.toggle("hidden", isVideo);
+      if ($("poseBar")) $("poseBar").classList.toggle("hidden", isVideo);
       $("videoStage").classList.toggle("hidden", !isVideo);
       $("liveActions").classList.toggle("hidden", isVideo);
       $("liveExtras").classList.toggle("hidden", isVideo);
@@ -107,6 +109,23 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ sim_camera: currentSimCam }),
       }).catch(() => {});
+    });
+  });
+
+  document.querySelectorAll(".pose-pill").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pid = btn.dataset.pose;
+      document.querySelectorAll(".pose-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      await fetch("/api/camera/demo_pose", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pose_id: pid }),
+      }).catch(() => {});
+      // Nếu chưa bật live stream, tự động khởi chạy Demo 24-DOF để người dùng thấy cử chỉ ngay sau 1 cú nhấp!
+      if ($("btnDisconnect").classList.contains("hidden")) {
+        $("selRobot").value = "ShadowHand24";
+        startLiveStream("demo_sim");
+      }
     });
   });
 
@@ -279,8 +298,15 @@
       $("telYaw").textContent = `${Math.round(((t.wrist_yaw ?? 0) * 180) / Math.PI)}°`;
       $("telScale").textContent = `s = ${(t.palm_scale ?? 0).toFixed(3)}`;
       $("barHeightZ").style.width = `${Math.round((t.height_ratio ?? 0.5) * 100)}%`;
-      $("telGrip").textContent = t.gripper_closed ? "GRASP" : "OPEN";
-      $("telGrip").className = t.gripper_closed ? "grip-tag closed" : "grip-tag";
+
+      if ($("telIkMs")) $("telIkMs").textContent = `${(t.ik_ms ?? 0).toFixed(1)} ms`;
+      if ($("telPinchMm")) $("telPinchMm").textContent = `${(t.min_pinch_mm ?? 85).toFixed(1)} mm`;
+      const rpy = t.wrist_rpy_deg || [0, 0, 0];
+      if ($("telRpy")) $("telRpy").textContent = `${Math.round(rpy[0] || 0)}°/${Math.round(rpy[1] || 0)}°/${Math.round(rpy[2] || 0)}°`;
+
+      const gLabel = t.gesture_label || (t.gripper_closed ? "GRASP" : "OPEN");
+      $("telGrip").textContent = gLabel;
+      $("telGrip").className = (t.gripper_closed || gLabel.includes("PINCH") || gLabel.includes("TRIPOD")) ? "grip-tag closed" : "grip-tag";
 
       const c = t.curls || {};
       $("barThumb").style.width = `${Math.round((c.thumb || 0) * 100)}%`;
@@ -288,6 +314,26 @@
       $("barMiddle").style.width = `${Math.round((c.middle || 0) * 100)}%`;
       $("barRing").style.width = `${Math.round((c.ring || 0) * 100)}%`;
       $("barPinky").style.width = `${Math.round((c.pinky || 0) * 100)}%`;
+
+      const tac = t.tactile_6 || {};
+      const tacPairs = [
+        ["tacThumb", tac.thumb || 0],
+        ["tacIndex", tac.index || 0],
+        ["tacMiddle", tac.middle || 0],
+        ["tacRing", tac.ring || 0],
+        ["tacPinky", tac.pinky || 0],
+        ["tacPalm", tac.palm || 0],
+      ];
+      let maxTac = 0;
+      tacPairs.forEach(([elId, val]) => {
+        if (val > maxTac) maxTac = val;
+        const el = $(elId);
+        if (el) {
+          el.textContent = val.toFixed(1);
+          el.parentElement.classList.toggle("hot", val > 0.5);
+        }
+      });
+      if ($("telTacMax")) $("telTacMax").textContent = `${maxTac.toFixed(1)} N`;
     } catch {
       // ignore transient poll errors
     }
@@ -503,9 +549,29 @@
   async function loadSimulation() {
     const r = await fetch("/api/simulation");
     const data = await r.json();
+    renderShadowGrid(data.shadow);
     renderDexArmGrid(data.dexarm);
     if (!data.manifest) return;
     renderSimulation(data.manifest, data.run_prefix, data.dexhand_preview_video);
+  }
+
+  function renderShadowGrid(shadow) {
+    if (!shadow || !shadow.demos || !shadow.demos.length || !$("shadowSkillGrid")) return;
+    const bm = shadow.benchmark;
+    const ood = shadow.ood;
+    if (bm && bm.total_trials && $("shadowPassBadge")) {
+      const oodStr = ood && ood.overall_pass_rate_pct ? ` · OOD ${ood.overall_pass_rate_pct}%` : "";
+      $("shadowPassBadge").textContent = `${bm.total_passed}/${bm.total_trials} PASS (${bm.overall_pass_rate_pct}%)${oodStr}`;
+    }
+    $("shadowSkillGrid").innerHTML = shadow.demos.map((d) => `
+      <div class="vid-card">
+        <div class="vid-card-h">
+          <span>${d.skill}</span>
+          <span class="tag-pass">${d.pass_rate_pct}% · ${d.mean_peak_tactile_n}N</span>
+        </div>
+        <video controls muted loop playsinline src="/api/files/${d.video}"></video>
+      </div>
+    `).join("");
   }
 
   function renderDexArmGrid(dexarm) {
@@ -655,6 +721,23 @@
           <div class="b-track"><div class="b-fill" style="width:${Math.max(val, 2)}%;background:${col};"></div></div>
         </div>
       `).join("");
+    }
+    const sh = b.shadow_24dof_dexterous_skills;
+    if (sh && sh.skills && $("shadowBenchBody")) {
+      const sOrder = ["InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour"];
+      $("shadowBenchBody").innerHTML = sOrder
+        .filter((k) => sh.skills[k])
+        .map((k) => {
+          const s = sh.skills[k];
+          const sv = s.sample_verdict || {};
+          const metricStr =
+            sv.rotation_3d_deg !== undefined ? `Xoay ${sv.rotation_3d_deg}°` :
+            sv.valve_turned_deg !== undefined ? `Vặn ${sv.valve_turned_deg}°` :
+            sv.socket_xy_err_mm !== undefined ? `Sai số ${sv.socket_xy_err_mm} mm` :
+            sv.beads_in_tray !== undefined ? `Rót ${sv.beads_in_tray}/${sv.total_beads} bi` : "PASS";
+          return `<tr><td><strong>${k}</strong></td><td><span class="tag-pass">${s.passed}/${s.trials} (${s.pass_rate_pct}%)</span></td><td>${s.mean_peak_tactile_n} N</td><td>${metricStr}</td></tr>`;
+        })
+        .join("");
     }
     const dex = b.dexarm_22dof_multiskill;
     if (dex && dex.skills && $("dexBenchBody")) {

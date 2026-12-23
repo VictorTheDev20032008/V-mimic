@@ -532,6 +532,324 @@ window.VMIMIC_DATA = {
       "action_dim": 22,
       "state_dim": 25,
       "fps": 20
+    },
+    "shadow_24dof_dexterous_skills": {
+      "robot_spec": "Official Shadow Dexterous Hand E3M5 (24-DOF CAD, Apache-2.0) + 6-DOF SE(3) Wrist + 6-Zone Tactile",
+      "retargeting_engine": "AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection + One-Euro Filter",
+      "total_trials": 20,
+      "total_passed": 18,
+      "overall_pass_rate_pct": 90.0,
+      "skills": {
+        "InHandCubeRotate": {
+          "description_vi": "Xoay khối lập phương 6 màu trong lòng bàn tay (>= 65°) bằng Finger Gaiting 5 ngón",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_peak_tactile_n": 50.39,
+          "sample_verdict": {
+            "passed": true,
+            "rotation_3d_deg": 124.6,
+            "yaw_delta_deg": 7.5,
+            "cycle_progression_deg": [
+              111.4,
+              92.9
+            ],
+            "cube_z_m": 0.205,
+            "dist_to_palm_mm": 91.6,
+            "on_hand": true
+          },
+          "video_file": "shadow_dexterous/videos/shadow_inhandcuberotate_demo.mp4"
+        },
+        "ValveDialTurn": {
+          "description_vi": "Vặn van công nghiệp 3 chấu (>= 90°) bằng kẹp Tripod + xoay cổ tay 6-DOF",
+          "trials": 5,
+          "passed": 4,
+          "pass_rate_pct": 80.0,
+          "mean_peak_tactile_n": 23.83,
+          "sample_verdict": {
+            "passed": true,
+            "valve_turned_deg": 107.2,
+            "target_deg": 90.0
+          },
+          "video_file": "shadow_dexterous/videos/shadow_valvedialturn_demo.mp4"
+        },
+        "MicroPinchInsert": {
+          "description_vi": "Kẹp chốt vi mạch 15 mm bằng đầu ngón cái–trỏ (DexPilot Pinch) & cắm hốc đích",
+          "trials": 5,
+          "passed": 5,
+          "pass_rate_pct": 100.0,
+          "mean_peak_tactile_n": 18.8,
+          "sample_verdict": {
+            "passed": true,
+            "lifted_z_mm": 74.8,
+            "socket_xy_err_mm": 12.8,
+            "final_z_mm": 34.5
+          },
+          "video_file": "shadow_dexterous/videos/shadow_micropinchinsert_demo.mp4"
+        },
+        "BottleTiltPour": {
+          "description_vi": "Ôm cốc rỗng 5 ngón (Power Wrap) & nghiêng cổ tay 95° rót 3 viên linh kiện vào khay",
+          "trials": 5,
+          "passed": 4,
+          "pass_rate_pct": 80.0,
+          "mean_peak_tactile_n": 72.91,
+          "sample_verdict": {
+            "passed": true,
+            "beads_in_tray": 3,
+            "total_beads": 3,
+            "pour_roll_deg": 160.4,
+            "bead_pos": [
+              [
+                0.067,
+                0.063,
+                0.039
+              ],
+              [
+                0.083,
+                0.086,
+                0.02
+              ],
+              [
+                0.071,
+                0.075,
+                0.024
+              ]
+            ],
+            "tray_xy": [
+              0.067,
+              0.099
+            ]
+          },
+          "video_file": "shadow_dexterous/videos/shadow_bottletiltpour_demo.mp4"
+        }
+      }
+    },
+    "shadow_24dof_ood_gauntlet": {
+      "robot": "Shadow Hand 24-DOF (30-DOF w/ 6-DOF Wrist)",
+      "total_passed": 11,
+      "total_trials": 12,
+      "overall_pass_rate_pct": 91.7,
+      "tiers": {
+        "T1_friction_minus20pct": {
+          "description_vi": "Giảm 20% ma sát bề mặt",
+          "passed": 3,
+          "trials": 4,
+          "pass_rate_pct": 75.0,
+          "per_skill": {
+            "InHandCubeRotate": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "rotation_3d_deg": 108.0,
+                "yaw_delta_deg": 4.8,
+                "cycle_progression_deg": [
+                  96.0,
+                  85.0
+                ],
+                "cube_z_m": 0.204,
+                "dist_to_palm_mm": 85.9,
+                "on_hand": true
+              }
+            },
+            "ValveDialTurn": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "valve_turned_deg": 111.3,
+                "target_deg": 90.0
+              }
+            },
+            "MicroPinchInsert": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "lifted_z_mm": 74.3,
+                "socket_xy_err_mm": 11.9,
+                "final_z_mm": 35.0
+              }
+            },
+            "BottleTiltPour": {
+              "status": "FAIL",
+              "verdict": {
+                "passed": false,
+                "beads_in_tray": 0,
+                "total_beads": 3,
+                "pour_roll_deg": 160.4,
+                "bead_pos": [
+                  [
+                    0.025,
+                    -0.027,
+                    0.028
+                  ],
+                  [
+                    0.031,
+                    -0.211,
+                    0.008
+                  ],
+                  [
+                    -0.117,
+                    -0.1,
+                    0.008
+                  ]
+                ],
+                "tray_xy": [
+                  0.062,
+                  0.104
+                ]
+              }
+            }
+          }
+        },
+        "T2_mass_plus25pct": {
+          "description_vi": "Tăng 25% khối lượng vật thể",
+          "passed": 4,
+          "trials": 4,
+          "pass_rate_pct": 100.0,
+          "per_skill": {
+            "InHandCubeRotate": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "rotation_3d_deg": 111.5,
+                "yaw_delta_deg": 0.9,
+                "cycle_progression_deg": [
+                  98.8,
+                  86.5
+                ],
+                "cube_z_m": 0.205,
+                "dist_to_palm_mm": 88.1,
+                "on_hand": true
+              }
+            },
+            "ValveDialTurn": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "valve_turned_deg": 111.5,
+                "target_deg": 90.0
+              }
+            },
+            "MicroPinchInsert": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "lifted_z_mm": 74.7,
+                "socket_xy_err_mm": 11.7,
+                "final_z_mm": 34.0
+              }
+            },
+            "BottleTiltPour": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "beads_in_tray": 3,
+                "total_beads": 3,
+                "pour_roll_deg": 160.4,
+                "bead_pos": [
+                  [
+                    0.075,
+                    0.094,
+                    0.018
+                  ],
+                  [
+                    0.084,
+                    0.109,
+                    0.018
+                  ],
+                  [
+                    0.055,
+                    0.099,
+                    0.018
+                  ]
+                ],
+                "tray_xy": [
+                  0.062,
+                  0.104
+                ]
+              }
+            }
+          }
+        },
+        "T3_combined_stress": {
+          "description_vi": "Kết hợp ma sát -15% & khối lượng +20%",
+          "passed": 4,
+          "trials": 4,
+          "pass_rate_pct": 100.0,
+          "per_skill": {
+            "InHandCubeRotate": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "rotation_3d_deg": 110.4,
+                "yaw_delta_deg": 3.9,
+                "cycle_progression_deg": [
+                  97.7,
+                  85.8
+                ],
+                "cube_z_m": 0.204,
+                "dist_to_palm_mm": 86.5,
+                "on_hand": true
+              }
+            },
+            "ValveDialTurn": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "valve_turned_deg": 112.5,
+                "target_deg": 90.0
+              }
+            },
+            "MicroPinchInsert": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "lifted_z_mm": 74.3,
+                "socket_xy_err_mm": 9.7,
+                "final_z_mm": 35.2
+              }
+            },
+            "BottleTiltPour": {
+              "status": "PASS",
+              "verdict": {
+                "passed": true,
+                "beads_in_tray": 3,
+                "total_beads": 3,
+                "pour_roll_deg": 160.4,
+                "bead_pos": [
+                  [
+                    0.066,
+                    0.106,
+                    0.018
+                  ],
+                  [
+                    0.035,
+                    0.105,
+                    0.018
+                  ],
+                  [
+                    0.079,
+                    0.092,
+                    0.018
+                  ]
+                ],
+                "tray_xy": [
+                  0.062,
+                  0.104
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "shadow_24dof_lerobot": {
+      "codebase_version": "v2.1",
+      "robot_type": "shadow_dexterous_hand_24dof_plus_6dof_wrist",
+      "total_episodes": 4,
+      "total_frames": 395,
+      "action_dim": 26,
+      "state_dim": 32,
+      "fps": 25
     }
   },
   "lerobot_info": {
@@ -651,62 +969,86 @@ window.VMIMIC_DATA = {
   },
   "videos": [
     {
-      "src": "assets/dexarm_turntable_360.mp4",
-      "title": "1. DexArm-22 (22-DOF · 5 Ngón) — Quay 360° Studio Showcase",
+      "src": "assets/shadow_turntable_360.mp4",
+      "title": "1. Shadow Hand 24-DOF (CAD Chính Hãng) — 360° Studio & DexPilot IK",
       "status": "PASS",
-      "caption": "Trình diễn 360° Cánh tay 6-DOF + Bàn tay 5 ngón 16-DOF đối ngẫu, đệm tiếp xúc mềm (condim=4) · Đã xuất LeRobotDataset v2.1 (22-DOF · 1.134 frames) & OOD Gauntlet 12/12 PASS."
+      "caption": "Bàn tay giống người 24-DOF (Google DeepMind MuJoCo Menagerie, Apache-2.0) + cổ tay 6-DOF + 6 cảm biến xúc giác <touch> · Tái tạo chính xác kẹp OK, Peace V, Tripod, vòm ngón út LFJ5 (9–12 ms/khung)."
+    },
+    {
+      "src": "assets/shadow_inhandcuberotate.mp4",
+      "title": "2. Shadow Hand 24-DOF — InHandCubeRotate (Lật khối 6 màu 124°)",
+      "status": "PASS",
+      "caption": "Tận dụng khớp vòm lòng bàn tay LFJ5 + ngón áp út lật khối 6 màu >90° trên lòng bàn tay (Tím → Xanh ngọc) · PASS 5/5 (100%) · Xúc giác 50.39 N."
+    },
+    {
+      "src": "assets/shadow_valvedialturn.mp4",
+      "title": "3. Shadow Hand 24-DOF — ValveDialTurn (Vặn van công nghiệp 3 chấu)",
+      "status": "PASS",
+      "caption": "Dạng rộng 5 ngón cài khớp bánh răng vào 3 chấu van khớp xoay thật + bù đồng trục 6-DOF · Vặn 107,2° (đích ≥ 90°) · PASS 4/5."
+    },
+    {
+      "src": "assets/shadow_micropinchinsert.mp4",
+      "title": "4. Shadow Hand 24-DOF — MicroPinchInsert (Kẹp chốt 18mm Cái–Trỏ)",
+      "status": "PASS",
+      "caption": "Kẹp tinh vi bằng riêng Ngón Cái + Ngón Trỏ (DexPilot Pinch, 3 ngón sau co gọn) & cắm hốc đích · PASS 5/5 (100%) · Sai số 12,8 mm · Xúc giác 18.8 N."
+    },
+    {
+      "src": "assets/shadow_bottletiltpour.mp4",
+      "title": "5. Shadow Hand 24-DOF — BottleTiltPour (Ôm 5 ngón & Rót 3/3 bi)",
+      "status": "PASS",
+      "caption": "Ôm cốc rỗng 8 vách (Power Wrap 5 ngón) + xoay cổ tay 6-DOF vòng kín rót 3/3 viên bi vào khay xanh · PASS 4/5 · OOD 11/12 (91,7%)."
     },
     {
       "src": "assets/dexarm_colorsort.mp4",
-      "title": "2. DexArm-22 (5 Ngón) — ColorSort (Phân loại 3 màu)",
+      "title": "6. DexArm-22 (5 Ngón · 22-DOF) — ColorSort (Phân loại 3 màu)",
       "status": "PASS",
       "caption": "Phân loại 3 khối màu xáo trộn vào 3 khay đúng màu · PASS 5/5 · IK 0.42 mm · Lực 20.47 N."
     },
     {
       "src": "assets/dexarm_kittingpack.mp4",
-      "title": "3. DexArm-22 (5 Ngón) — KittingPack (3 Hình · Power/Tripod/Pinch)",
+      "title": "7. DexArm-22 (5 Ngón · 22-DOF) — KittingPack (3 Hình · Power/Tripod/Pinch)",
       "status": "PASS",
       "caption": "Tự chuyển đổi 3 thế tay thích ứng đóng gói 3 hình khối vào khay Kit · PASS 5/5 · IK 0.4 mm."
     },
     {
       "src": "assets/dexarm_precisionstack.mp4",
-      "title": "4. DexArm-22 (5 Ngón) — PrecisionStack (Xếp chồng 2 tầng)",
+      "title": "8. DexArm-22 (5 Ngón) — PrecisionStack (Xếp chồng 2 tầng)",
       "status": "PASS",
       "caption": "Đặt khối đỏ chính tâm lên khối đế xanh dương, thả tay và kiểm định lắng ổn định · PASS 5/5 · IK 0.53 mm."
     },
     {
       "src": "assets/dexarm_pushalign.mp4",
-      "title": "5. DexArm-22 (5 Ngón) — PushAlign (Đẩy phẳng 4 ngón)",
+      "title": "9. DexArm-22 (5 Ngón) — PushAlign (Đẩy phẳng 4 ngón)",
       "status": "PASS",
       "caption": "Thao tác phi kẹp: gập gọn ngón cái, duỗi phẳng 4 ngón đẩy linh kiện vào vùng QA xanh · PASS 5/5 · IK 0.48 mm."
     },
     {
       "src": "assets/human_to_robot_splitscreen.mp4",
-      "title": "6. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot MuJoCo",
+      "title": "10. Chia đôi màn hình: Tay người (21 khớp · NĐ 13) -> Robot MuJoCo",
       "status": "PASS",
       "caption": "Chuyển động bàn tay người qua MediaPipe + Top-Down Inverse-Depth + Auto-Blur NĐ 13 điều khiển trực tiếp robot trong MuJoCo."
     },
     {
       "src": "assets/ur5e_lift_pass.mp4",
-      "title": "7. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
+      "title": "11. UR5e + Robotiq (6-DOF) — Cross-Embodiment",
       "status": "PASS",
       "caption": "Cùng 1 quy trình thao tác người, tự động ánh xạ sang robot công nghiệp hãng khác (Franka Panda 7,8 mm · UR5e 8,1 mm)."
     },
     {
       "src": "assets/panda_pickplace_can.mp4",
-      "title": "8. Franka Panda — PickPlaceCan (Đóng gói chia ngăn)",
+      "title": "12. Franka Panda — PickPlaceCan (Đóng gói chia ngăn)",
       "status": "PASS",
       "caption": "Gắp - nâng qua vách - chia ngăn sản xuất/kho · PASS 5/5 · Sai số 8.78 mm."
     },
     {
       "src": "assets/vmimic_policy_unseen.mp4",
-      "title": "9. V-Mimic Neural Policy tự hành trên bố cục Unseen",
+      "title": "13. V-Mimic Neural Policy tự hành trên bố cục Unseen",
       "status": "PASS",
       "caption": "Mạng neural huấn luyện từ dữ liệu V-Mimic tự điều khiển vòng kín trên bố cục mới (Unseen Success: 91.7%)."
     },
     {
       "src": "assets/panda_reject_audit.mp4",
-      "title": "10. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
+      "title": "14. Cổng Physics Gate chặn mẫu lỗi (Stress-Test Ep #003)",
       "status": "REJECT",
       "caption": "Mẫu cố tình lệch tâm kẹp bị MuJoCo Physics Gate chặn tự động và gửi telemetry cho VNPT V Swift Failure Reasoner chẩn đoán."
     }

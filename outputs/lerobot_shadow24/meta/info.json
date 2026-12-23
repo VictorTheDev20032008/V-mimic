@@ -1,0 +1,69 @@
+{
+  "codebase_version": "v2.1",
+  "robot_type": "shadow_dexterous_hand_24dof_plus_6dof_wrist",
+  "total_episodes": 4,
+  "total_frames": 395,
+  "total_tasks": 4,
+  "fps": 25,
+  "features": {
+    "observation.state": {
+      "dtype": "float32",
+      "shape": [
+        32
+      ],
+      "names": [
+        "wrist6_qpos(6)",
+        "shadow20_tendon_qpos(20)",
+        "tactile_6zone_n(6)"
+      ]
+    },
+    "action": {
+      "dtype": "float32",
+      "shape": [
+        26
+      ],
+      "names": [
+        "base_a_x",
+        "base_a_y",
+        "base_a_z",
+        "base_a_roll",
+        "base_a_pitch",
+        "base_a_yaw",
+        "rh_A_WRJ2",
+        "rh_A_WRJ1",
+        "rh_A_THJ5",
+        "rh_A_THJ4",
+        "rh_A_THJ3",
+        "rh_A_THJ2",
+        "rh_A_THJ1",
+        "rh_A_FFJ4",
+        "rh_A_FFJ3",
+        "rh_A_FFJ0",
+        "rh_A_MFJ4",
+        "rh_A_MFJ3",
+        "rh_A_MFJ0",
+        "rh_A_RFJ4",
+        "rh_A_RFJ3",
+        "rh_A_RFJ0",
+        "rh_A_LFJ5",
+        "rh_A_LFJ4",
+        "rh_A_LFJ3",
+        "rh_A_LFJ0"
+      ]
+    },
+    "observation.images.hero": {
+      "dtype": "video",
+      "shape": [
+        480,
+        640,
+        3
+      ]
+    }
+  },
+  "sovereign_metadata": {
+    "platform": "V-Mimic Studio v5.0",
+    "hand_asset": "google-deepmind/mujoco_menagerie/shadow_hand (Apache-2.0)",
+    "retargeting_engine": "AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection + One-Euro Filter",
+    "decree_13_compliant": true
+  }
+}

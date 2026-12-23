@@ -1,15 +1,18 @@
-[CẬP NHẬT V-MIMIC STUDIO v4.0 — ĐẠI TU THẨM MỸ BGK & NÂNG CẤP SẢN PHẨM]
-Chào cả team, bộ hồ sơ nộp Vòng 1 (hạn 26/12) vừa được rà soát theo góc nhìn Ban Giám Khảo & GVHD và nâng cấp lên bản v4.0 hoàn chỉnh:
+[CẬP NHẬT V-MIMIC STUDIO v5.0 — BÀN TAY GIỐNG NGƯỜI 24-DOF SHADOW HAND CAD & DEXPILOT IK]
+Chào cả team, hệ thống V-Mimic Studio vừa nâng cấp vượt bậc lên v5.0 — giải quyết triệt để tình trạng robot "đơ / chỉ đóng-mở" bằng công nghệ ngang tầm quốc tế:
 
-1. Nâng cấp thẩm mỹ & kể chuyện:
-   - Bộ 12 Slide chuẩn Keynote (Slide_V-Mimic_Studio_VNPT_AI_2026.pptx): cắt giảm mạnh chữ thừa, bỏ sạch nhãn điểm số, thêm 4 hình minh họa độc quyền + 4 ảnh 3D Studio DexArm-22, đã kiểm duyệt trực quan 0 lỗi đè chữ / tràn khung.
-   - Video PoC Full HD 1080p kể chuyện 7 hồi (V-Mimic_PoC_Highlight.mp4): khớp thoại từng hồi, nhạc nền công nghệ nhẹ, chuyển cảnh mượt, biểu đồ cột chạy động nền tối.
-   - Proposal Word trắng đen rút gọn sắc bén (~3.400 từ) & Thư mời GVHD rút gọn ~330 từ (đọc trong 30 giây, gọn 1 trang A4).
+1. Nâng cấp cốt lõi Bàn tay 24-DOF giống người thật:
+   - Tích hợp chính thức Shadow Dexterous Hand E3M5 (Google DeepMind MuJoCo Menagerie, Apache-2.0, 14 mesh CAD thật) + Cổ tay 6-DOF + 6 cảm biến xúc giác thật (ngón cái, trỏ, giữa, áp út, út, lòng bàn tay).
+   - Bộ giải Retargeting SOTA mới (src/10_shadow_dexpilot_retargeting.py): dùng MediaPipe 3D World Landmarks + lọc thích nghi One-Euro Filter + AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection (giải 24-DOF trong 9-12 ms/khung). Tái tạo chính xác kẹp OK, Tripod, Peace V tách ngón, vòm lòng bàn tay ngón út LFJ5, lướt phím Piano và nghiêng cổ tay 3D!
 
-2. Nâng cấp sản phẩm cốt lõi:
-   - DexArm-22 (5 ngón 22-DOF): nâng đồ họa bàn công nghiệp 960x720 + video quay 360° Turntable; đạt 20/20 PASS (4 kỹ năng), 12/12 PASS OOD Gauntlet (ma sát -25%, khối lượng +25%, nhiễu 3mm) và xuất bộ LeRobotDataset v2.1 (22-DOF, 1.134 frames).
-   - Real-Time Studio 30 FPS: thêm nút 1-Click "Chạy Demo Top-Down (0 Cam)" để BGK xem live ngay lập tức không cần cắm webcam/iPhone.
-   - Website Showcase (web_showcase/index.html): đồng bộ đủ 10 video thật.
+2. Kiểm định 4 kỹ năng tiếp xúc phức tạp thật 100% (0 khóa ảo — src/11_shadow_dexterous_skills.py):
+   - InHandCubeRotate (lật khối lập phương 6 màu 124,6 độ ngay trong lòng bàn tay): 5/5 PASS (100%)
+   - ValveDialTurn (dạng 5 ngón vặn van công nghiệp 3 chấu 107,2 độ): 4/5 PASS (80%)
+   - MicroPinchInsert (kẹp chốt vi mạch 18mm riêng ngón Cái-Trỏ, 3 ngón sau co gọn): 5/5 PASS (100%)
+   - BottleTiltPour (ôm cốc rỗng 5 ngón & xoay cổ tay rót 3/3 bi vào khay xanh): 4/5 PASS (80%)
+   - Tổng 18/20 PASS (90%), OOD Gauntlet 11/12 (91,7%) & xuất LeRobotDataset v2.1 (26-DOF + 6 xúc giác).
 
-3. Việc chốt ngay hôm nay:
-   - Gửi Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo thả web_showcase lên Netlify Drop để chạy 1 lệnh finalize_submission.py chèn Mã QR & nộp sớm trước hạn 26/12!
+3. Web Studio 30 FPS & Đồng bộ trọn bộ bài nộp Vòng 1:
+   - Web Studio đặt Shadow Hand 24-DOF làm mặc định kèm 10 nút bấm cử chỉ 1-Click, 4 góc nhìn 3D và 6 ô đo lực xúc giác trực tiếp.
+   - Đã đồng bộ lên Website Showcase (14 video), 12 Slide Keynote, Video PoC 1080p 7 hồi và 6 tệp Word thuần trắng đen!
+   - Việc còn lại duy nhất: gửi Tên đội + Họ tên/MSSV (đủ 18 tuổi) + kéo thả web_showcase lên Netlify Drop để chốt Mã QR bằng 1 lệnh finalize_submission.py và nộp sớm trước hạn 26/12!

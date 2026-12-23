@@ -1,0 +1,91 @@
+{
+  "robot_spec": "Official Shadow Dexterous Hand E3M5 (24-DOF CAD, Apache-2.0) + 6-DOF SE(3) Wrist + 6-Zone Tactile",
+  "retargeting_engine": "AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection + One-Euro Filter",
+  "total_trials": 20,
+  "total_passed": 18,
+  "overall_pass_rate_pct": 90.0,
+  "skills": {
+    "InHandCubeRotate": {
+      "description_vi": "Xoay khối lập phương 6 màu trong lòng bàn tay (>= 65°) bằng Finger Gaiting 5 ngón",
+      "trials": 5,
+      "passed": 5,
+      "pass_rate_pct": 100.0,
+      "mean_peak_tactile_n": 50.39,
+      "sample_verdict": {
+        "passed": true,
+        "rotation_3d_deg": 124.6,
+        "yaw_delta_deg": 7.5,
+        "cycle_progression_deg": [
+          111.4,
+          92.9
+        ],
+        "cube_z_m": 0.205,
+        "dist_to_palm_mm": 91.6,
+        "on_hand": true
+      },
+      "video_file": "shadow_dexterous/videos/shadow_inhandcuberotate_demo.mp4"
+    },
+    "ValveDialTurn": {
+      "description_vi": "Vặn van công nghiệp 3 chấu (>= 90°) bằng kẹp Tripod + xoay cổ tay 6-DOF",
+      "trials": 5,
+      "passed": 4,
+      "pass_rate_pct": 80.0,
+      "mean_peak_tactile_n": 23.83,
+      "sample_verdict": {
+        "passed": true,
+        "valve_turned_deg": 107.2,
+        "target_deg": 90.0
+      },
+      "video_file": "shadow_dexterous/videos/shadow_valvedialturn_demo.mp4"
+    },
+    "MicroPinchInsert": {
+      "description_vi": "Kẹp chốt vi mạch 15 mm bằng đầu ngón cái–trỏ (DexPilot Pinch) & cắm hốc đích",
+      "trials": 5,
+      "passed": 5,
+      "pass_rate_pct": 100.0,
+      "mean_peak_tactile_n": 18.8,
+      "sample_verdict": {
+        "passed": true,
+        "lifted_z_mm": 74.8,
+        "socket_xy_err_mm": 12.8,
+        "final_z_mm": 34.5
+      },
+      "video_file": "shadow_dexterous/videos/shadow_micropinchinsert_demo.mp4"
+    },
+    "BottleTiltPour": {
+      "description_vi": "Ôm cốc rỗng 5 ngón (Power Wrap) & nghiêng cổ tay 95° rót 3 viên linh kiện vào khay",
+      "trials": 5,
+      "passed": 4,
+      "pass_rate_pct": 80.0,
+      "mean_peak_tactile_n": 72.91,
+      "sample_verdict": {
+        "passed": true,
+        "beads_in_tray": 3,
+        "total_beads": 3,
+        "pour_roll_deg": 160.4,
+        "bead_pos": [
+          [
+            0.067,
+            0.063,
+            0.039
+          ],
+          [
+            0.083,
+            0.086,
+            0.02
+          ],
+          [
+            0.071,
+            0.075,
+            0.024
+          ]
+        ],
+        "tray_xy": [
+          0.067,
+          0.099
+        ]
+      },
+      "video_file": "shadow_dexterous/videos/shadow_bottletiltpour_demo.mp4"
+    }
+  }
+}

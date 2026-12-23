@@ -610,14 +610,14 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v4.0)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 23/12/2026 - Phiên bản v5.0)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã đại tu thẩm mỹ & kiểm định BGK hoàn chỉnh (v4.0): 12 Slide chuẩn Keynote (0 đè chữ, 0 nhãn điểm thừa, 4 hình minh họa độc quyền), Video PoC Full HD 1080p kể chuyện 7 hồi có nhạc nền & thoại khớp từng cảnh, Proposal tinh gọn 3.500 từ, Thư GVHD 330 từ đọc trong 30 giây, DexArm-22 Studio 3D (20/20 PASS + 12/12 OOD Gauntlet + xuất LeRobot 22-DOF) và 1-Click Live Demo Studio."),
+            ("Trạng thái gói nộp Vòng 1 (hạn 26/12/2026): ", "Đã nâng cấp lên phiên bản đột phá v5.0: tích hợp chính thức Bàn tay giống người 24-DOF Shadow Hand CAD (Apache-2.0 từ Google DeepMind) + bộ giải AnyTeleop/DexPilot IK + lọc thích nghi One-Euro Filter (9-12 ms/khung), kiểm chứng 4 kỹ năng tiếp xúc phức tạp thật 100% đạt 18/20 PASS (90%) và 11/12 OOD (91,7%), xuất LeRobotDataset v2.1 (26-DOF + 6 kênh xúc giác), nâng cấp Real-Time Studio 30 FPS với 10 nút cử chỉ 1-Click, 4 góc nhìn 3D và đồng bộ trọn bộ 12 Slide Keynote, Video PoC Full HD 1080p, Website 14 video và 6 tệp Word thuần trắng đen."),
             ("Việc còn lại duy nhất cả đội cần chốt: ", "Kiểm tra điều kiện đủ 18 tuổi cho tất cả thành viên; chốt tên đội và họ tên MSSV từng bạn; kéo thả web_showcase lên Netlify Drop lấy link gắn Mã QR qua 1 lệnh finalize_submission.py và nộp sớm trước 26/12."),
         ],
         font_size_pt=10.5,
@@ -634,19 +634,19 @@ def build_update_log(out_path: Path) -> None:
                 "Nghiên cứu toàn tập VNPT AI 2026 (01 đến 06). Dựng môi trường Python 3.10 sạch qua uv, hoàn thiện 5 mô-đun src/01..04, chạy lô đa robot Panda và UR5e (8/10 PASS, sai số 7,6 - 8,2 mm), xuất LeRobotDataset v2.1 và chuẩn hóa toàn bộ file Word thuần trắng đen.",
             ],
             [
-                "v2.0 - v2.1",
-                "22/12/2026\n(Nâng cấp R1)",
-                "Chạy PickPlaceCan 5/5 PASS (100%, sai số 8,78 mm), Ablation vòng kín 12 bố cục Unseen tăng từ 0,0% lên 91,7% (Q-Score 95,8%), kiểm thử nhiễu OOD T0-T3 đạt 82,5% (33/40 tập), dựng 10 hình 300 DPI, 14 Slide, Video PoC lồng tiếng Việt, Website Showcase và Cẩm nang bàn giao A-Z cho Lead.",
+                "v2.0 - v2.3",
+                "22 - 23/12/2026\n(30 FPS Studio)",
+                "Chạy PickPlaceCan 5/5 PASS, Ablation vòng kín 12 bố cục Unseen tăng từ 0,0% lên 91,7% (Q-Score 95,8%), OOD Policy 82,5% (33/40), nâng cấp Real-Time Studio 30 FPS trên FastAPI (tách 3 luồng chống lag, kéo-thả Video MP4/MOV và DroidCam iPhone Wi-Fi/USB).",
             ],
             [
-                "v2.2 - v2.3",
-                "23/12/2026\n(30 FPS Studio)",
-                "Nâng cấp toàn diện sang V-Mimic Real-Time Studio 30 FPS trên FastAPI (src/studio_server.py + src/studio_ui/) tách 3 luồng chống lag hoàn toàn, hỗ trợ kéo-thả Video MP4/MOV tự trích xuất CSV/JSON/NPZ và kết nối trực tiếp DroidCam iPhone (Wi-Fi IP và USB), làm sạch 100% UI/UX chuẩn production cho BGK.",
+                "v3.0 - v4.0",
+                "23/12/2026\n(DexArm-22 &\nĐại tu BGK)",
+                "Xây dựng cánh tay 5 ngón 22-DOF DexArm-22 đạt 20/20 PASS trên 4 kỹ năng công nghiệp (ColorSort, KittingPack, PrecisionStack, PushAlign) và 12/12 OOD Gauntlet, xuất LeRobot 22-DOF (1.134 frames). Đại tu 12 Slide chuẩn Keynote (0 đè chữ, 0 nhãn điểm thừa), Video PoC 1080p kể chuyện 7 hồi và tinh gọn Proposal cùng Thư mời GVHD 1 trang A4.",
             ],
             [
-                "v3.0\n(Mới nhất)",
-                "23/12/2026\n(DexArm-22 &\nTop-Down)",
-                "Xây dựng hoàn chỉnh Cánh tay công nghiệp 5 ngón 22-DOF (V-Mimic DexArm-22: 6-DOF DLS IK + 16-DOF bàn tay 5 ngón đối diện, đệm mềm condim=4, chạy live 48 Hz trên CPU) trong src/09_dexterous_arm_skills.py. Đạt 20/20 PASS (100%) trên 4 kỹ năng công nghiệp sau kiểm định thả tay và lắng ổn định: ColorSort (5/5, IK 0,42mm), KittingPack 3 hình Power/Tripod/Pinch (5/5, IK 0,40mm), PrecisionStack xếp chồng 2 tầng (5/5, IK 0,53mm) và PushAlign đẩy phẳng 4 ngón (5/5, IK 0,48mm). Triển khai hình học Camera Top-Down đặt thẳng đứng trên mặt bàn (tay gần camera = cao xa bàn, tay xa camera = sát bàn) kèm hiệu chuẩn nhanh 2 điểm ngay trên Studio 30 FPS và đồng bộ toàn bộ Proposal, 14 Slide, Video PoC, Website 9 video & Team Docs.",
+                "v5.0\n(Mới nhất)",
+                "23/12/2026\n(Shadow Hand\n24-DOF CAD)",
+                "Tích hợp chính thức Bàn tay giống người 24-DOF Shadow Dexterous Hand E3M5 (14 mesh CAD thật, Apache-2.0 DeepMind) + Cổ tay 6-DOF + 6 cảm biến xúc giác <touch> trong assets/shadow_hand/ và src/10..11. Xây dựng bộ giải SOTA MediaPipe 3D world_landmarks + One-Euro Filter + AnyTeleop Keypoint-Vector + DexPilot Sigmoid Pinch Projection (9-12 ms/khung). Kiểm chứng 4 kỹ năng tinh xảo vượt xa đóng-mở: InHandCubeRotate lật khối 124,6 độ (5/5), ValveDialTurn vặn van 3 chấu 107,2 độ (4/5), MicroPinchInsert kẹp chốt 18mm sai số 12,8 mm (5/5) và BottleTiltPour rót 3/3 bi (4/5) đạt tổng 18/20 PASS (90%), OOD 11/12 (91,7%) và xuất LeRobot v2.1 (26-DOF + 6 xúc giác). Nâng cấp Studio 30 FPS với 10 nút cử chỉ 1-Click, 4 góc cam 3D và đồng bộ toàn bộ Slide, Video 1080p, Website 14 video và hồ sơ Word.",
             ],
         ],
         col_widths_cm=[2.1, 2.5, 11.9],
@@ -654,11 +654,11 @@ def build_update_log(out_path: Path) -> None:
     )
 
     _add_heading(doc, "2. Danh mục tệp mới nhất từng thành viên cần mở xem")
-    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen v3.0 đã nhúng đủ 5 biểu đồ trắng đen 300 DPI (gồm 4 kỹ năng DexArm-22), English Executive Summary, bảng Ablation và OOD T0-T3.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 14 Slide thuyết trình 16:9 thiết kế hiện đại, cập nhật đủ chỉ số v3.0 (DexArm-22 20/20 PASS & Top-Down 30 FPS Studio).", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC HD 720p có lồng giọng thuyết minh tiếng Việt trình chiếu đầy đủ 4 kỹ năng 5 ngón DexArm-22, đa robot, Physics Gate và Ablation 91,7%.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase tương tác có 9 video mô phỏng thật (gồm 4 video DexArm-22), bảng OOD T0-T3, trình xem JSON 4 API VNPT AI và Máy tính ROI.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "5. src/studio_server.py (Real-Time Studio 30 FPS): ", "Chạy bằng lệnh uvicorn src.studio_server:app --port 8000 để kết nối DroidCam iPhone đặt thẳng đứng trên bàn hoặc kéo-thả video tự trích xuất dữ liệu 22-DOF.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/Proposal_V-Mimic_Studio_VNPT_AI_2026.docx: ", "Bản Proposal Word thuần trắng đen v5.0 (~3.400 từ, 0 nhãn điểm thi) đã nhúng đủ 5 biểu đồ trắng đen 300 DPI (gồm Shadow Hand 24-DOF và DexArm-22).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx: ", "Bộ 12 Slide chuẩn Keynote thẩm mỹ cao, trình bày nổi bật Shadow Hand 24-DOF CAD, DexPilot IK, 4 kỹ năng phức tạp và Ablation 91,7%.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "3. proposal_round1/V-Mimic_PoC_Highlight.mp4: ", "Video PoC Full HD 1080p 7 hồi có lồng tiếng Việt khớp từng cảnh và nhạc nền công nghệ, trình chiếu 360 độ Shadow Hand 24-DOF cùng 4 kỹ năng tinh xảo.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. web_showcase/index.html: ", "Website Showcase tương tác có 14 video mô phỏng thật (gồm 5 video Shadow Hand 24-DOF, 4 video DexArm-22, Cobots & Policy), bảng OOD và Máy tính ROI.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "5. src/studio_server.py (Real-Time Studio 30 FPS): ", "Chạy bằng lệnh uvicorn src.studio_server:app --port 8000 để trải nghiệm trực tiếp Shadow Hand 24-DOF qua 10 nút cử chỉ 1-Click (OK Pinch, Peace V, Vòm Út LFJ5, Lướt Piano) hoặc DroidCam iPhone.", indent_cm=0.7, space_after_pt=3)
 
     _add_heading(doc, "3. Hành động ngay ngày 23 - 24/12 cho cả đội")
     _add_para(doc, "Bước 1 (Kiểm tra hợp lệ): ", "Xác nhận tất cả thành viên đủ 18 tuổi và điền tên vào bảng phân công ở tệp 03.", indent_cm=0.7, space_after_pt=3)

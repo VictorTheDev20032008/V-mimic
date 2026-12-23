@@ -11,7 +11,12 @@
 
   document.getElementById("kpiAblation").textContent = `+${gain}%`;
   const dexAll = D.benchmark.dexarm_22dof_multiskill;
-  if (dexAll) {
+  const shAll = D.benchmark.shadow_24dof_dexterous_skills;
+  if (shAll && dexAll) {
+    const pSum = (shAll.total_passed || 0) + (dexAll.total_passed || 0);
+    const tSum = (shAll.total_trials || 0) + (dexAll.total_trials || 0);
+    document.getElementById("kpiValidity").textContent = `${pSum}/${tSum} (${((100 * pSum) / tSum).toFixed(0)}%)`;
+  } else if (dexAll) {
     document.getElementById("kpiValidity").textContent = `${dexAll.total_passed}/${dexAll.total_trials} (100%)`;
   } else {
     document.getElementById("kpiValidity").textContent = `${D.manifest.qa_report.physical_validity_rate_pct}%`;
@@ -172,13 +177,36 @@
   document.getElementById("ablationNote").textContent =
     `Giao thức: ${ab.protocol}. Kết quả đo thật cho thấy nhân bản V-Mimic + Physics Gate tăng +${gain}% tỷ lệ thành công trên vị trí chưa từng thấy.`;
 
-  // Multi-task + DexArm-22 + OOD T0-T3 table
+  // Multi-task + ShadowHand-24 + DexArm-22 + OOD T0-T3 table
   const pp = D.benchmark.pickplace_can;
+  const sh = D.benchmark.shadow_24dof_dexterous_skills;
+  const shOod = D.benchmark.shadow_24dof_ood_gauntlet;
+  const shLr = D.benchmark.shadow_24dof_lerobot;
   const dex = D.benchmark.dexarm_22dof_multiskill;
   const dexOod = D.benchmark.dexarm_22dof_ood_gauntlet;
   const dexLr = D.benchmark.dexarm_22dof_lerobot;
   const ood = D.benchmark.ood_robustness_t0_t3;
   let dexRows = "";
+  if (sh && sh.skills) {
+    const shDesc = {
+      InHandCubeRotate: "Lật khối 6 màu 124° trong lòng bàn tay (khớp vòm LFJ5 + RF)",
+      ValveDialTurn: "Vặn van công nghiệp 3 chấu 107° (5 ngón đồng trục 6-DOF)",
+      MicroPinchInsert: "Kẹp chốt 18mm bằng riêng Cái–Trỏ (DexPilot Pinch · 12,8 mm)",
+      BottleTiltPour: "Ôm cốc 5 ngón Power Wrap & rót 3/3 viên bi vào khay",
+    };
+    ["InHandCubeRotate", "ValveDialTurn", "MicroPinchInsert", "BottleTiltPour"].forEach((k) => {
+      const s = sh.skills[k];
+      if (s) {
+        dexRows += `<tr><td><strong>Shadow Hand 24-DOF · ${k}</strong></td><td><strong>${s.pass_rate_pct}%</strong> (${s.passed}/${s.trials})</td><td>Xúc giác ${s.mean_peak_tactile_n} N</td><td>${shDesc[k]}</td></tr>`;
+      }
+    });
+  }
+  if (shOod) {
+    dexRows += `<tr><td><strong>Shadow Hand 24-DOF · OOD Gauntlet (T1–T3)</strong></td><td><strong>${shOod.overall_pass_rate_pct}%</strong> (${shOod.total_passed}/${shOod.total_trials})</td><td>Ma sát -20% · Khối lượng +25%</td><td>Bền vững vật lý 3 tầng nhiễu trên 4 kỹ năng tinh xảo</td></tr>`;
+  }
+  if (shLr) {
+    dexRows += `<tr><td><strong>Shadow Hand 24-DOF · LeRobotDataset v2.1</strong></td><td><strong>${shLr.total_episodes} tập</strong> (${shLr.total_frames} khung)</td><td>action_dim=${shLr.action_dim} · state_dim=${shLr.state_dim} (+6 tactile)</td><td>Parquet + MP4 26-DOF + 6 kênh xúc giác chuẩn VLA</td></tr>`;
+  }
   if (dex && dex.skills) {
     const mapDesc = {
       ColorSort: "Phân loại 3 khối màu vào 3 khay (Power Grasp)",

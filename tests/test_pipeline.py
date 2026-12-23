@@ -179,18 +179,21 @@ def test_fastapi_studio_v3_endpoints_and_clean_ui() -> None:
     client = TestClient(srv.app)
     r_idx = client.get("/")
     assert r_idx.status_code == 200
+    assert "Shadow Hand 24-DOF" in r_idx.text
     assert "DexArm 5-Finger (22-DOF)" in r_idx.text
     assert "Top-Down" in r_idx.text
 
     st = client.get("/api/status").json()
-    assert st["robot_name"] == "DexArm5"
+    assert st["robot_name"] == "ShadowHand24"
     assert st["camera_view"] == "top_down"
 
     sim = client.get("/api/simulation").json()
+    assert len(sim["shadow"]["demos"]) == 4
     assert len(sim["dexarm"]["demos"]) == 4
 
     bm = client.get("/api/benchmarks").json()
     assert bm["dexarm_22dof_multiskill"]["overall_pass_rate_pct"] == 100.0
+    assert bm["shadow_24dof_dexterous_skills"]["overall_pass_rate_pct"] >= 85.0
 
     # Đảm bảo không còn chuỗi demo nội bộ thiếu chuyên nghiệp trên giao diện sản xuất
     banned = ("chờ API BTC", "Simulated Ready")
@@ -252,3 +255,62 @@ def test_v4_deliverables_conciseness_and_zero_rubric_labels() -> None:
     assert words <= 4200, f"Proposal too verbose ({words} words > 4200)"
     assert not re.search(r"\(\d+\s*ĐIỂM\)", prop_md), "Proposal still contains '(X ĐIỂM)' header tag!"
     assert not re.search(r"\(\d+đ\)", prop_md), "Proposal still contains '(Xđ)' header tag!"
+
+
+def test_shadow24_dexpilot_retargeter_and_complex_skills() -> None:
+    sh_ret = _load("10_shadow_dexpilot_retargeting.py", "test_shadow_ret")
+    sh_sk = _load("11_shadow_dexterous_skills.py", "test_shadow_skills")
+
+    # 1. Kiểm thử giải DexPilot + AnyTeleop 24-DOF trên các cử chỉ tinh xảo (< 30 ms, phân biệt đúng cử chỉ & khoảng kẹp)
+    ret = sh_ret.ShadowDexPilotRetargeter(filter_enabled=False)
+    for pid, expected_gest in [("ok_pinch", "TH-FF PINCH"), ("peace_splay", "PEACE SPLAY"), ("pinky_opposition", "TH-LF PINCH")]:
+        pose = next(p for p in sh_ret.DEXTEROUS_POSE_LIBRARY if p["id"] == pid)
+        lm = sh_ret.generate_synthetic_human_hand_3d(**pose["params"])
+        ret.reset()
+        out = ret.retarget(lm, n_iters=5)
+        assert out["ctrl_20"].shape == (20,)
+        assert out["solve_ms"] < 35.0, f"Slow IK solve: {out['solve_ms']} ms"
+        assert out["gesture_label"] == expected_gest, f"Expected {expected_gest}, got {out['gesture_label']}"
+        if pid == "ok_pinch":
+            assert out["robot_pinch_mm"][0] < 32.0, f"OK pinch too wide: {out['robot_pinch_mm']}"
+
+    # 2. Kiểm thử vật lý thật 2 kỹ năng tinh xảo đại diện trên Shadow Hand 24-DOF
+    for sk in ("InHandCubeRotate", "MicroPinchInsert"):
+        runner = sh_sk.ShadowSkillRunner(skill=sk, seed=42, width=160, height=120)
+        res = runner.run(record_video_path=None)
+        runner.close()
+        assert res["status"] == "PASS" and res["verdict"]["passed"] is True, f"Shadow skill {sk} failed: {res}"
+        assert res["peak_tactile_n"] > 1.0
+
+
+def test_studio_v5_shadow24_live_poses_and_lerobot_26dof() -> None:
+    import time
+    from fastapi.testclient import TestClient
+    import src.studio_server as srv
+
+    client = TestClient(srv.app)
+
+    r_start = client.post(
+        "/api/camera/start",
+        json={"mode": "demo_sim", "robot": "ShadowHand24", "task": "InHandCubeRotate", "sim_camera": "closeup_cam"},
+    )
+    assert r_start.status_code == 200
+    try:
+        r_pose = client.post("/api/camera/demo_pose", json={"pose_id": "peace_splay"})
+        assert r_pose.status_code == 200 and r_pose.json()["demo_pose_id"] == "peace_splay"
+        time.sleep(0.95)
+        st = client.get("/api/status").json()
+        assert st["active"] is True
+        assert st["robot_name"] == "ShadowHand24"
+        assert st["gesture_label"] == "PEACE SPLAY"
+        assert "thumb" in st["tactile_6"] and "palm" in st["tactile_6"]
+    finally:
+        client.post("/api/camera/stop")
+
+    r_exp = client.post("/api/export/lerobot", json={"robot_filter": "ShadowHand24"})
+    assert r_exp.status_code == 200
+    data = r_exp.json()
+    assert data["action_dim"] == 26
+    assert data["state_dim"] == 32
+    assert data["tactile_channels"] == 6
+    assert data["zip_url"] == "/api/files/lerobot_shadow24.zip"

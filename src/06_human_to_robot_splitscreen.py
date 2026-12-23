@@ -411,6 +411,7 @@ def extract_and_retarget_from_source(
     sim_mod = _load("02_hand_to_robosuite.py", "split_sim")
     dex_mod = _load("07_five_finger_retargeting_preview.py", "split_dex")
     dexarm_mod = _load("09_dexterous_arm_skills.py", "split_dexarm")
+    shadow_mod = _load("10_shadow_dexpilot_retargeting.py", "split_shadow")
 
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -425,13 +426,19 @@ def extract_and_retarget_from_source(
     frame_stride = max(1, int(round(src_fps / target_fps))) if not is_live_stream else 1
     max_steps = max(15, int(max_seconds * target_fps))
 
+    is_shadow24 = robot == "ShadowHand24"
     is_dexarm = robot == "DexArm5"
     is_dexhand = robot == "DexHand5"
+    shadow_sim = None
+    shadow_ret = None
     dexarm_ctrl = None
     dex_sim = None
     env = None
     obs = None
-    if is_dexarm:
+    if is_shadow24:
+        shadow_sim = shadow_mod.ShadowHandLiveSimulator(width=420, height=360, palm_down_base=False)
+        shadow_ret = shadow_mod.ShadowDexPilotRetargeter(filter_enabled=True)
+    elif is_dexarm:
         dex_skill = task if task in ("ColorSort", "KittingPack", "PrecisionStack", "PushAlign") else "ColorSort"
         dexarm_ctrl = dexarm_mod.DexArm22Controller(skill=dex_skill, seed=100, width=420, height=360)
     elif is_dexhand:
@@ -496,9 +503,9 @@ def extract_and_retarget_from_source(
                 rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
                 res = hands.process(rgb)
 
-                act_dim = 22 if is_dexarm else (16 if is_dexhand else env.action_dim)
+                act_dim = 26 if is_shadow24 else (22 if is_dexarm else (16 if is_dexhand else env.action_dim))
                 act = np.zeros(act_dim, dtype=np.float32)
-                if not is_dexhand and not is_dexarm:
+                if not is_shadow24 and not is_dexhand and not is_dexarm:
                     act[-1] = -1.0
                 gripper_closed = False
                 hand_detected = False
@@ -540,7 +547,18 @@ def extract_and_retarget_from_source(
                     else:
                         delta = np.zeros(3, dtype=np.float32)
 
-                    if is_dexarm:
+                    if is_shadow24:
+                        if getattr(res, "multi_hand_world_landmarks", None):
+                            wlm = res.multi_hand_world_landmarks[0].landmark
+                            lm3d = np.array([[p.x, p.y, p.z] for p in wlm], dtype=np.float64)
+                        else:
+                            lm3d = np.array([[(p.x - 0.5) * 0.24, (p.y - 0.5) * 0.24, p.z * 0.24] for p in lm], dtype=np.float64)
+                        sret = shadow_ret.retarget(lm3d, n_iters=4)
+                        w_xyz = np.array(topdown["table_xyz"], dtype=np.float64) - np.array([0.06, 0.0, 0.16])
+                        w_rpy = np.asarray(sret["wrist_rpy"], dtype=np.float64)
+                        sim_rgb, _tac6 = shadow_sim.step(w_xyz, w_rpy, sret["ctrl_20"], camera="closeup_cam", substeps=6)
+                        act = shadow_sim.last_ctrl_26.copy()
+                    elif is_dexarm:
                         hand16 = dexarm_mod.curls_to_dexarm_hand_16(curls, lm=lm_raw)
                         target_xyz = curr if camera_view == "top_down" else np.array(topdown["table_xyz"], dtype=np.float32)
                         sim_rgb = dexarm_ctrl.step_live(target_xyz, target_yaw=topdown["wrist_yaw"], hand_16=hand16)
@@ -563,7 +581,10 @@ def extract_and_retarget_from_source(
                     prev_smooth = curr
                 else:
                     prev_smooth = None
-                    if is_dexarm:
+                    if is_shadow24:
+                        sim_rgb, _tac6 = shadow_sim.step(np.zeros(3), np.zeros(3), np.zeros(20), camera="closeup_cam", substeps=4)
+                        act = shadow_sim.last_ctrl_26.copy()
+                    elif is_dexarm:
                         sim_rgb = dexarm_ctrl.step_live(np.array([0.05, 0.0, 0.18]), target_yaw=0.0, hand_16=dexarm_mod.HAND_PRESETS["open"])
                         act = dexarm_ctrl.data.ctrl[:22].astype(np.float32).copy()
                     elif is_dexhand:
@@ -572,7 +593,11 @@ def extract_and_retarget_from_source(
                 phase = _infer_phase(gripper_closed, speed, prev_closed, had_grasp)
                 prev_closed = gripper_closed
 
-                if is_dexarm:
+                if is_shadow24:
+                    tac_arr = np.array([shadow_sim.last_tactile_n[k] for k in ("thumb", "index", "middle", "ring", "pinky", "palm")], dtype=np.float32)
+                    state_vec = np.concatenate([shadow_sim.last_ctrl_26, tac_arr]).astype(np.float32)
+                    done = False
+                elif is_dexarm:
                     q_arm = np.array([dexarm_ctrl.data.qpos[a] for a in dexarm_ctrl.arm_qpos_adr], dtype=np.float32)
                     site_p = dexarm_ctrl.data.site_xpos[dexarm_ctrl.site_id].astype(np.float32)
                     state_vec = np.concatenate([q_arm, site_p])
@@ -589,7 +614,11 @@ def extract_and_retarget_from_source(
                     sim_rgb = np.flipud(obs["agentview_image"]).copy()
 
                 left_rgb = cv2.cvtColor(safe_bgr, cv2.COLOR_BGR2RGB)
-                r_label = "DexArm 5-Finger (22-DOF)" if is_dexarm else ("DexHand 5-Finger (16-DoF)" if is_dexhand else robot)
+                r_label = (
+                    "Shadow Hand 24-DOF (DexPilot IK)"
+                    if is_shadow24
+                    else ("DexArm 5-Finger (22-DOF)" if is_dexarm else ("DexHand 5-Finger (16-DoF)" if is_dexhand else robot))
+                )
 
                 split_frame = _compose_split_frame(
                     left_rgb,
@@ -656,6 +685,8 @@ def extract_and_retarget_from_source(
             dex_sim.close()
         if dexarm_ctrl is not None:
             dexarm_ctrl.close()
+        if shadow_sim is not None:
+            shadow_sim.close()
 
     if not split_frames:
         raise RuntimeError("Không trích xuất được khung hình nào từ nguồn đầu vào.")

@@ -204,6 +204,8 @@ def build_deck(out_path: Path, bench: dict) -> None:
     sr_full = ab["vmimic_full_25_demos_physics_gate"]["unseen_success_rate_pct"]
     sr_nof = ab["no_physics_gate_25_demos"]["unseen_success_rate_pct"]
     pp = bench["pickplace_can"]
+    sh = bench.get("shadow_24dof_dexterous_skills", {})
+    sh_ood = bench.get("shadow_24dof_ood_gauntlet", {})
     dex = bench.get("dexarm_22dof_multiskill", {})
     dex_ood = bench.get("dexarm_22dof_ood_gauntlet", {})
     ood = bench.get("ood_robustness_t0_t3", {})
@@ -417,9 +419,9 @@ def build_deck(out_path: Path, bench: dict) -> None:
     _add_pic_fit(s6, FIG_DIR / "fig1_architecture.png", 0.78, 1.32, 11.77, 4.76)
 
     foot_pills = [
-        ("85% Sẵn có · 15% Train nhẹ", "Tối ưu cho SV năm 1 & triển khai nhanh", VNPT_BLUE),
-        ("FastAPI 30 FPS · Twin 48 Hz", "DroidCam iPhone, Drag-Drop & 1-Click Demo", EMERALD),
-        ("Chuẩn Mở LeRobot v2.1", "Xuất trực tiếp cho cả 22-DOF & 7-DOF", ELECTRIC),
+        ("DexPilot + AnyTeleop IK", "MediaPipe 3D + One-Euro Filter (9–12 ms)", VNPT_BLUE),
+        ("FastAPI 30 FPS · Twin 30 Hz", "ShadowHand-24, DroidCam & 10 nút cử chỉ 1-Click", EMERALD),
+        ("Chuẩn Mở LeRobot v2.1", "Xuất 26-DOF + 6 xúc giác, 22-DOF & 7-DOF", ELECTRIC),
     ]
     for i, (t, d, col) in enumerate(foot_pills):
         px = 0.65 + i * 4.11
@@ -429,37 +431,37 @@ def build_deck(out_path: Path, bench: dict) -> None:
         _textbox(s6, px + 0.20, 6.68, 3.50, 0.32, d, size=10, color=MUTED)
 
     # ==================================================================
-    # SLIDE 07: ĐỘT PHÁ CÁNH TAY 5 NGÓN DEXARM-22 (DARK HERO SHOWCASE)
+    # SLIDE 07: ĐỘT PHÁ BÀN TAY 24-DOF SHADOW HAND CAD (DARK HERO SHOWCASE)
     # ==================================================================
     s7 = prs.slides.add_slide(blank)
     _set_bg(s7, MIDNIGHT)
-    _add_header(s7, "04 · Bằng chứng 3D Robotics", "Cánh Tay 5 Ngón 22-DOF (DexArm-22): 4 Kỹ Năng Công Nghiệp", 7, dark=True)
+    _add_header(s7, "04 · Bằng chứng 3D Robotics", "Bàn Tay 24-DOF Shadow Hand CAD & DexPilot IK: 4 Kỹ Năng Tinh Xảo", 7, dark=True)
 
-    # Lưới 2x2 ảnh 960x720 sạch chuẩn Studio
-    dex_tiles = [
-        ("ColorSort · 5/5 PASS", ART_DIR / "dexarm_colorsort.png"),
-        ("KittingPack (3 Hình) · 5/5 PASS", ART_DIR / "dexarm_kittingpack.png"),
-        ("PrecisionStack (2 Tầng) · 5/5 PASS", ART_DIR / "dexarm_precisionstack.png"),
-        ("PushAlign (Đẩy 4 Ngón) · 5/5 PASS", ART_DIR / "dexarm_pushalign.png"),
+    # Lưới 2x2 ảnh sạch từ 4 kỹ năng tiếp xúc phức tạp trên Shadow Hand 24-DOF
+    sh_tiles = [
+        ("InHandCubeRotate · Lật 124,6° (5/5)", ART_DIR / "shadow_inhandcuberotate.png"),
+        ("ValveDialTurn · Vặn van 107,2° (4/5)", ART_DIR / "shadow_valvedialturn.png"),
+        ("MicroPinchInsert · Kẹp 18mm (5/5)", ART_DIR / "shadow_micropinchinsert.png"),
+        ("BottleTiltPour · Rót 3/3 bi (4/5)", ART_DIR / "shadow_bottletiltpour.png"),
     ]
-    for i, (lbl, imgp) in enumerate(dex_tiles):
+    for i, (lbl, imgp) in enumerate(sh_tiles):
         r_i, c_i = divmod(i, 2)
         tx = 0.65 + c_i * 4.02
         ty = 1.28 + r_i * 2.94
         _rect(s7, tx, ty, 3.84, 2.78, DARK_CARD, border_rgb=DARK_BORDER)
         _add_pic_fit(s7, imgp, tx + 0.04, ty + 0.04, 3.76, 2.34)
         _rect(s7, tx, ty + 2.40, 3.84, 0.38, RGBColor(0x0F, 0x17, 0x2A))
-        _textbox(s7, tx + 0.12, ty + 2.45, 3.60, 0.28, lbl, size=11, bold=True, color=MINT, align=PP_ALIGN.CENTER)
+        _textbox(s7, tx + 0.10, ty + 2.45, 3.64, 0.28, lbl, size=10.8, bold=True, color=MINT, align=PP_ALIGN.CENTER)
 
-    # Cột phải: 3 chỉ số đo thật + LeRobot 22-DOF
-    dex_pass = f"{dex.get('total_passed', 20)} / {dex.get('total_trials', 20)}"
-    ood_dex_str = f"{dex_ood.get('total_passed', 12)} / {dex_ood.get('total_trials', 12)}"
-    _add_kpi_tile(s7, 8.88, 1.28, 3.80, 1.48, dex_pass, "PASS sau thả tay & lắng 0,35s\n(Vật lý thật 100%, 0 khóa ảo)", MINT, dark=True, val_pt=30)
-    _add_kpi_tile(s7, 8.88, 2.94, 3.80, 1.48, "0,46 mm", "Sai số động học ngược DLS IK\nLực tiếp xúc êm ~20,3 N · Live 48 Hz", ELECTRIC, dark=True, val_pt=28)
-    _add_kpi_tile(s7, 8.88, 4.60, 3.80, 1.48, ood_dex_str, "OOD Gauntlet T1–T3 (100%)\nMa sát -25% · Khối lượng +25% · Nhiễu 3mm", MINT, dark=True, val_pt=28)
+    # Cột phải: 3 chỉ số đo thật + LeRobot 26-DOF + 6 Tactile
+    sh_pass = f"{sh.get('total_passed', 18)} / {sh.get('total_trials', 20)}"
+    sh_ood_str = f"{sh_ood.get('total_passed', 11)} / {sh_ood.get('total_trials', 12)}"
+    _add_kpi_tile(s7, 8.88, 1.28, 3.80, 1.48, sh_pass, "PASS 4 kỹ năng phức tạp (90%)\n0 khóa ảo · Kiểm định sau thả tay", MINT, dark=True, val_pt=30)
+    _add_kpi_tile(s7, 8.88, 2.94, 3.80, 1.48, "9–12 ms", "DexPilot + AnyTeleop 24-DOF IK\nOne-Euro Filter · 6 vùng xúc giác (N)", ELECTRIC, dark=True, val_pt=28)
+    _add_kpi_tile(s7, 8.88, 4.60, 3.80, 1.48, sh_ood_str, "Shadow OOD T1–T3 (91,7%)\nSong hành DexArm-22 (20/20 PASS)", MINT, dark=True, val_pt=28)
 
     _rect(s7, 8.88, 6.26, 3.80, 0.74, EMERALD)
-    _textbox(s7, 8.98, 6.36, 3.60, 0.56, "Đã xuất LeRobotDataset v2.1 (22-DOF)\n1.134 frames · Song hành Panda & UR5e", size=11, bold=True, color=WHITE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    _textbox(s7, 8.98, 6.36, 3.60, 0.56, "LeRobotDataset v2.1 (26-DOF + 6 Tactile)\nTài sản Apache-2.0 DeepMind · 0 USD phần cứng", size=10.8, bold=True, color=WHITE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     # ==================================================================
     # SLIDE 08: KẾT QUẢ THỰC NGHIỆM ABLATION & OOD
@@ -523,7 +525,7 @@ def build_deck(out_path: Path, bench: dict) -> None:
         ["Kiểm định Physics Gate", "✗", "✗", "Phức tạp", "✓  Tự động 1-Click"],
         ["Hiểu giọng Việt (Think-Aloud)", "✗", "✗", "✗", "✓  VNPT SmartVoice"],
         ["Chủ quyền VNPT & NĐ 13", "✗", "Cloud ngoại", "Stack ngoại", "✓  100% Nội địa"],
-        ["Đa robot (5 ngón & 2 ngón)", "✗", "✗", "Cấu hình sâu", "✓  DexArm-22 & Cobot"],
+        ["Đa robot (24-DOF & Cobot)", "✗", "✗", "Cấu hình sâu", "✓  Shadow 24-DOF + Cobot"],
     ]
     tbl_shape = s10.shapes.add_table(len(rows) + 1, 5, Inches(0.65), Inches(1.28), Inches(12.03), Inches(3.22))
     tbl = tbl_shape.table
@@ -578,7 +580,7 @@ def build_deck(out_path: Path, bench: dict) -> None:
             "1. Bảo mật Nghị định 13/2023/NĐ-CP\nTự làm mờ mặt & thẻ tại tầng Ingress (VNPT SmartVision); lưu trữ 100% nội địa.",
             "2. Chống ảo giác AI (Pydantic + HITL)\nKhóa cứng biên lực 1–60 N theo JSON Schema; kỹ sư duyệt HITL trước khi chạy.",
             "3. Chống va chạm & Sim-to-Real Gap\nMuJoCo Physics Gate + OOD Gauntlet lọc sạch 100% mẫu lỗi; chuẩn LeRobot hỗ trợ tinh chỉnh 5–10 mẫu thật.",
-            "4. Bản quyền & Độ sẵn sàng 100%\nTài sản robosuite (MIT) & MuJoCo (Apache 2.0); VNPTAIAdapter có fallback an toàn.",
+            "4. Bản quyền & Độ sẵn sàng 100%\nShadow Hand & MuJoCo (Apache-2.0), robosuite (MIT); VNPTAIAdapter có fallback an toàn.",
         ],
         accent=VNPT_BLUE,
         body_pt=12.2,
@@ -590,7 +592,7 @@ def build_deck(out_path: Path, bench: dict) -> None:
     _textbox(s11, 6.96, 1.52, 5.50, 0.36, "Kế Hoạch Vòng 2 — Hack It Up (29/12 – 02/01)", size=15, bold=True, color=EMERALD)
 
     _rect(s11, 6.96, 1.98, 5.48, 0.62, SOFT_MINT)
-    _textbox(s11, 7.12, 2.08, 5.18, 0.42, "Đã hoàn thiện ~85% lõi kỹ thuật ngay từ Vòng 1 (9 mô-đun · 30 FPS Studio · Docker)", size=11, bold=True, color=EMERALD)
+    _textbox(s11, 7.12, 2.08, 5.18, 0.42, "Đã hoàn thiện ~90% lõi kỹ thuật ngay từ Vòng 1 (11 mô-đun · Shadow 24-DOF · Docker)", size=10.8, bold=True, color=EMERALD)
 
     days = [
         ("29/12", "Cắm Live 100% API Key BTC (SmartVision, SmartVoice, V Swift, V Flash)."),
@@ -614,7 +616,7 @@ def build_deck(out_path: Path, bench: dict) -> None:
     roles = [
         ("Product & Business", "[Thành viên 1]", "Chiến lược GTM, ROI\n& Điều phối Pitching"),
         ("AI & VNPT API", "[Thành viên 2]", "SmartVision, SmartVoice,\nV Swift & V Flash"),
-        ("Robotics & MuJoCo", "[Thành viên 3]", "DexArm-22, Physics Gate,\nLeRobot & ACT Policy"),
+        ("Robotics & MuJoCo", "[Thành viên 3]", "ShadowHand-24, DexArm-22,\nDexPilot IK & LeRobot"),
         ("UI/UX & Media", "[Thành viên 4]", "FastAPI 30 FPS Studio,\nShowcase & Video"),
     ]
     for i, (r_role, r_name, r_desc) in enumerate(roles):

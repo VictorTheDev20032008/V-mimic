@@ -3,7 +3,7 @@
 > **Dự án:** **V-Mimic Studio** — *Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền: Biến Mọi Video Thao Tác Con Người Thành Dữ Liệu Huấn Luyện Robot AI*
 > **Cuộc thi:** **VNPT AI Hackathon 2026 — "Sovereign Intelligence, NOW!"**
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) — Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
-> **Phiên bản tài liệu:** `v4.0` (Cập nhật ngày 23/12/2026 — Tái thiết kế chuẩn BGK/GVHD: 12 Slide Keynote, Video Full HD 1080p Storytelling, `DexArm-22` PBR Studio + OOD Gauntlet 12/12 + LeRobot 22-DOF, Studio 1-Click Demo 0 Cam & Proposal/Thư GVHD tinh gọn)
+> **Phiên bản tài liệu:** `v5.0` (Cập nhật ngày 23/12/2026 — Nâng cấp Bàn tay giống người 24-DOF **Shadow Hand CAD chính hãng** + bộ giải **DexPilot/AnyTeleop IK + One-Euro Filter**, kiểm chứng 4 kỹ năng tiếp xúc phức tạp đạt 18/20 PASS & OOD 11/12, xuất LeRobot 26-DOF + 6 xúc giác, nâng cấp Studio 30 FPS với 10 nút cử chỉ 1-Click, 12 Slide Keynote, Video 1080p & Website 14 video)
 > **Mục tiêu tài liệu:** Giúp một Trưởng nhóm / Quản lý dự án **không cần nền tảng lập trình hay kỹ thuật Robotics** vẫn hiểu thông suốt 100% dự án đang làm gì, giải quyết bài toán gì, công nghệ phía sau vận hành ra sao, từng tệp tin trong thư mục dùng để làm gì, và cần điều phối đội ra sao để tối đa điểm số từ Vòng 1 đến Chung kết.
 
 ---

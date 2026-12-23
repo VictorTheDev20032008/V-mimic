@@ -249,8 +249,8 @@ def render_ch3_turntable(turn_frames: list[np.ndarray], n_frames: int):
         draw.rectangle([0, 0, W, 10], fill=MINT)
         draw.rectangle([0, H - 148, W, H], fill=(11, 18, 33))
         draw.line([0, H - 148, W, H - 148], fill=MINT, width=2)
-        draw.text((68, H - 122), "HỒI 3 · CÁNH TAY CÔNG NGHIỆP 5 NGÓN 22-DOF (V-MIMIC DEXARM-22)", fill=MINT, font=F_TAG)
-        draw.text((68, H - 86), "6-DOF Cánh Tay Công Nghiệp  +  16-DOF Bàn Tay 5 Ngón Đối Ngẫu  ·  Vật Lý Thật 48 Hz", fill=WHITE, font=F_H2)
+        draw.text((68, H - 122), "HỒI 3 · BÀN TAY GIỐNG NGƯỜI 24-DOF (SHADOW HAND CAD · DEXPILOT IK)", fill=MINT, font=F_TAG)
+        draw.text((68, H - 86), "24-DOF CAD Chính Hãng + 6-DOF Cổ Tay + 6 Cảm Biến Xúc Giác  ·  DexPilot IK 9–12 ms", fill=WHITE, font=F_H2)
         yield np.asarray(im, dtype=np.uint8)
 
 
@@ -477,25 +477,25 @@ def main() -> None:
     args = parser.parse_args()
 
     bench = json.loads((ROOT / "outputs" / "benchmark_v1" / "ablation_results.json").read_text(encoding="utf-8"))
-    dex_vids = ROOT / "outputs" / "dexarm_multiskill" / "videos"
+    sh_vids = ROOT / "outputs" / "shadow_dexterous" / "videos"
     syn_vids = ROOT / "outputs" / "synthetic_run" / "videos"
 
-    v_turn = _read_video_rgb(dex_vids / "dexarm_turntable_360.mp4")
-    v_cs = _read_video_rgb(dex_vids / "dexarm_colorsort_demo.mp4")
-    v_kp = _read_video_rgb(dex_vids / "dexarm_kittingpack_demo.mp4")
-    v_ps = _read_video_rgb(dex_vids / "dexarm_precisionstack_demo.mp4")
-    v_pa = _read_video_rgb(dex_vids / "dexarm_pushalign_demo.mp4")
+    v_turn = _read_video_rgb(sh_vids / "shadow_turntable_360.mp4")
+    v_cube = _read_video_rgb(sh_vids / "shadow_inhandcuberotate_demo.mp4")
+    v_valve = _read_video_rgb(sh_vids / "shadow_valvedialturn_demo.mp4")
+    v_pinch = _read_video_rgb(sh_vids / "shadow_micropinchinsert_demo.mp4")
+    v_pour = _read_video_rgb(sh_vids / "shadow_bottletiltpour_demo.mp4")
     v_panda = _read_video_rgb(syn_vids / "ep_0000_Panda_pass.mp4")
     v_ur5e = _read_video_rgb(syn_vids / "ep_0005_UR5e_pass.mp4")
     v_rej = _read_video_rgb(syn_vids / "ep_0003_Panda_reject.mp4")
 
     chapters_script = [
         ("ch1", 7.0, "Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI theo cách cũ tốn tới 200 đô la mỗi giờ và cần robot thật."),
-        ("ch2", 9.5, "V-Mimic Studio giải quyết triệt để nút thắt đó. Chỉ cần đặt điện thoại quay thẳng đứng từ trên xuống bàn, VNPT SmartVision tự làm mờ mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề tiếng Việt, và AI suy trực tiếp 21 khớp tay cùng độ cao 3D ở tốc độ 30 khung hình mỗi giây."),
-        ("ch3", 6.5, "Chuyển động bàn tay được ánh xạ thẳng sang cánh tay công nghiệp 5 ngón 22 bậc tự do DexArm-22 với vật lý tiếp xúc mềm thực tế trên MuJoCo."),
-        ("ch4", 10.0, "Vượt xa thao tác gắp cơ bản, DexArm-22 hoàn thành 100 phần trăm bài toán phân loại 3 màu tự động và đóng gói bộ kit 3 hình khối khác nhau với 3 thế tay thích ứng, sai số dưới nửa milimét."),
-        ("ch5", 9.5, "Từ xếp chồng linh kiện 2 tầng chính xác cho đến đẩy căn chỉnh phẳng bằng 4 ngón tay không cần kẹp, cả 4 kỹ năng đều đạt 20 trên 20 lượt kiểm định sau thả tay và 12 trên 12 bài thử nhiễu OOD."),
-        ("ch6", 12.0, "Song song với 5 ngón, hệ thống nhân bản cho robot công nghiệp Panda và UR5e, chặn sạch mẫu lỗi bằng Physics Gate cùng VNPT V Swift. Hiệu năng học máy vòng kín tăng vọt từ 0 lên 91 phẩy 7 phần trăm trên vị trí hoàn toàn mới."),
+        ("ch2", 9.5, "V-Mimic Studio giải quyết triệt để nút thắt đó. Chỉ cần đặt điện thoại quay bàn tay kèm giọng nói tiếng Việt, VNPT SmartVision tự làm mờ mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề, và hệ thống suy 21 khớp tay 3D theo thời gian thực."),
+        ("ch3", 7.0, "Khác biệt vượt trội so với robot đóng mở đơn giản, bộ giải DexPilot kết hợp bộ lọc One-Euro ánh xạ chuẩn xác sang bàn tay giống người 24 bậc tự do Shadow Hand chính hãng ở tốc độ 30 khung hình mỗi giây."),
+        ("ch4", 10.0, "Robot thực thi hoàn hảo các thao tác tinh xảo cực khó: dùng khớp vòm ngón út lật khối lập phương 6 màu hơn 120 độ trong lòng bàn tay, và dạng rộng 5 ngón vặn van công nghiệp 3 chấu quá 107 độ."),
+        ("ch5", 10.0, "Từ kẹp chốt linh kiện mảnh 18 milimét chỉ bằng ngón cái và ngón trỏ cho đến ôm cốc rỗng 5 ngón xoay cổ tay rót trọn 3 viên bi vào khay, cả bộ kiểm thử đạt 90 phần trăm và 91 phẩy 7 phần trăm dưới nhiễu OOD."),
+        ("ch6", 11.5, "Song song với Shadow Hand 24 bậc tự do và DexArm 22 bậc tự do, hệ thống nhân bản sang Panda và UR5e, chặn mẫu lỗi bằng Physics Gate cùng VNPT V Swift, nâng hiệu năng học vòng kín lên 91 phẩy 7 phần trăm."),
         ("ch7", 5.5, "V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay."),
     ]
 
@@ -535,24 +535,24 @@ def main() -> None:
         ("ch2_topdown_vnpt", render_ch2_topdown_vnpt(frame_counts[1])),
         ("ch3_turntable", render_ch3_turntable(v_turn, frame_counts[2])),
         (
-            "ch4a_colorsort_kitting",
+            "ch4a_cube_valve",
             render_ch_dual_skills(
-                v_cs, v_kp,
-                chapter="Hồi 4 · Cánh Tay 5 Ngón DexArm-22 (1/2)",
-                headline="Phân Loại 3 Màu & Đóng Gói 3 Hình Khối (Power · Tripod · Pinch)",
-                lbl_l="ColorSort · 5/5 PASS · IK 0,42 mm · Lực 20,5 N",
-                lbl_r="KittingPack (3 Hình) · 5/5 PASS · IK 0,40 mm",
+                v_cube, v_valve,
+                chapter="Hồi 4 · Shadow Hand 24-DOF · Thao Tác Tinh Xảo (1/2)",
+                headline="Lật Khối 6 Màu Trong Lòng Bàn Tay (LFJ5) & Vặn Van 3 Chấu 6-DOF",
+                lbl_l="InHandCubeRotate · Xoay 124,6° · 5/5 PASS (100%)",
+                lbl_r="ValveDialTurn · Vặn 107,2° · 5 Ngón Đồng Trục",
                 n_frames=frame_counts[3],
             ),
         ),
         (
-            "ch4b_stack_push",
+            "ch4b_pinch_pour",
             render_ch_dual_skills(
-                v_ps, v_pa,
-                chapter="Hồi 4 · Cánh Tay 5 Ngón DexArm-22 (2/2)",
-                headline="Xếp Chồng 2 Tầng & Đẩy Phẳng 4 Ngón — 20/20 PASS · 12/12 OOD",
-                lbl_l="PrecisionStack (2 Tầng) · 5/5 PASS · IK 0,53 mm",
-                lbl_r="PushAlign (Đẩy 4 Ngón) · 5/5 PASS · IK 0,48 mm",
+                v_pinch, v_pour,
+                chapter="Hồi 4 · Shadow Hand 24-DOF · Thao Tác Tinh Xảo (2/2)",
+                headline="Kẹp Chốt Vi Mạch 18mm (DexPilot) & Rót Cốc 5 Ngón — OOD 91,7%",
+                lbl_l="MicroPinchInsert · Kẹp Cái–Trỏ · 5/5 PASS (12,8 mm)",
+                lbl_r="BottleTiltPour · Rót 3/3 Bi · LeRobot 26-DOF + 6 Tactile",
                 n_frames=frame_counts[4],
             ),
         ),

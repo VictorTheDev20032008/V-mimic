@@ -113,7 +113,7 @@ Thay vì dùng lập trình cứng (kém linh hoạt) hay Học tăng cường t
 | **6. Mô phỏng Dual-Embodiment** | **MuJoCo (`DexArm-22` & `robosuite`)** | Vận hành song song **Cánh tay 5 ngón 22-DOF** (48 Hz CPU) và **Cobot 2 ngón (`Panda`/`UR5e`)**. | Vật lý tiếp xúc mềm (`condim=4`), DLS IK <0,55 mm; lọc cứng qua Physics Gate. |
 | **7. Chuẩn hóa & Policy** | **Hugging Face `LeRobot v2.1` + ACT/MLP** | Đóng gói Parquet + MP4 cho cả **22-DOF** và **7-DOF**; huấn luyện điều khiển vòng kín. | Tái lập 100%, hỗ trợ tinh chỉnh ít mẫu (*few-shot*) khi chuyển sang robot thật. |
 
-**Chiến lược Dual-Embodiment (5 Ngón & 2 Ngón song hành):** Trên cùng một đầu vào 21 khớp tay, V-Mimic vừa phục vụ **>85% dây chuyền SME Việt Nam** đang dùng kẹp 2 ngón công nghiệp (`Panda`/`UR5e`, đầu kẹp rẻ hơn 10-50 lần, 7-DOF dễ hội tụ), vừa làm chủ hoàn toàn **Cánh tay công nghiệp 5 ngón 22-DOF (`DexArm-22`)** cho các tác vụ đa hình dáng và thao tác phi kẹp.
+**Chiến lược Multi-Embodiment (Shadow Hand 24-DOF · DexArm-22 · Cobots):** Trên cùng một đầu vào 21 khớp tay 3D (`multi_hand_world_landmarks` + bộ lọc thích nghi **One-Euro Filter** + tối ưu **AnyTeleop Keypoint-Vector & DexPilot Sigmoid Pinch Projection** giải trong `9-12 ms`), V-Mimic vừa điều khiển **Bàn tay giống người 24-DOF Shadow Hand CAD chính hãng** (Apache-2.0 từ Google DeepMind + cổ tay 6-DOF + 6 vùng xúc giác `<touch>`) thực thi thao tác tinh xảo vượt xa đóng-mở, vừa hỗ trợ **Cánh tay 5 ngón 22-DOF (`DexArm-22`)** và **>85% dây chuyền SME Việt Nam** dùng kẹp 2 ngón (`Panda`/`UR5e`).
 
 ### 4.2. Kết quả Thực nghiệm Toàn Diện Ngay Tại Vòng 1 (0 USD Phần Cứng)
 
@@ -121,19 +121,17 @@ Toàn bộ kết quả dưới đây đo trực tiếp trên MuJoCo (vật lý t
 
 | Hạng mục kiểm chứng (MuJoCo / robosuite) | Quy mô & Giao thức đo | Kết quả đo thực tế | Giá trị chứng minh |
 | :--- | :--- | :--- | :--- |
-| **1. `DexArm-22` (5 Ngón) — `ColorSort`** | 5 lượt phân loại 3 khối màu xáo trộn ngẫu nhiên vào 3 khay | **5/5 PASS (100%)** · IK **0,42 mm** · Lực 20,47 N | Làm chủ phân loại đa mục tiêu bằng 5 ngón |
-| **2. `DexArm-22` (5 Ngón) — `KittingPack`** | 5 lượt đóng gói 3 hình (hộp *Power*, trụ *Tripod*, mạch *Pinch*) | **5/5 PASS (100%)** · IK **0,40 mm** · Lực 21,32 N | Thích ứng 3 thế tay cầm nắm cho hình dạng khác nhau |
-| **3. `DexArm-22` (5 Ngón) — `PrecisionStack`** | 5 lượt xếp chồng 2 tầng, kiểm định độ cao lắng sau thả tay | **5/5 PASS (100%)** · IK **0,53 mm** · Lực 20,24 N | Độ chính xác cao dưới 1 mm cho lắp ghép |
-| **4. `DexArm-22` (5 Ngón) — `PushAlign`** | 5 lượt đẩy phẳng 4 ngón không kẹp vào vùng QA xanh | **5/5 PASS (100%)** · IK **0,48 mm** · Lực 19,21 N | Thành thạo thao tác phi kẹp (*non-prehensile*) |
-| **5. `DexArm-22` OOD Gauntlet & LeRobot 22-DOF** | 12 lượt nhiễu T1-T3 (ma sát -25%, khối lượng +25%, nhiễu 3mm) | **12/12 PASS (100%)** · Xuất **LeRobot v2.1 (1.134 frames)** | Bền vững nhiễu & khép kín chuẩn huấn luyện 22-DOF |
-| **6. Cobot Đóng gói (`PickPlaceCan` · Panda)** | 5 lượt gắp lon vượt vách ngăn chia ô (Đề bài 05) | **5/5 PASS (100%)** · Sai số **8,78 mm** · Lực 20,2 N | Trực tiếp giải bài toán đóng gói bán lẻ/kho vận |
-| **7. Đa hình thái (`Lift` · Panda & UR5e)** | 10 lượt trên 2 hãng robot (gồm 2 mẫu stress-test cài lỗi) | **8/10 PASS (80%)** · Chặn sạch **2/2 lỗi** + V Swift patch | 1 quy trình xuất đa hãng; Physics Gate hoạt động thật |
-| **8. Ablation Vòng kín (12 bố cục Unseen)** | Common Random Numbers: 2 mẫu gốc vs. 25 mẫu chưa lọc vs. V-Mimic | **0,0%** -> **41,7%** -> **91,7% (Q-Score 95,8%)** | Chứng minh Physics Gate đóng góp **+50,0%** hiệu năng học |
-| **9. Policy OOD Suite (40 tập Unseen T0-T3)** | T0 chuẩn (80%), T1 ma sát -25% (70%), T2 nhiễu 3mm (100%), T3 kết hợp (80%) | **33/40 PASS (82,5%)** · Stage Q-Score **88,75%** | Mạng neural bền vững trước điều kiện trơn trượt & nhiễu |
+| **1. `ShadowHand-24` — 4 Kỹ năng Tinh xảo** | 20 lượt (5 seeds/kỹ năng): `InHandCubeRotate` (lật 124,6°), `ValveDialTurn` (107,2°), `MicroPinchInsert` (18mm · 12,8mm), `BottleTiltPour` (rót 3/3 bi) | **18/20 PASS (90,0%)** · `InHand` & `MicroPinch` **100%** · 6 kênh xúc giác | Vượt xa đóng-mở; làm chủ thao tác trong lòng bàn tay & kẹp vi mạch |
+| **2. `ShadowHand-24` OOD & LeRobot 26-DOF** | 12 lượt nhiễu T1-T3 (ma sát -20%, khối lượng +25%) + đóng gói chuẩn VLA | **11/12 PASS (91,7%)** · **LeRobot v2.1 (26-DOF + 6 tactile · 395 frames)** | Bền vững nhiễu & xuất trọn trạng thái xúc giác 32 chiều |
+| **3. `DexArm-22` (5 Ngón) — 4 Kỹ năng Công nghiệp** | 20 lượt: `ColorSort` (0,42mm), `KittingPack` (3 hình), `PrecisionStack` (2 tầng), `PushAlign` (đẩy 4 ngón) | **20/20 PASS (100%)** · IK TB **0,46 mm** · OOD **12/12 PASS (100%)** | Khép kín cánh tay 5 ngón 22-DOF + LeRobot (1.134 frames) |
+| **4. Cobot Đóng gói (`PickPlaceCan` · Panda)** | 5 lượt gắp lon vượt vách ngăn chia ô (Đề bài 05) | **5/5 PASS (100%)** · Sai số **8,78 mm** · Lực 20,2 N | Trực tiếp giải bài toán đóng gói bán lẻ/kho vận |
+| **5. Đa hình thái (`Lift` · Panda & UR5e)** | 10 lượt trên 2 hãng robot (gồm 2 mẫu stress-test cài lỗi) | **8/10 PASS (80%)** · Chặn sạch **2/2 lỗi** + V Swift patch | 1 quy trình xuất đa hãng; Physics Gate hoạt động thật |
+| **6. Ablation Vòng kín (12 bố cục Unseen)** | Common Random Numbers: 2 mẫu gốc vs. 25 mẫu chưa lọc vs. V-Mimic | **0,0%** -> **41,7%** -> **91,7% (Q-Score 95,8%)** | Chứng minh Physics Gate đóng góp **+50,0%** hiệu năng học |
+| **7. Policy OOD Suite (40 tập Unseen T0-T3)** | T0 chuẩn (80%), T1 ma sát -25% (70%), T2 nhiễu 3mm (100%), T3 kết hợp (80%) | **33/40 PASS (82,5%)** · Stage Q-Score **88,75%** | Mạng neural bền vững trước điều kiện trơn trượt & nhiễu |
 
-[FIGURE:fig4_ablation_and_metrics.png|Hình 3: Thực nghiệm Ablation vòng kín 12 bố cục Unseen (trái) và Kiểm chứng Đa hình thái cùng 4 kỹ năng Cánh tay 5 ngón DexArm-22 đạt 20/20 PASS (phải).]
+[FIGURE:fig4_ablation_and_metrics.png|Hình 3: Thực nghiệm Ablation vòng kín 12 bố cục Unseen (trái) và Kiểm chứng Đa hình thái gồm Shadow Hand 24-DOF (90% & OOD 91,7%), DexArm-22 (100%) và Cobots (phải).]
 
-[FIGURE:fig5_multitask_mujoco_proof.png|Hình 4: Khung hình mô phỏng 3D Studio chạy thật trên MuJoCo: (1-4) 4 kỹ năng Cánh tay 5 ngón DexArm-22, (5) UR5e Cross-Embodiment và (6) Neural Policy tự hành Unseen.]
+[FIGURE:fig5_multitask_mujoco_proof.png|Hình 4: Khung hình mô phỏng 3D Studio chạy thật trên MuJoCo: (1-4) 4 kỹ năng tiếp xúc tinh xảo trên Shadow Hand 24-DOF, (5) DexArm-22 ColorSort và (6) Neural Policy tự hành Unseen.]
 
 ---
 
@@ -141,18 +139,18 @@ Toàn bộ kết quả dưới đây đo trực tiếp trên MuJoCo (vật lý t
 
 ### 5.1. Luồng Nghiệp vụ trên Real-Time Web Studio 30 FPS (`src/studio_server.py`)
 
-Giao diện sản xuất đa luồng FastAPI + MJPEG vận hành mượt ở **30 FPS Vision / 48 Hz MuJoCo Twin** qua 5 bước: (1) **Capture & Shield** kết nối DroidCam iPhone Top-Down, kéo-thả video MP4/MOV hoặc bấm **1-Click Live Demo (không cần camera)** kèm ẩn danh NĐ 13; (2) **Understand & HITL** phân rã kỹ năng & duyệt trần lực; (3) **Multiply & Verify** mô phỏng `DexArm-22` / `Panda` / `UR5e` qua Physics Gate; (4) **Diagnose** xem video PASS/REJECT kèm chẩn đoán `V Swift`; (5) **Export** tải 1-click CSV/JSON/NPZ hoặc gói **`LeRobotDataset v2.1 (.zip)`** (22-DOF & 7-DOF).
+Giao diện sản xuất đa luồng FastAPI + MJPEG vận hành mượt ở **30 FPS Vision / 30 Hz MuJoCo Twin** qua 5 bước: (1) **Capture & Shield** kết nối DroidCam iPhone Top-Down, kéo-thả video MP4/MOV hoặc bấm **1-Click Live Demo 24-DOF** (tích hợp **10 nút cử chỉ tinh xảo**: *OK Pinch, Tripod, Peace V, Vòm Út LFJ5, Lướt Piano, Nghiêng 3D*) kèm ẩn danh NĐ 13 và hiển thị **6 vùng xúc giác (N)**; (2) **Understand & HITL** phân rã kỹ năng & duyệt trần lực; (3) **Multiply & Verify** mô phỏng `ShadowHand-24` / `DexArm-22` / `Panda` / `UR5e` qua Physics Gate; (4) **Diagnose** xem video PASS/REJECT kèm chẩn đoán `V Swift`; (5) **Export** tải 1-click CSV/JSON/NPZ hoặc gói **`LeRobotDataset v2.1 (.zip)`** (`26-DOF + 6 tactile`, `22-DOF` và `7-DOF`).
 
 ### 5.2. Kiến trúc 5 Tầng Tổng thể
 
-[FIGURE:fig1_architecture.png|Hình 5: Kiến trúc 5 tầng V-Mimic Studio trong vùng chủ quyền VNPT Cloud, tích hợp 4 dịch vụ VNPT AI, Camera Top-Down, Dual-Embodiment và vòng lặp chẩn đoán lỗi.]
+[FIGURE:fig1_architecture.png|Hình 5: Kiến trúc 5 tầng V-Mimic Studio trong vùng chủ quyền VNPT Cloud, tích hợp 4 dịch vụ VNPT AI, MediaPipe 3D + DexPilot IK, Multi-Embodiment và vòng lặp chẩn đoán lỗi.]
 
 ### 5.3. Phạm vi MVP Vòng 2 (*Hack It Up*: 29/12 - 02/01/2027)
 
-Đội đã hoàn thiện trước **~85% phần lõi kỹ thuật ngay ở Vòng 1** (9 mô-đun Python, Studio 30 FPS, `Dockerfile`, bộ kiểm thử `pytest` 100% PASS, Showcase 10 video và Video PoC 1080p):
+Đội đã hoàn thiện trước **~90% phần lõi kỹ thuật ngay ở Vòng 1** (11 mô-đun Python, Shadow Hand 24-DOF CAD Apache-2.0, Studio 30 FPS, `Dockerfile`, bộ kiểm thử `pytest` 100% PASS, Showcase 14 video và Video PoC 1080p):
 
 * **Cam kết hoàn thành 100% trong Vòng 2 (In-Scope):** (1) Cắm **Live 100% API Key chính thức của BTC** cho 4 dịch vụ VNPT AI qua `VNPTAIAdapter`; (2) Mở rộng lô `LeRobotDataset v2.1` lên **100 episodes** và huấn luyện đầy đủ mạng **`ACT` Policy** trên ảnh camera bằng GPU T4 (Colab / VNPT Cloud); (3) Kiểm thử toàn trình E2E 10 lượt 0 lỗi và đóng gói Docker bàn giao sớm trước 02/01/2027.
-* **Lộ trình sau cuộc thi (Out-of-Scope MVP):** Mô phỏng vật liệu mềm biến dạng (`flexcomp` vải/dây cáp) và triển khai Sim-to-Real thực địa trên cánh tay giá rẻ **SO-101** (~5 triệu VNĐ) tại đối tác KCN Bắc Ninh/Bình Dương.
+* **Lộ trình sau cuộc thi (Out-of-Scope MVP):** Mô phỏng vật liệu mềm biến dạng (`flexcomp` vải/dây cáp) và triển khai Sim-to-Real thực địa trên bàn tay mở **LEAP Hand** / cánh tay **SO-101** tại đối tác KCN Bắc Ninh/Bình Dương.
 
 ---
 
@@ -160,12 +158,12 @@ Giao diện sản xuất đa luồng FastAPI + MJPEG vận hành mượt ở **3
 
 ### 6.1. Tính khả thi dữ liệu & Quản trị rủi ro
 
-Video đầu vào do đội tự quay sạch 100% bản quyền; tài sản mô phỏng dùng chuẩn mã nguồn mở hợp lệ (`robosuite` MIT, `MuJoCo` Apache 2.0). Các rủi ro trọng yếu được khóa cứng bằng kỹ thuật:
+Video đầu vào do đội tự quay sạch 100% bản quyền; tài sản mô phỏng dùng chuẩn mã nguồn mở hợp lệ (`Shadow Hand` & `MuJoCo` Apache 2.0, `robosuite` MIT). Các rủi ro trọng yếu được khóa cứng bằng kỹ thuật:
 
 | Rủi ro trọng yếu | Mức độ | Cơ chế kiểm soát tích hợp sẵn |
 | :--- | :--- | :--- |
 | **Vi phạm NĐ 13/2023 & lộ IP nhà máy** | Cao | Tự xóa mờ mặt/thẻ tại tầng Ingress (`VNPT SmartVision`); 100% dữ liệu đặt nội địa trên `VNPT Cloud` / On-Premise. |
-| **Quỹ đạo lỗi gây va chạm nguy hiểm** | Cao | **MuJoCo Physics Gate** + **OOD Gauntlet** đo lực thực (`mj_contactForce`) và vị trí lắng sau thả tay; cách ly 100% mẫu lỗi. |
+| **Quỹ đạo lỗi gây va chạm nguy hiểm** | Cao | **MuJoCo Physics Gate** + **OOD Gauntlet** đo lực thực (`mj_contactForce` & 6 cảm biến `<touch>`) và vị trí lắng sau thả tay; cách ly 100% mẫu lỗi. |
 | **Ảo giác AI khi gắn nhãn kỹ năng/lực** | Trung bình | Khóa cứng đầu ra JSON qua **Pydantic Schema** (biên lực 1-60 N) + bước duyệt bắt buộc **HITL**. |
 | **Khoảng cách Sim-to-Real & gián đoạn mạng** | Cao | Domain Randomization + chuẩn `LeRobot v2.1` hỗ trợ tinh chỉnh ít mẫu (5-10 mẫu thật); `VNPTAIAdapter` có fallback an toàn. |
 
@@ -175,7 +173,7 @@ Video đầu vào do đội tự quay sạch 100% bản quyền; tài sản mô 
 | :--- | :--- | :--- |
 | **1. Product & Business (Lead)** | `[Điền họ tên - MSSV]` | Thị trường, mô hình B2B, ROI, Proposal & Pitching. |
 | **2. Kỹ sư AI & VNPT API** | `[Điền họ tên - MSSV]` | Tích hợp 4 dịch vụ VNPT AI (`VNPTAIAdapter`), NĐ 13 & Think-Aloud. |
-| **3. Kỹ sư Robotics & MuJoCo** | `[Điền họ tên - MSSV]` | `DexArm-22` 5 ngón, đa robot `Panda/UR5e`, Physics Gate, LeRobot & ACT. |
+| **3. Kỹ sư Robotics & MuJoCo** | `[Điền họ tên - MSSV]` | `ShadowHand-24` (DexPilot IK), `DexArm-22`, đa robot `Panda/UR5e`, Physics Gate & LeRobot. |
 | **4. Kỹ sư Web Studio & Media** | `[Điền họ tên - MSSV]` | Real-Time Studio 30 FPS (FastAPI), Website Showcase, 12 Slide & Video PoC 1080p. |
 
-[QR:qr_showcase_bw.png|Quét mã QR để mở V-Mimic Interactive Showcase Portal kèm 10 Video PoC MuJoCo (gồm 360° Turntable & 4 kỹ năng DexArm-22) và Máy tính ROI.]
+[QR:qr_showcase_bw.png|Quét mã QR để mở V-Mimic Interactive Showcase Portal kèm 14 Video PoC MuJoCo (gồm Shadow Hand 24-DOF 360° & 4 kỹ năng tinh xảo + DexArm-22) và Máy tính ROI.]

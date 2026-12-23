@@ -1,0 +1,218 @@
+{
+  "robot": "Shadow Hand 24-DOF (30-DOF w/ 6-DOF Wrist)",
+  "total_passed": 11,
+  "total_trials": 12,
+  "overall_pass_rate_pct": 91.7,
+  "tiers": {
+    "T1_friction_minus20pct": {
+      "description_vi": "Giảm 20% ma sát bề mặt",
+      "passed": 3,
+      "trials": 4,
+      "pass_rate_pct": 75.0,
+      "per_skill": {
+        "InHandCubeRotate": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "rotation_3d_deg": 108.0,
+            "yaw_delta_deg": 4.8,
+            "cycle_progression_deg": [
+              96.0,
+              85.0
+            ],
+            "cube_z_m": 0.204,
+            "dist_to_palm_mm": 85.9,
+            "on_hand": true
+          }
+        },
+        "ValveDialTurn": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "valve_turned_deg": 111.3,
+            "target_deg": 90.0
+          }
+        },
+        "MicroPinchInsert": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "lifted_z_mm": 74.3,
+            "socket_xy_err_mm": 11.9,
+            "final_z_mm": 35.0
+          }
+        },
+        "BottleTiltPour": {
+          "status": "FAIL",
+          "verdict": {
+            "passed": false,
+            "beads_in_tray": 0,
+            "total_beads": 3,
+            "pour_roll_deg": 160.4,
+            "bead_pos": [
+              [
+                0.025,
+                -0.027,
+                0.028
+              ],
+              [
+                0.031,
+                -0.211,
+                0.008
+              ],
+              [
+                -0.117,
+                -0.1,
+                0.008
+              ]
+            ],
+            "tray_xy": [
+              0.062,
+              0.104
+            ]
+          }
+        }
+      }
+    },
+    "T2_mass_plus25pct": {
+      "description_vi": "Tăng 25% khối lượng vật thể",
+      "passed": 4,
+      "trials": 4,
+      "pass_rate_pct": 100.0,
+      "per_skill": {
+        "InHandCubeRotate": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "rotation_3d_deg": 111.5,
+            "yaw_delta_deg": 0.9,
+            "cycle_progression_deg": [
+              98.8,
+              86.5
+            ],
+            "cube_z_m": 0.205,
+            "dist_to_palm_mm": 88.1,
+            "on_hand": true
+          }
+        },
+        "ValveDialTurn": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "valve_turned_deg": 111.5,
+            "target_deg": 90.0
+          }
+        },
+        "MicroPinchInsert": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "lifted_z_mm": 74.7,
+            "socket_xy_err_mm": 11.7,
+            "final_z_mm": 34.0
+          }
+        },
+        "BottleTiltPour": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "beads_in_tray": 3,
+            "total_beads": 3,
+            "pour_roll_deg": 160.4,
+            "bead_pos": [
+              [
+                0.075,
+                0.094,
+                0.018
+              ],
+              [
+                0.084,
+                0.109,
+                0.018
+              ],
+              [
+                0.055,
+                0.099,
+                0.018
+              ]
+            ],
+            "tray_xy": [
+              0.062,
+              0.104
+            ]
+          }
+        }
+      }
+    },
+    "T3_combined_stress": {
+      "description_vi": "Kết hợp ma sát -15% & khối lượng +20%",
+      "passed": 4,
+      "trials": 4,
+      "pass_rate_pct": 100.0,
+      "per_skill": {
+        "InHandCubeRotate": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "rotation_3d_deg": 110.4,
+            "yaw_delta_deg": 3.9,
+            "cycle_progression_deg": [
+              97.7,
+              85.8
+            ],
+            "cube_z_m": 0.204,
+            "dist_to_palm_mm": 86.5,
+            "on_hand": true
+          }
+        },
+        "ValveDialTurn": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "valve_turned_deg": 112.5,
+            "target_deg": 90.0
+          }
+        },
+        "MicroPinchInsert": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "lifted_z_mm": 74.3,
+            "socket_xy_err_mm": 9.7,
+            "final_z_mm": 35.2
+          }
+        },
+        "BottleTiltPour": {
+          "status": "PASS",
+          "verdict": {
+            "passed": true,
+            "beads_in_tray": 3,
+            "total_beads": 3,
+            "pour_roll_deg": 160.4,
+            "bead_pos": [
+              [
+                0.066,
+                0.106,
+                0.018
+              ],
+              [
+                0.035,
+                0.105,
+                0.018
+              ],
+              [
+                0.079,
+                0.092,
+                0.018
+              ]
+            ],
+            "tray_xy": [
+              0.062,
+              0.104
+            ]
+          }
+        }
+      }
+    }
+  }
+}

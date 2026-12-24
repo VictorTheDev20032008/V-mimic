@@ -627,7 +627,36 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
     @router.post("/clarify")
     def v10_clarify(req: ClarifyReq) -> dict[str, Any]:
         with STATE_V10.lock:
-            STATE_V10.clarifier.update_from_language(STATE_V10.current_clarification, req.answer_vi, explicit_rule=req.explicit_rule)
+            vnpt_call_audit: dict[str, Any] = {
+                "execution_mode": "LOCAL_HEURISTIC",
+                "provider": "local_rule_parser",
+                "fallback_triggered": False,
+                "schema_valid": True,
+            }
+            parsed_rule = req.explicit_rule
+            if not parsed_rule and req.answer_vi.strip() and vnpt_adapter is not None and hasattr(vnpt_adapter, "parse_vietnamese_sorting_rule"):
+                try:
+                    env = STATE_V10.ensure_env()
+                    nlu_res = vnpt_adapter.parse_vietnamese_sorting_rule(
+                        req.answer_vi,
+                        available_trays=list(env.trays_meta.keys()),
+                        available_objects=list(env.items_meta.keys()),
+                    )
+                    vnpt_call_audit = dict(nlu_res.get("provider_audit", vnpt_call_audit))
+                    if vnpt_call_audit.get("schema_valid", True) and not nlu_res.get("contradictory", False) and nlu_res.get("rule"):
+                        parsed_rule = str(nlu_res["rule"])
+                except Exception as exc:
+                    vnpt_call_audit = {
+                        "execution_mode": "LOCAL_HEURISTIC",
+                        "provider": "local_fallback_after_error",
+                        "fallback_triggered": True,
+                        "error": str(exc),
+                        "schema_valid": False,
+                    }
+            with STATE_V10._meta_lock:
+                STATE_V10.last_vnpt_call_audit = vnpt_call_audit
+
+            STATE_V10.clarifier.update_from_language(STATE_V10.current_clarification, req.answer_vi, explicit_rule=parsed_rule)
             STATE_V10.current_clarification.questions_asked += 1
             vault_state = None
             revalidated = False
@@ -641,7 +670,7 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                 if updated is not None:
                     vault_state = updated.get("state")
                     STATE_V10.current_bundle_digest = updated.get("bundle_digest", "")
-                if req.revalidate and STATE_V10.current_skill.valid and not getattr(STATE_V10.current_clarification, "conflict_detected", False):
+                if req.revalidate and STATE_V10.current_skill.valid and not STATE_V10.current_clarification.conflict_detected:
                     n_ok, s_viol, fails = _validate_skill_headless(
                         STATE_V10.current_skill,
                         STATE_V10.current_skill.primary_tray_id,
@@ -663,13 +692,19 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                     vault_state = ev.get("state")
                     STATE_V10.current_bundle_digest = ev.get("bundle_digest", "")
                     revalidated = True
-            STATE_V10.pending_question = None
+            STATE_V10.pending_question = None if not STATE_V10.current_clarification.conflict_detected else {
+                "needs_clarification": True,
+                "conflict_detected": True,
+                "question_vi": f"Có mâu thuẫn trong câu trả lời ({STATE_V10.current_clarification.conflict_reason}). Vui lòng chọn rõ 1 khay.",
+            }
             return {
-                "status": "clarified",
+                "status": "clarified" if not STATE_V10.current_clarification.conflict_detected else "conflict_paused",
                 "resolved_hypothesis": STATE_V10.current_clarification.resolved_hypothesis,
+                "conflict_detected": STATE_V10.current_clarification.conflict_detected,
                 "vault_state": vault_state,
                 "revalidated": revalidated,
                 "bundle_digest": STATE_V10.current_bundle_digest,
+                "vnpt_call_audit": vnpt_call_audit,
                 "clarification_state": STATE_V10.current_clarification.to_dict(),
             }
 

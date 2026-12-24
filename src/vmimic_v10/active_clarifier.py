@@ -1,6 +1,6 @@
 """
-V-Mimic v10.0 — Active Hypothesis Disambiguation & Human Clarification (KnowNo-style)
--------------------------------------------------------------------------------------
+V-Mimic v10.1 — Active Hypothesis Disambiguation, Conflict Detection & Clarification
+------------------------------------------------------------------------------------
 When a human employee demonstrates placing an equipment item (e.g., VNPT modem)
 into a red tray on the left, multiple competing hypotheses explain the goal:
   - ALWAYS_COLOR_RED     : Always place into the red tray (regardless of side).
@@ -11,16 +11,13 @@ into a red tray on the left, multiple competing hypotheses explain the goal:
   - CATEGORY_FIBER_HOME  : Always place into the tray labeled `fiber_home`.
   - CATEGORY_EXPRESS     : Always place into the tray labeled `express_business`.
 
-Algorithm:
-  1. Maintain Bayesian posterior P(h | D, L) over hypotheses given demonstrations
-     and Vietnamese language evidence.
-  2. On a new scene layout s, map each hypothesis h to its predicted tray y(h, s)
-     and form the action-level predictive distribution P(y | s).
-  3. Build the conformal/mass prediction set C(s) = {y : P(y | s) >= threshold_tau}.
-  4. Ask a targeted Vietnamese clarification question ONLY when |C(s)| > 1
-     (i.e. genuine ambiguity changes which physical tray the robot would pick!).
-  5. Update posterior from the employee's answer & persist into the skill so future
-     swapped/novel layouts execute autonomously with 0 extra questions.
+v10.1 Upgrades (I7, I9):
+  - Tracks `conflict_detected`, `conflict_reason`, and `session_revision`.
+  - Detects contradictory / negated / vague Vietnamese phrasing (never silently
+    collapses posterior onto a guess!).
+  - Adds `detect_demo_language_conflict(...)` so demo-vs-language contradictions
+    always pause and ask the employee to resolve explicitly.
+  - Symmetric across red/blue, left/right, nearest, and service categories.
 """
 
 from __future__ import annotations
@@ -71,7 +68,6 @@ def predict_tray_for_hypothesis(
             if info.get("color") == "blue" or "blue" in tid:
                 return tid
     elif hypothesis == "ALWAYS_SIDE_LEFT":
-        # +Y is left from operator view looking along +X
         return max(items, key=lambda kv: float(kv[1]["pos"][1]))[0]
     elif hypothesis == "ALWAYS_SIDE_RIGHT":
         return min(items, key=lambda kv: float(kv[1]["pos"][1]))[0]
@@ -92,6 +88,23 @@ def predict_tray_for_hypothesis(
     return None
 
 
+def detect_demo_language_conflict(
+    demo_tray_id: str,
+    trays_at_demo: dict[str, dict[str, Any]],
+    language_rule: str,
+    obj_pos_xy: tuple[float, float] | np.ndarray,
+) -> tuple[bool, str]:
+    """Checks whether a stated Vietnamese rule contradicts the demonstrated placement tray."""
+    if not demo_tray_id or not trays_at_demo or not language_rule:
+        return False, ""
+    if language_rule not in HYPOTHESES:
+        return True, f"unsupported_rule:{language_rule}"
+    pred = predict_tray_for_hypothesis(language_rule, obj_pos_xy, trays_at_demo)
+    if pred is not None and pred != demo_tray_id:
+        return True, f"demo_chose_{demo_tray_id}_but_language_rule_{language_rule}_predicts_{pred}"
+    return False, ""
+
+
 @dataclass
 class ClarificationState:
     posterior: dict[str, float] = field(
@@ -99,6 +112,9 @@ class ClarificationState:
     )
     resolved_hypothesis: str | None = None
     questions_asked: int = 0
+    conflict_detected: bool = False
+    conflict_reason: str = ""
+    session_revision: str = ""
     history: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
@@ -106,6 +122,9 @@ class ClarificationState:
             "posterior": {k: round(float(v), 4) for k, v in self.posterior.items()},
             "resolved_hypothesis": self.resolved_hypothesis,
             "questions_asked": self.questions_asked,
+            "conflict_detected": self.conflict_detected,
+            "conflict_reason": self.conflict_reason,
+            "session_revision": self.session_revision,
             "history": list(self.history),
         }
 
@@ -116,12 +135,15 @@ class ClarificationState:
             st.posterior = {h: float(data["posterior"].get(h, 0.0)) for h in HYPOTHESES}
         st.resolved_hypothesis = data.get("resolved_hypothesis")
         st.questions_asked = int(data.get("questions_asked", 0))
+        st.conflict_detected = bool(data.get("conflict_detected", False))
+        st.conflict_reason = str(data.get("conflict_reason", ""))
+        st.session_revision = str(data.get("session_revision", ""))
         st.history = list(data.get("history", []))
         return st
 
 
 class ActiveSkillClarifier:
-    """Bayesian + Conformal ambiguity detector & Vietnamese clarification loop."""
+    """Bayesian + probability-set ambiguity detector & conflict-aware Vietnamese clarification loop."""
 
     def __init__(self, mass_threshold: float = 0.85, tau_include: float = 0.12) -> None:
         self.mass_threshold = float(mass_threshold)
@@ -144,7 +166,6 @@ class ActiveSkillClarifier:
         new_p: dict[str, float] = {}
         for h in HYPOTHESES:
             pred = predict_tray_for_hypothesis(h, obj_pos_xy, trays)
-            # Soft likelihood 0.99 for consistent, 0.01 for inconsistent (robust to occasional noise)
             lik = 0.99 if pred == chosen_tray_id else 0.01
             new_p[h] = state.posterior.get(h, 1.0 / len(HYPOTHESES)) * lik
         state.posterior = self._normalize(new_p)
@@ -158,38 +179,112 @@ class ActiveSkillClarifier:
         self._maybe_resolve(state)
         return state
 
+    def detect_language_rule_and_contradiction(self, text_vi: str) -> tuple[str | None, bool, str]:
+        """
+        Deterministically extracts a sorting rule OR flags contradictory/negated/vague phrasing.
+        Returns `(matched_rule_or_None, is_contradictory, reason)`.
+        """
+        txt = (text_vi or "").lower().strip()
+        if not txt:
+            return None, False, ""
+
+        # Vague / non-committal phrasing
+        if any(k in txt for k in ("tùy ý", "tuy y", "để đại", "de dai", "khay nào cũng được", "sao cũng được", "đâu cũng được")):
+            return None, True, "vague_noncommittal_instruction"
+
+        has_red = any(k in txt for k in ("khay đỏ", "màu đỏ", "hộp đỏ", "rổ đỏ", "red"))
+        has_blue = any(k in txt for k in ("khay xanh", "màu xanh", "hộp xanh", "rổ xanh", "blue"))
+        has_left = any(k in txt for k in ("bên trái", "khay trái", "hộp trái", "left"))
+        has_right = any(k in txt for k in ("bên phải", "khay phải", "hộp phải", "right"))
+        has_nearest = any(k in txt for k in ("gần nhất", "nearest", "closest"))
+        has_fiber = any(k in txt for k in ("fiber", "gia đình", "home", "nhóm", "loại", "category", "phân loại"))
+        has_express = any(k in txt for k in ("doanh nghiệp", "business", "express", "nhanh"))
+        has_neg = any(k in txt for k in ("không phải", "đừng đặt", "đừng để", "khong phai", "dung dat", "trừ khay", "avoid "))
+
+        if has_neg:
+            return None, True, "negated_instruction_requires_confirmation"
+        if has_red and has_blue:
+            return None, True, "contradictory_colors_red_and_blue"
+        if has_left and has_right:
+            return None, True, "contradictory_sides_left_and_right"
+        if has_fiber and has_express:
+            return None, True, "contradictory_categories_fiber_and_express"
+        if any(k in txt for k in (" hoặc ", " hay ")) and not any(k in txt for k in ("bất kể", "không kể", "du ")):
+            return None, True, "disjunctive_ambiguous_instruction"
+
+        # Note: phrase "bất kể trái hay phải" / "bất kể màu" explicitly means ignore side/color!
+        candidates: list[str] = []
+        if has_red:
+            candidates.append("ALWAYS_COLOR_RED")
+        if has_blue:
+            candidates.append("ALWAYS_COLOR_BLUE")
+        ignore_side = any(k in txt for k in ("bất kể trái", "không kể trái", "bất kể vị trí", "regardless of side"))
+        ignore_color = any(k in txt for k in ("bất kể màu", "regardless of color"))
+        if has_left and not ignore_side:
+            candidates.append("ALWAYS_SIDE_LEFT")
+        if has_right and not ignore_side:
+            candidates.append("ALWAYS_SIDE_RIGHT")
+        if has_nearest:
+            candidates.append("NEAREST_TRAY")
+        if has_fiber and not ignore_color and not (has_red or has_blue):
+            candidates.append("CATEGORY_FIBER_HOME")
+        if has_express and not ignore_color and not (has_red or has_blue):
+            candidates.append("CATEGORY_EXPRESS")
+
+        if len(candidates) == 1:
+            return candidates[0], False, ""
+        if len(candidates) > 1:
+            return None, True, f"multiple_competing_rules:{','.join(candidates)}"
+        return None, False, ""
+
     def update_from_language(
         self,
         state: ClarificationState,
         text_vi: str,
         explicit_rule: str | None = None,
     ) -> ClarificationState:
-        """Applies Vietnamese language evidence (from VNPT AI NLU or structured answer)."""
-        txt = (text_vi or "").lower()
-        rule = explicit_rule
+        """Applies Vietnamese language evidence with conflict & contradiction protection."""
+        if explicit_rule:
+            if explicit_rule in HYPOTHESES:
+                new_p = {h: (0.98 if h == explicit_rule else 0.003) for h in HYPOTHESES}
+                state.posterior = self._normalize(new_p)
+                state.resolved_hypothesis = explicit_rule
+                state.conflict_detected = False
+                state.conflict_reason = ""
+                state.history.append({
+                    "event": "language_evidence",
+                    "text_vi": text_vi,
+                    "matched_rule": explicit_rule,
+                })
+                return state
+            state.conflict_detected = True
+            state.conflict_reason = f"unsupported_rule:{explicit_rule}"
+            state.resolved_hypothesis = None
+            state.history.append({
+                "event": "language_evidence_unsupported",
+                "text_vi": text_vi,
+                "matched_rule": explicit_rule,
+            })
+            return state
 
-        if not rule:
-            if any(k in txt for k in ("khay đỏ", "màu đỏ", "hộp đỏ", "rổ đỏ", "red")):
-                rule = "ALWAYS_COLOR_RED"
-            elif any(k in txt for k in ("khay xanh", "màu xanh", "hộp xanh", "rổ xanh", "blue")):
-                rule = "ALWAYS_COLOR_BLUE"
-            elif any(k in txt for k in ("bên trái", "khay trái", "hộp trái", "left")):
-                rule = "ALWAYS_SIDE_LEFT"
-            elif any(k in txt for k in ("bên phải", "khay phải", "hộp phải", "right")):
-                rule = "ALWAYS_SIDE_RIGHT"
-            elif any(k in txt for k in ("gần nhất", "nearest", "closest")):
-                rule = "NEAREST_TRAY"
-            elif any(k in txt for k in ("fiber", "gia đình", "home", "loại internet", "nhóm sản phẩm", "category", "modem")):
-                # Only treat as disambiguating if explicitly mentions category/product/fiber/home
-                if any(k in txt for k in ("fiber", "gia đình", "home", "nhóm", "loại", "category", "phân loại")):
-                    rule = "CATEGORY_FIBER_HOME"
-            elif any(k in txt for k in ("doanh nghiệp", "business", "express", "nhanh")):
-                rule = "CATEGORY_EXPRESS"
+        rule, contradictory, reason = self.detect_language_rule_and_contradiction(text_vi)
+        if contradictory:
+            state.conflict_detected = True
+            state.conflict_reason = reason
+            state.resolved_hypothesis = None
+            state.history.append({
+                "event": "language_evidence_contradictory",
+                "text_vi": text_vi,
+                "reason": reason,
+            })
+            return state
 
         if rule and rule in HYPOTHESES:
             new_p = {h: (0.98 if h == rule else 0.003) for h in HYPOTHESES}
             state.posterior = self._normalize(new_p)
             state.resolved_hypothesis = rule
+            state.conflict_detected = False
+            state.conflict_reason = ""
             state.history.append({
                 "event": "language_evidence",
                 "text_vi": text_vi,
@@ -205,6 +300,9 @@ class ActiveSkillClarifier:
         return state
 
     def _maybe_resolve(self, state: ClarificationState) -> None:
+        if state.conflict_detected:
+            state.resolved_hypothesis = None
+            return
         top_h, top_p = max(state.posterior.items(), key=lambda kv: kv[1])
         if top_p >= self.mass_threshold:
             state.resolved_hypothesis = top_h
@@ -216,10 +314,29 @@ class ActiveSkillClarifier:
         trays: dict[str, dict[str, Any]],
     ) -> dict[str, Any]:
         """
-        Computes action-level predictive distribution P(tray | scene) and conformal set C(s).
-        Returns `needs_clarification=True` ONLY when competing plausible hypotheses disagree on
-        which physical tray to target in THIS scene!
+        Computes action-level predictive distribution P(tray | scene) and probability set C(s).
+        Returns `needs_clarification=True` when competing plausible hypotheses disagree OR
+        when an unresolved conflict is flagged.
         """
+        if state.conflict_detected:
+            return {
+                "needs_clarification": True,
+                "conflict_detected": True,
+                "conflict_reason": state.conflict_reason,
+                "recommended_tray": None,
+                "top_tray_prob": 0.0,
+                "action_entropy_bits": 0.0,
+                "prediction_set": sorted(trays.keys()),
+                "tray_probabilities": {},
+                "competing": [],
+                "question_vi": f"Có mâu thuẫn trong quy tắc chọn khay ({state.conflict_reason}). Anh/chị vui lòng xác nhận rõ 1 khay duy nhất.",
+                "options_vi": [
+                    {"hypothesis": "ALWAYS_COLOR_RED", "tray_id": "tray_red", "label_vi": HYPOTHESIS_LABELS_VI["ALWAYS_COLOR_RED"]},
+                    {"hypothesis": "ALWAYS_COLOR_BLUE", "tray_id": "tray_blue", "label_vi": HYPOTHESIS_LABELS_VI["ALWAYS_COLOR_BLUE"]},
+                ],
+                "resolved_hypothesis": None,
+            }
+
         tray_probs: dict[str, float] = {tid: 0.0 for tid in trays}
         hyp_by_tray: dict[str, list[str]] = {tid: [] for tid in trays}
         for h, p in state.posterior.items():
@@ -230,16 +347,13 @@ class ActiveSkillClarifier:
                 tray_probs[tid] += p
                 hyp_by_tray[tid].append(h)
 
-        # Normalize tray distribution
         tot = sum(tray_probs.values())
         if tot > 1e-9:
             tray_probs = {k: v / tot for k, v in tray_probs.items()}
 
-        # Shannon entropy
         entropy = -sum(p * math.log2(p) for p in tray_probs.values() if p > 1e-9)
         max_tray, max_prob = max(tray_probs.items(), key=lambda kv: kv[1]) if tray_probs else (None, 0.0)
 
-        # Conformal/probability prediction set: trays with probability >= tau_include
         pred_set = [tid for tid, p in sorted(tray_probs.items(), key=lambda kv: kv[1], reverse=True) if p >= self.tau_include]
         if not pred_set and max_tray is not None:
             pred_set = [max_tray]
@@ -253,7 +367,6 @@ class ActiveSkillClarifier:
         question_vi = ""
         options_vi: list[dict[str, str]] = []
         if needs_clarification:
-            # Find top 2 competing hypotheses that disagree on tray!
             ranked_h = sorted(state.posterior.items(), key=lambda kv: kv[1], reverse=True)
             seen_trays: set[str] = set()
             for h, p in ranked_h:
@@ -277,6 +390,8 @@ class ActiveSkillClarifier:
 
         return {
             "needs_clarification": needs_clarification,
+            "conflict_detected": False,
+            "conflict_reason": "",
             "recommended_tray": max_tray,
             "top_tray_prob": round(float(max_prob), 4),
             "action_entropy_bits": round(float(entropy), 4),

@@ -1287,6 +1287,106 @@ class VNPTAIAdapter:
             "text_vi": text_vi,
         }
 
+    def parse_vietnamese_sorting_rule(
+        self,
+        text_vi: str,
+        available_trays: list[str] | None = None,
+        available_objects: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """
+        v10.1 strict per-call Vietnamese sorting-rule parser with explicit provenance audit.
+        Never fabricates LIVE_VNPT responses; rejects malformed or unsupported LLM outputs
+        with `schema_valid=False` so downstream controllers safely pause/clarify.
+        """
+        allowed_rules = {
+            "ALWAYS_COLOR_RED",
+            "ALWAYS_COLOR_BLUE",
+            "ALWAYS_SIDE_LEFT",
+            "ALWAYS_SIDE_RIGHT",
+            "NEAREST_TRAY",
+            "CATEGORY_FIBER_HOME",
+            "CATEGORY_EXPRESS",
+        }
+        t0 = time.perf_counter()
+        if self.live_mode and (text_vi or "").strip():
+            before_len = len(self.call_audit_log)
+            live_json = self._call_chat_json(
+                self.model_swift,
+                (
+                    "Phân tích quy tắc sắp xếp thiết bị VNPT từ tiếng Việt. "
+                    f"Chỉ trả JSON {{\"rule\": one of {sorted(allowed_rules)} or null, \"contradictory\": bool, \"reasoning_vi\": str}}."
+                ),
+                json.dumps(
+                    {
+                        "instruction_vi": text_vi,
+                        "available_trays": available_trays or [],
+                        "available_objects": available_objects or [],
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            last_entry = self.call_audit_log[-1] if len(self.call_audit_log) > before_len else {}
+            if live_json is not None:
+                rule_val = live_json.get("rule")
+                contra_val = live_json.get("contradictory", False)
+                schema_ok = (
+                    isinstance(live_json, dict)
+                    and "rule" in live_json
+                    and (rule_val is None or (isinstance(rule_val, str) and rule_val in allowed_rules))
+                    and isinstance(contra_val, bool)
+                )
+                return {
+                    "rule": rule_val if schema_ok else None,
+                    "contradictory": bool(contra_val) if schema_ok else True,
+                    "reasoning_vi": str(live_json.get("reasoning_vi", "")),
+                    "provider_audit": {
+                        "execution_mode": "LIVE_VNPT",
+                        "provider": f"VNPT {self.model_swift} [LIVE]",
+                        "http_status": last_entry.get("http_status", 200),
+                        "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                        "fallback_triggered": False,
+                        "schema_valid": schema_ok,
+                    },
+                }
+            # Live call failed / HTTP error / invalid JSON -> explicit fallback audit!
+            fb_mode = self._fallback_mode()
+            from src.vmimic_v10.active_clarifier import ActiveSkillClarifier
+
+            r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
+            return {
+                "rule": r_loc,
+                "contradictory": c_loc,
+                "reasoning_vi": f"Fallback cục bộ sau lỗi VNPT API ({reason_loc or 'keyword_parse'}).",
+                "provider_audit": {
+                    "execution_mode": fb_mode,
+                    "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
+                    "http_status": last_entry.get("http_status"),
+                    "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                    "fallback_triggered": True,
+                    "fallback_reason": last_entry.get("fallback_reason", "live_call_failed_or_malformed"),
+                    "schema_valid": bool(last_entry.get("schema_valid", False)),
+                },
+            }
+
+        # Offline LOCAL_HEURISTIC / MOCK_CONTRACT path (transparently labeled!)
+        from src.vmimic_v10.active_clarifier import ActiveSkillClarifier
+
+        r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
+        mode = self._fallback_mode()
+        return {
+            "rule": r_loc,
+            "contradictory": c_loc,
+            "reasoning_vi": reason_loc or f"Phân tích quy tắc cục bộ ({mode}).",
+            "provider_audit": {
+                "execution_mode": mode,
+                "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(mode)}",
+                "http_status": None,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "fallback_triggered": False,
+                "schema_valid": True,
+            },
+        }
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Kiểm thử lớp VNPT AI Adapter & Privacy Shield")

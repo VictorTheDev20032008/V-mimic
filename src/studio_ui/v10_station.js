@@ -32,21 +32,25 @@
     if (!$("view-v10") || !$("view-v10").classList.contains("active")) return;
     try {
       const s = await api("/status");
-      const vnptMode = (s.vnpt_ai && s.vnpt_ai.execution_mode) || "LOCAL_HEURISTIC";
+      const lastCall = s.last_vnpt_call || {};
+      const vnptMode = lastCall.execution_mode || (s.vnpt_ai && s.vnpt_ai.execution_mode) || "LOCAL_HEURISTIC";
+      const fbTag = lastCall.fallback_triggered ? " (FALLBACK)" : "";
       const badge = $("v10VnptBadge");
       if (badge) {
-        badge.textContent = vnptMode === "LIVE_VNPT" ? "VNPT AI · LIVE" : vnptMode === "MOCK_CONTRACT" ? "VNPT AI · MOCK" : "VNPT AI · LOCAL";
-        badge.className = vnptMode === "LIVE_VNPT" ? "status-pill pill-emerald" : "status-pill pill-blue";
+        badge.textContent = (vnptMode === "LIVE_VNPT" ? "VNPT AI · LIVE" : vnptMode === "MOCK_CONTRACT" ? "VNPT AI · MOCK" : "VNPT AI · LOCAL") + fbTag;
+        badge.className = vnptMode === "LIVE_VNPT" && !lastCall.fallback_triggered ? "status-pill pill-emerald" : "status-pill pill-blue";
       }
       const fBadge = $("v10FormalBadge");
       if (fBadge) {
-        fBadge.textContent = s.formal_verified ? "Formal Verifier: PASS" : "Formal Verifier: FAIL";
+        fBadge.textContent = s.formal_verified ? (s.uppaal_cli_verified ? "Formal: VERIFIED (UPPAAL)" : "Formal: Abstract PASS (no verifyta)") : "Formal Verifier: FAIL";
       }
       const pBadge = $("v10PercepBadge");
       if (pBadge) {
         const ov = s.perception_overlay || {};
+        const fm = s.frame_meta || {};
         const conf = ov.mean_confidence ? ` (${Math.round(ov.mean_confidence * 100)}%)` : "";
-        pBadge.textContent = s.observation_mode === "RGB_CAMERA_PERCEPTION" ? `RGB-D Camera${conf}` : "Sim Ground Truth";
+        const staleTag = fm.stale ? " [STALE]" : fm.seq ? ` #${fm.seq}` : "";
+        pBadge.textContent = (s.observation_mode === "RGB_CAMERA_PERCEPTION" ? `RGB-D Camera${conf}` : "Sim Ground Truth") + staleTag;
       }
       const vBox = $("v10VaultSummary");
       if (vBox) {
@@ -65,11 +69,12 @@
       }
       if (s.last_trace && $("v10TraceBox")) {
         const t = s.last_trace;
+        const stratLabel = t.strategy_fallback_reason ? `${t.executed_strategy || t.strategy} (fallback from ${t.requested_strategy}: ${t.strategy_fallback_reason})` : (t.executed_strategy || t.strategy);
         const lines = [
-          `Verdict: ${t.passed ? "PASS" : "STOP"} (${t.final_mode}) | Strategy: ${t.strategy} | Obs: ${t.observation_mode}`,
-          `Retries: ${t.retries_used} | Failures: ${(t.failures_detected || []).join(", ") || "none"}`,
-          `Safety: ${t.safety_violations} violations, ${t.safety_interventions} interventions | Peak Force: ${t.peak_force_n} N`,
-          `Inference: ${(t.mean_inference_ms || 0).toFixed(2)} ms | Perception Err: ${t.perception_err_mm ?? "n/a"} mm | Tray: ${t.target_tray_used || "-"}`,
+          `Verdict: ${t.passed ? "PASS" : (t.abstention ? "ABSTAIN" : "STOP")} (${t.final_mode}) | Strategy: ${stratLabel} | Obs: ${t.observation_mode}`,
+          `Channel: ${t.execution_channel || "DIRECT"} | ACT Loaded: ${t.act_model_loaded ? "YES" : "NO"} | Retries: ${t.retries_used} | Failures: ${(t.failures_detected || []).join(", ") || "none"}`,
+          `Safety: ${t.safety_violations} violations, ${t.safety_interventions} interventions | Peak Force: ${t.peak_force_n} N (transient: ${t.peak_transient_force_n ?? t.peak_force_n} N)`,
+          `Inference: ${(t.mean_inference_ms || 0).toFixed(2)} ms | Perception Err: ${t.perception_err_mm ?? "n/a"} mm | Tray: ${t.target_tray_used || "none (no substitution)"}`,
           ...(t.timeline || []).slice(-10).map((e) => `  [t=${e.step}] ${e.mode}: ${e.msg}`),
         ];
         $("v10TraceBox").textContent = lines.join("\n");

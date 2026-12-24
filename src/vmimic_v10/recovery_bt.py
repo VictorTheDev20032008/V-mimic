@@ -27,7 +27,11 @@ from typing import Any, Callable, Literal
 
 import numpy as np
 
-from .active_clarifier import ActiveSkillClarifier, ClarificationState
+from .active_clarifier import (
+    ActiveSkillClarifier,
+    ClarificationState,
+    predict_tray_for_hypothesis,
+)
 from .failure_memory import FailureMemoryStore, MemoryMode
 from .formal_verifier import MAX_RETRIES
 from .neural_policy import (
@@ -429,25 +433,103 @@ class AutonomousStationExecutive:
             obj_pos = np.asarray(obj_det["pos_xyz"], dtype=np.float64)
             obj_yaw = float(obj_det["yaw_rad"])
             obj_dims = np.asarray(obj_det.get("dims_xyz", skill.object_dims_ref), dtype=np.float64)
-            trays = obs.get("trays") or self.env.trays_meta
+            trays = obs.get("trays") or {}
             obs_xyz = np.asarray(obs["obstacle_xyz"], dtype=np.float64) if obs.get("obstacle_xyz") is not None else None
             env_ctx["has_obstacle"] = obs_xyz is not None
 
-            # --- CLARIFY (optional active hypothesis check) ---
-            target_tray = target_tray_override
-            if target_tray is None:
+            # --- CONFLICT / STALE SESSION CHECK (NEVER guess past contradictions!) ---
+            if cstate.session_revision and cstate.session_revision != skill.provenance_hash:
+                trace.abstention = True
+                trace.conflict_detected = True
+                trace.clarification_needed = True
+                trace.clarification_question_vi = "Phiên làm việc hoặc phiên bản quy tắc đã cũ. Vui lòng xác nhận lại trước khi robot chạy."
+                trace.final_mode = "ABSTAIN_CONFLICT"
+                trace.target_tray_used = None
+                trace.failures_detected.append("STALE_SESSION_REVISION")
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": "Stale session revision"})
+                break
+            if cstate.conflict_detected:
+                trace.abstention = True
+                trace.conflict_detected = True
+                trace.clarification_needed = True
+                trace.clarification_question_vi = f"Phát hiện mâu thuẫn quy tắc ({cstate.conflict_reason}). Robot tạm dừng an toàn."
+                trace.final_mode = "ABSTAIN_CONFLICT"
+                trace.target_tray_used = None
+                trace.failures_detected.append("CONFLICTING_GOAL_EVIDENCE")
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": cstate.conflict_reason or "conflict"})
+                break
+
+            # --- CLARIFY & GOAL TARGET RESOLUTION (ZERO silent tray substitutions — fixes I7!) ---
+            target_tray: str | None = None
+            if target_tray_override is not None:
+                if target_tray_override not in trays:
+                    trace.abstention = True
+                    trace.clarification_needed = True
+                    trace.final_mode = "ABSTAIN_MISSING_TARGET"
+                    trace.target_tray_used = None
+                    trace.failures_detected.append("MISSING_TARGET_TRAY")
+                    trace.human_interventions += 1
+                    trace.clarification_question_vi = (
+                        f"Không phát hiện thấy khay mục tiêu '{target_tray_override}' trong khung hình. "
+                        "Robot tạm dừng an toàn, không tự ý đổi sang khay khác."
+                    )
+                    trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_MISSING_TARGET", "msg": trace.clarification_question_vi})
+                    break
+                target_tray = target_tray_override
+            elif cstate.resolved_hypothesis:
+                req_tray = predict_tray_for_hypothesis(cstate.resolved_hypothesis, obj_pos[:2], trays)
+                if req_tray is None or req_tray not in trays:
+                    trace.abstention = True
+                    trace.clarification_needed = True
+                    trace.final_mode = "ABSTAIN_MISSING_TARGET"
+                    trace.target_tray_used = None
+                    trace.failures_detected.append("MISSING_TARGET_TRAY")
+                    trace.human_interventions += 1
+                    trace.clarification_question_vi = (
+                        f"Không phát hiện thấy khay đáp ứng quy tắc '{cstate.resolved_hypothesis}'. "
+                        "Robot tạm dừng an toàn, không tự ý đổi sang khay khác."
+                    )
+                    trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_MISSING_TARGET", "msg": trace.clarification_question_vi})
+                    break
+                target_tray = req_tray
+            else:
                 amb = self.clarifier.evaluate_ambiguity(cstate, obj_pos[:2], trays)
                 if enable_clarification and amb["needs_clarification"]:
                     trace.clarification_needed = True
+                    trace.abstention = True
                     trace.clarification_question_vi = amb["question_vi"]
                     trace.human_interventions += 1
                     trace.final_mode = "CLARIFY"
-                    trace.target_tray_used = amb["recommended_tray"]
+                    trace.target_tray_used = None
                     trace.timeline.append({"step": step_idx, "mode": "CLARIFY", "msg": amb["question_vi"]})
                     break
-                target_tray = amb["recommended_tray"] or skill.primary_tray_id or next(iter(trays.keys()))
-            if target_tray not in trays:
-                target_tray = next(iter(trays.keys()))
+                if skill.primary_tray_id and skill.primary_tray_id not in trays:
+                    trace.abstention = True
+                    trace.clarification_needed = True
+                    trace.final_mode = "ABSTAIN_MISSING_TARGET"
+                    trace.target_tray_used = None
+                    trace.failures_detected.append("MISSING_TARGET_TRAY")
+                    trace.human_interventions += 1
+                    trace.clarification_question_vi = (
+                        f"Không phát hiện thấy khay mục tiêu '{skill.primary_tray_id}' trong khung hình. "
+                        "Robot tạm dừng an toàn, không tự ý đổi sang khay khác."
+                    )
+                    trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_MISSING_TARGET", "msg": trace.clarification_question_vi})
+                    break
+                target_tray = amb["recommended_tray"] or skill.primary_tray_id
+                if target_tray is None or target_tray not in trays:
+                    trace.abstention = True
+                    trace.clarification_needed = True
+                    trace.final_mode = "ABSTAIN_MISSING_TARGET"
+                    trace.target_tray_used = None
+                    trace.failures_detected.append("MISSING_TARGET_TRAY")
+                    trace.human_interventions += 1
+                    trace.clarification_question_vi = "Không phát hiện thấy khay mục tiêu phù hợp. Robot tạm dừng an toàn."
+                    trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_MISSING_TARGET", "msg": trace.clarification_question_vi})
+                    break
+
             trace.target_tray_used = target_tray
             tray_pos = np.asarray(trays[target_tray]["pos"], dtype=np.float64)
 

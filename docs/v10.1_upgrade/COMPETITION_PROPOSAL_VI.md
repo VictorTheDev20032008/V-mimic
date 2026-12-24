@@ -1,5 +1,7 @@
 # V-Mimic v10.1 — Đề xuất Kỹ thuật (VNPT AI Hackathon 2026 · The Dreamer · Problem 05)
 
+> **Bản cũ (24/12/2026).** Hồ sơ dự thi hiện hành là [proposal_v_mimic_full.md](../../proposal_round1/proposal_v_mimic_full.md). Số đo mới nằm ở đầu [BENCHMARK_RESULTS.md](./BENCHMARK_RESULTS.md).
+
 ## 1. Tóm tắt điều hành
 **V-Mimic v10.1** là nguyên mẫu mô phỏng Physical AI cho bài toán **sắp xếp & chuẩn bị bộ thiết bị Internet tại điểm giao dịch VNPT** (modem Wi-Fi, nguồn 12V, hộp cáp, SIM) dưới các **quy tắc phân loại thay đổi**.
 

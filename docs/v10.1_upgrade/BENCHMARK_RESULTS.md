@@ -1,5 +1,33 @@
 # V-Mimic v10.1 — Independent Benchmark Results
 
+## Two-way benchmark (25/12/2026, current code)
+
+Each item is taught once (table to red tray, fixed layout), then run table → red → blue → red in 10 unseen random layouts per item. A leg runs only if the previous one succeeded. Clean means placed correctly with no force peak above 38 N and no other safety event.
+
+| Setup | Correct tray (95% CI) | Clean | Table → red | Red → blue | Blue → red |
+|---|---:|---:|---:|---:|---:|
+| 7-DOF arm, ground-truth poses (seeds 5100–5109) | 112/115 (92.6–99.1) | 89/115 | 38/40 | 37/38 | 37/37 |
+| 6-DOF arm, ground-truth poses (seeds 5100–5109) | 109/113 (91.3–98.6) | 82/113 | 37/40 | 36/37 | 36/36 |
+| 7-DOF arm, simulated camera (seeds 5200–5209) | 108/114 (89.0–97.6) | 85/114 | 38/40 | 36/38 | 34/36 |
+
+- **Artifacts**: `outputs/v10_1_benchmarks/two_way_results.json`, `two_way_trials.jsonl`. Reproduce with `python -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4`.
+- **Code version**: the JSON records commit `1fed562`, but the run used that commit plus the uncommitted fixes listed below.
+- **Weakest item with the camera**: 12V adapter, 24/28.
+
+Fixes made before this run, all found by trying the reverse direction:
+
+1. **Items dropped in transit.** Carry speed is now capped at 0.35 m/s. Modem red → blue went from 4/10 to 11/11 in separate checks (seeds from 7001).
+2. **Arm blocking the camera.** The arm now leaves the view before the first look.
+3. **Rotation of the near-square cable pack.** Mean error went from 26.4° to 0.2° (modulo 90°).
+
+Before fixes 2 and 3 the camera setup had 68/82 on seeds from 5100. Seeds 5100–5107 were used to diagnose them, so the camera rows above use fresh seeds.
+
+---
+
+## Earlier run (24/12/2026, before the three fixes above)
+
+Everything below was measured at commit `9362da5` in one direction only. Exp B was run again on the current parser with the same result: 40/40 clear layouts and 24/24 paused cases.
+
 - **Run ID**: `v10_1_27e9317779` (`git_commit`: `9362da57d73fead78d6fcb1844fa6ed61311d133`)
 - **Environment**: `Windows-10-10.0.26300-SP0`, Python `3.10.22`, PyTorch `2.14.1+cpu`, NumPy `1.26.4`, 12 logical CPUs, peak traced RAM `80.8 MB`, total runtime `1208.7 s`.
 - **Artifacts**: `outputs/v10_1_benchmarks/benchmark_v10_1_results.json`, `benchmark_v10_1_summary.csv`, `traces.jsonl`, `manifest.json`, `vnpt_modem_act_mini_v10_1.pt`.

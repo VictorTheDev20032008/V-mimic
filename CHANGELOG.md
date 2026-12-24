@@ -5,6 +5,18 @@
 
 ---
 
+## Bản v10.1, cập nhật 25/12/2026 — Chạy hai chiều, hỏi lại trước khi đổi quy tắc
+* **Sửa lỗi đánh rơi đồ:** giới hạn tốc độ mang ở 0,35 m/s.
+* **Sửa hai lỗi nhìn:** tay robot dời khỏi khung hình trước khi nhìn; góc xoay của hộp cáp gần vuông tính theo cạnh hộp.
+* **Studio hỏi lại:** câu lệnh trái bài đã dạy phải được xác nhận, trong lúc chờ robot không chạy. Kiểm định lại dùng đúng quy tắc mới.
+* **Sửa nút dạy mặc định:** câu mẫu "khay đỏ bên trái" từng bị coi là mâu thuẫn, làm kỹ năng bị loại 0/5. Giờ hai cách tả cùng một khay được chấp nhận.
+* **Studio ổn định hơn:** sửa lỗi sập khi vẽ hình và lỗi ghi hình trước khi cảnh sẵn sàng.
+* **Hiểu câu "từ khay A sang khay B":** khay sau chữ "từ" là nguồn, không phải đích.
+* **Đo lại hai chiều:** 112/115 (tay 7 bậc), 109/113 (tay 6 bậc), 108/114 (camera mô phỏng).
+* **Hồ sơ Vòng 1 viết lại** theo điểm giao dịch, song ngữ; trang giới thiệu và video mô phỏng mới.
+
+---
+
 ## Phiên bản v9.0 (23/12/2026) — Sửa Sai Quỹ Đạo Bằng Lời Nói, Kho Kinh Nghiệm Tự Học (`Experience Vault`) & Tự Nhận Diện Live Recall (`< 2 ms`)
 * **Hoàn thiện kiến trúc 2 vòng lặp khép kín *Talk · Show · Heal · Remember · Recall*:**
   * **Vòng lặp 1 (Dạy + Lời nói → Tự sửa sai → Nhân bản → Ghi nhớ):** Thu lời nói tiếng Việt song song lúc quay (`Web Speech API vi-VN` + cổng **`VNPT SmartVoice STT`**) → **`VNPT V Swift (120B)`** phân giải mục đích thật (`VoiceIntentSpec`, hỗ trợ cả *Emote 5 ngón* lẫn *thao tác vật lý công nghiệp*) → Chạy lại bản gốc trong MuJoCo để chẩn đoán lỗi CV/độ sâu webcam → **`14_voice_intent_repair.py`** tự sửa quỹ đạo bảo toàn phong cách người (Sim-in-the-Loop + render video **`before_raw.mp4`** đối chiếu Trước/Sau) → Nhân bản song song `30–300` lượt với **piecewise MimicGen** → **`VNPT V Flash (35B)` AI Critic 5 Trục** chọn Best-of-N & xuất gói **`LeRobotDataset v2.1`** kèm `meta/voice_intent.json`.

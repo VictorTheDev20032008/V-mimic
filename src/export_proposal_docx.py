@@ -37,13 +37,15 @@ _EMOJI_RE = re.compile(
 )
 
 
+_PAGE_BREAK = "[PAGE_BREAK]"
+
+
 def _clean_text(text: str) -> str:
     text = _EMOJI_RE.sub("", text)
     text = text.replace(r"$\pi_0$", "pi-0")
     text = text.replace("\\$", "$")
     text = text.replace("•", "")
     text = text.replace("·", "-")
-    text = text.replace("→", "->")
     text = text.replace("↔", "<->")
     text = text.replace("≥", ">=")
     text = text.replace("≤", "<=")
@@ -155,8 +157,11 @@ def _add_bw_table(doc: Document, rows: list[list[str]]) -> None:
     sp.paragraph_format.space_after = Pt(4)
 
 
-def convert_markdown_to_docx(md_path: Path, docx_path: Path) -> None:
+def convert_markdown_to_docx(md_path: Path, docx_path: Path, second_md: Path | None = None) -> None:
+    """`second_md` (bản tiếng Anh) được nối vào sau, bắt đầu ở trang mới."""
     lines = md_path.read_text(encoding="utf-8").splitlines()
+    if second_md is not None:
+        lines += [_PAGE_BREAK, *second_md.read_text(encoding="utf-8").splitlines()]
     doc = Document()
 
     normal = doc.styles["Normal"]
@@ -220,6 +225,11 @@ def convert_markdown_to_docx(md_path: Path, docx_path: Path) -> None:
             i += 1
             continue
 
+        if stripped == _PAGE_BREAK:
+            doc.add_page_break()
+            i += 1
+            continue
+
         if not stripped or stripped == "---":
             i += 1
             continue
@@ -251,7 +261,7 @@ def convert_markdown_to_docx(md_path: Path, docx_path: Path) -> None:
                 p_img.paragraph_format.space_before = Pt(4)
                 p_img.paragraph_format.space_after = Pt(2)
                 p_img.paragraph_format.keep_with_next = True
-                p_img.add_run().add_picture(str(fig_path), width=Inches(1.65 if is_qr else 6.2))
+                p_img.add_run().add_picture(str(fig_path), width=Inches(1.65 if is_qr else 6.45))
                 if fig_caption:
                     p_cap = doc.add_paragraph()
                     p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -319,6 +329,7 @@ if __name__ == "__main__":
     convert_markdown_to_docx(
         root / "proposal_round1" / "proposal_v_mimic_full.md",
         root / "proposal_round1" / "Proposal_V-Mimic_Studio_VNPT_AI_2026.docx",
+        second_md=root / "proposal_round1" / "proposal_v_mimic_full_en.md",
     )
     handover_md = root / "HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md"
     if handover_md.exists():

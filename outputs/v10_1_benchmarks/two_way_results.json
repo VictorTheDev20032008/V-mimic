@@ -1,0 +1,279 @@
+{
+ "simulation_only": true,
+ "git_commit": "1fed562a78113b49dc80017f7224c24a0b7aea19",
+ "carry_peak_speed_mps": 0.35,
+ "seeds": {
+  "privileged_7dof": [
+   5100,
+   5109
+  ],
+  "camera_7dof": [
+   5200,
+   5209
+  ],
+  "privileged_6dof": [
+   5100,
+   5109
+  ]
+ },
+ "layouts_done": 120,
+ "layouts_planned": 120,
+ "summary": {
+  "privileged_7dof": {
+   "all_legs": {
+    "ok": 112,
+    "n": 115,
+    "ci95": [
+     92.6,
+     99.1
+    ]
+   },
+   "all_legs_clean": {
+    "ok": 89,
+    "n": 115,
+    "ci95": [
+     68.9,
+     84.1
+    ]
+   },
+   "retries": 14,
+   "by_leg": {
+    "table_to_red": {
+     "ok": 38,
+     "n": 40,
+     "ci95": [
+      83.5,
+      98.6
+     ]
+    },
+    "red_to_blue": {
+     "ok": 37,
+     "n": 38,
+     "ci95": [
+      86.5,
+      99.5
+     ]
+    },
+    "blue_to_red": {
+     "ok": 37,
+     "n": 37,
+     "ci95": [
+      90.6,
+      100.0
+     ]
+    }
+   },
+   "by_object": {
+    "vnpt_modem": {
+     "ok": 30,
+     "n": 30,
+     "ci95": [
+      88.6,
+      100.0
+     ]
+    },
+    "power_adapter": {
+     "ok": 28,
+     "n": 29,
+     "ci95": [
+      82.8,
+      99.4
+     ]
+    },
+    "cable_pack": {
+     "ok": 27,
+     "n": 28,
+     "ci95": [
+      82.3,
+      99.4
+     ]
+    },
+    "sim_kit": {
+     "ok": 27,
+     "n": 28,
+     "ci95": [
+      82.3,
+      99.4
+     ]
+    }
+   },
+   "failures": {
+    "OBJECT_DROPPED": 1,
+    "OBJECT_MOVED": 8,
+    "FORCE_LIMIT": 2,
+    "GRASP_MISSED": 1
+   }
+  },
+  "camera_7dof": {
+   "all_legs": {
+    "ok": 108,
+    "n": 114,
+    "ci95": [
+     89.0,
+     97.6
+    ]
+   },
+   "all_legs_clean": {
+    "ok": 85,
+    "n": 114,
+    "ci95": [
+     65.9,
+     81.7
+    ]
+   },
+   "retries": 21,
+   "by_leg": {
+    "table_to_red": {
+     "ok": 38,
+     "n": 40,
+     "ci95": [
+      83.5,
+      98.6
+     ]
+    },
+    "red_to_blue": {
+     "ok": 36,
+     "n": 38,
+     "ci95": [
+      82.7,
+      98.5
+     ]
+    },
+    "blue_to_red": {
+     "ok": 34,
+     "n": 36,
+     "ci95": [
+      81.9,
+      98.5
+     ]
+    }
+   },
+   "by_object": {
+    "vnpt_modem": {
+     "ok": 30,
+     "n": 30,
+     "ci95": [
+      88.6,
+      100.0
+     ]
+    },
+    "power_adapter": {
+     "ok": 24,
+     "n": 28,
+     "ci95": [
+      68.5,
+      94.3
+     ]
+    },
+    "cable_pack": {
+     "ok": 27,
+     "n": 28,
+     "ci95": [
+      82.3,
+      99.4
+     ]
+    },
+    "sim_kit": {
+     "ok": 27,
+     "n": 28,
+     "ci95": [
+      82.3,
+      99.4
+     ]
+    }
+   },
+   "failures": {
+    "OBJECT_DROPPED": 3,
+    "GRASP_MISSED": 6,
+    "FORCE_LIMIT": 5,
+    "LOW_PERCEPTION_CONFIDENCE": 5,
+    "TARGET_MOVED": 1
+   }
+  },
+  "privileged_6dof": {
+   "all_legs": {
+    "ok": 109,
+    "n": 113,
+    "ci95": [
+     91.3,
+     98.6
+    ]
+   },
+   "all_legs_clean": {
+    "ok": 82,
+    "n": 113,
+    "ci95": [
+     63.7,
+     79.9
+    ]
+   },
+   "retries": 20,
+   "by_leg": {
+    "table_to_red": {
+     "ok": 37,
+     "n": 40,
+     "ci95": [
+      80.1,
+      97.4
+     ]
+    },
+    "red_to_blue": {
+     "ok": 36,
+     "n": 37,
+     "ci95": [
+      86.2,
+      99.5
+     ]
+    },
+    "blue_to_red": {
+     "ok": 36,
+     "n": 36,
+     "ci95": [
+      90.4,
+      100.0
+     ]
+    }
+   },
+   "by_object": {
+    "vnpt_modem": {
+     "ok": 30,
+     "n": 30,
+     "ci95": [
+      88.6,
+      100.0
+     ]
+    },
+    "power_adapter": {
+     "ok": 28,
+     "n": 29,
+     "ci95": [
+      82.8,
+      99.4
+     ]
+    },
+    "cable_pack": {
+     "ok": 24,
+     "n": 26,
+     "ci95": [
+      75.9,
+      97.9
+     ]
+    },
+    "sim_kit": {
+     "ok": 27,
+     "n": 28,
+     "ci95": [
+      82.3,
+      99.4
+     ]
+    }
+   },
+   "failures": {
+    "OBJECT_DROPPED": 3,
+    "FORCE_LIMIT": 1,
+    "OBJECT_MOVED": 5,
+    "GRASP_MISSED": 1
+   }
+  }
+ }
+}

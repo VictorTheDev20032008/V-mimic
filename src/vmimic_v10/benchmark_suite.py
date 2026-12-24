@@ -111,7 +111,7 @@ def _populate_failure_memory_from_train_rollouts(mem: FailureMemoryStore, valid_
     (1060..1089, zero overlap with test seeds 3000+) by physically executing candidate
     recovery patches and recording actual outcomes (NO synthetic hand-seeding!).
     """
-    from .object_centric_skill import plan_reanchored_waypoints, wrap_angle
+    from .object_centric_skill import plan_reanchored_waypoints, segment_steps, wrap_angle
 
     records_added = 0
     wins = 0
@@ -161,7 +161,7 @@ def _populate_failure_memory_from_train_rollouts(mem: FailureMemoryStore, valid_
                         cur_y = env.get_eef_yaw()
                         tp_wp = np.asarray(wp["pos"], dtype=np.float64)
                         ty_wp = float(wp["yaw"])
-                        n_st = max(6, int(round(wp["steps"] / max(0.5, float(patch.get("approach_speed_scale", 1.0))))))
+                        n_st = max(6, segment_steps(wp["stage"], wp["steps"], cur_p, tp_wp, float(patch.get("approach_speed_scale", 1.0))))
                         for k in range(1, n_st + 1):
                             a = k / n_st
                             info = env.step_eef(

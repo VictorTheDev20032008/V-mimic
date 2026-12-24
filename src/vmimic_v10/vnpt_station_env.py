@@ -25,6 +25,9 @@ Features:
 from __future__ import annotations
 
 import math
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -313,8 +316,14 @@ def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
 class VNPTStationEnv:
     """MuJoCo tabletop simulator for VNPT Internet Equipment Preparation Station."""
 
-    def __init__(self, config: SceneConfig | None = None) -> None:
+    def __init__(self, config: SceneConfig | None = None, render_executor: ThreadPoolExecutor | None = None) -> None:
+        """
+        `render_executor` (single worker) pins renderer creation, rendering and closing to one
+        thread. An OpenGL context belongs to one thread; web servers call us from many.
+        """
         self.cfg = config or SceneConfig()
+        self._render_executor = render_executor
+        self._render_thread_id = render_executor.submit(threading.get_ident).result() if render_executor is not None else None
         self.rng = np.random.default_rng(self.cfg.seed)
         self.emb = self.cfg.embodiment
         self.emb_cfg = EMBODIMENT_SPECS[self.emb]
@@ -337,12 +346,8 @@ class VNPTStationEnv:
         self.build(self.cfg)
 
     def build(self, cfg: SceneConfig) -> None:
-        if self.renderer is not None:
-            try:
-                self.renderer.close()
-            except Exception:
-                pass
-            self.renderer = None
+        # Queued behind any in-flight frame, so the model is never swapped while being drawn.
+        self._on_render_thread(self._close_renderer)
 
         self.cfg = cfg
         self.rng = np.random.default_rng(cfg.seed)
@@ -538,7 +543,20 @@ class VNPTStationEnv:
             mujoco.mj_step(self.model, self.data)
 
         if not cfg.headless:
-            self.renderer = mujoco.Renderer(self.model, height=cfg.camera_height, width=cfg.camera_width)
+            self._on_render_thread(self.ensure_renderer)
+
+    def _on_render_thread(self, fn: Callable[[], Any]) -> Any:
+        if self._render_executor is None or threading.get_ident() == self._render_thread_id:
+            return fn()
+        return self._render_executor.submit(fn).result()
+
+    def _close_renderer(self) -> None:
+        if self.renderer is not None:
+            try:
+                self.renderer.close()
+            except Exception:
+                pass
+            self.renderer = None
 
     def ensure_renderer(self) -> mujoco.Renderer:
         if self.renderer is None:
@@ -904,6 +922,9 @@ class VNPTStationEnv:
     # ------------------------------------------------------------------
 
     def render_rgb_depth(self, camera: str = "overhead_cam") -> tuple[np.ndarray, np.ndarray]:
+        return self._on_render_thread(lambda: self._render_rgb_depth(camera))
+
+    def _render_rgb_depth(self, camera: str) -> tuple[np.ndarray, np.ndarray]:
         ren = self.ensure_renderer()
         ren.disable_depth_rendering()
         ren.update_scene(self.data, camera=camera)
@@ -915,6 +936,9 @@ class VNPTStationEnv:
         return rgb, depth
 
     def render_rgb(self, camera: str = "hero_cam") -> np.ndarray:
+        return self._on_render_thread(lambda: self._render_rgb(camera))
+
+    def _render_rgb(self, camera: str) -> np.ndarray:
         ren = self.ensure_renderer()
         ren.disable_depth_rendering()
         ren.update_scene(self.data, camera=camera)
@@ -1008,9 +1032,4 @@ class VNPTStationEnv:
         }
 
     def close(self) -> None:
-        if self.renderer is not None:
-            try:
-                self.renderer.close()
-            except Exception:
-                pass
-            self.renderer = None
+        self._on_render_thread(self._close_renderer)

@@ -1,20 +1,21 @@
 """
-Xuất bộ 12 Slide Thuyết trình Vòng 1 & Chung kết chuẩn Keynote/Executive (16:9):
+Xuất bộ 12 slide song ngữ Việt/Anh cho Vòng 1 (16:9):
   `proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`
 
-Nguyên tắc thẩm mỹ BGK (v4.0):
-  - Tối đa 45-75 từ/slide, KHÔNG dán nhãn chấm bài ("Tiêu chí X (10đ)").
-  - Nhịp điệu thị giác đan xen Dark Cinema Hero (Slide 1, 7, 12) và Clean Swiss Light.
-  - 100% slide có hình ảnh / biểu đồ / sơ đồ chủ đạo (4 ảnh độc quyền + 4 ảnh DexArm 3D studio + biểu đồ 300 DPI).
-  - Kiểm soát tuyệt đối chống đè chữ, tràn khung và bo góc.
+Nguồn dữ liệu duy nhất:
+  - Tên đội, trưởng nhóm, link và bảng thành viên: đọc từ `proposal_round1/proposal_v_mimic_full.md`.
+  - Số đo hai chiều: đọc từ `outputs/v10_1_benchmarks/two_way_results.json`.
+  - Hình: `proposal_round1/figures_color/station_*.png` (sinh bằng `python -m src.generate_station_figures`).
 
-Chạy bằng: .\.venv\Scripts\python.exe src\export_pitch_pptx.py
+Chạy bằng: .\\.venv\\Scripts\\python.exe src\\export_pitch_pptx.py
 """
 
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
+from typing import Any
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
@@ -24,8 +25,8 @@ from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
 FIG_DIR = ROOT / "proposal_round1" / "figures_color"
-ART_DIR = ROOT / "proposal_round1" / "artworks"
-PLATES_DIR = ROOT / "proposal_round1" / "visual_plates"
+PROPOSAL_MD = ROOT / "proposal_round1" / "proposal_v_mimic_full.md"
+TWO_WAY_JSON = ROOT / "outputs" / "v10_1_benchmarks" / "two_way_results.json"
 
 # Hệ màu nhận diện thống nhất (Midnight Navy + VNPT Blue + Sovereign Emerald)
 MIDNIGHT = RGBColor(0x0B, 0x12, 0x21)
@@ -100,17 +101,13 @@ def _textbox(slide, x: float, y: float, w: float, h: float, text: str = "", size
     return tb
 
 
-def _add_header(slide, kicker: str, title: str, page_num: int, dark: bool = False) -> None:
-    # Thanh nhấn mảnh trên cùng
+def _add_header(slide, kicker: str, title: str, en: str, page_num: int, dark: bool = False) -> None:
     _rect(slide, 0, 0, 13.333, 0.08, MINT if dark else VNPT_BLUE)
-    # Kicker danh mục (nhỏ gọn, tuyệt đối không ghi điểm số rubric!)
-    _textbox(slide, 0.65, 0.24, 8.5, 0.28, kicker.upper(), size=10, bold=True, color=MINT if dark else ELECTRIC)
-    # Số trang tối giản góc phải (tách hoàn toàn khỏi tiêu đề)
-    _textbox(slide, 11.4, 0.24, 1.28, 0.28, f"{page_num:02d} / {TOTAL_SLIDES:02d}", size=10, bold=True, color=SLATE_LIGHT if dark else MUTED, align=PP_ALIGN.RIGHT)
-    # Tiêu đề chính 1 dòng thoáng sạch
-    _textbox(slide, 0.65, 0.50, 11.8, 0.52, title, size=24, bold=True, color=WHITE if dark else INK)
-    # Đường kẻ ngang tinh tế
-    _rect(slide, 0.65, 1.08, 12.03, 0.015, DARK_BORDER if dark else BORDER)
+    _textbox(slide, 0.65, 0.22, 9.5, 0.28, kicker.upper(), size=10, bold=True, color=MINT if dark else ELECTRIC)
+    _textbox(slide, 11.4, 0.22, 1.28, 0.28, f"{page_num:02d} / {TOTAL_SLIDES:02d}", size=10, bold=True, color=SLATE_LIGHT if dark else MUTED, align=PP_ALIGN.RIGHT)
+    _textbox(slide, 0.65, 0.47, 12.0, 0.52, title, size=25, bold=True, color=WHITE if dark else INK)
+    _textbox(slide, 0.65, 0.98, 12.0, 0.34, en, size=14, italic=True, color=SLATE_LIGHT if dark else MUTED)
+    _rect(slide, 0.65, 1.40, 12.03, 0.015, DARK_BORDER if dark else BORDER)
 
 
 def _add_pic_fit(slide, img_path: Path, x: float, y: float, max_w: float, max_h: float) -> None:
@@ -134,35 +131,37 @@ def _add_pic_fit(slide, img_path: Path, x: float, y: float, max_w: float, max_h:
     slide.shapes.add_picture(str(img_path), Inches(px), Inches(py), width=Inches(w), height=Inches(h))
 
 
-def _add_clean_card(
+def _add_bi_card(
     slide,
     x: float,
     y: float,
     w: float,
     h: float,
     title: str,
-    bullets: list[str],
+    en_title: str,
+    lines: list[tuple[str, str]],
     accent: RGBColor = VNPT_BLUE,
     dark: bool = False,
-    title_pt: float = 15,
-    body_pt: float = 12.5,
+    body_pt: float = 14,
 ) -> None:
-    bg = DARK_CARD if dark else WHITE
-    bd = DARK_BORDER if dark else BORDER
-    _rect(slide, x, y, w, h, bg, border_rgb=bd, border_pt=1.0, rounded=False)
-    # Đường nhấn mảnh ở CẠNH TRÊN (không bao giờ chọc lòi khỏi góc bo!)
+    """Thẻ song ngữ: mỗi ý một dòng tiếng Việt, ngay dưới là dòng tiếng Anh nhỏ hơn."""
+    _rect(slide, x, y, w, h, DARK_CARD if dark else WHITE, border_rgb=DARK_BORDER if dark else BORDER)
     _rect(slide, x, y, w, 0.06, accent)
-
-    tb = slide.shapes.add_textbox(Inches(x + 0.22), Inches(y + 0.18), Inches(w - 0.44), Inches(h - 0.30))
+    tb = _textbox(slide, x + 0.2, y + 0.18, w - 0.4, h - 0.3)
     tf = tb.text_frame
-    tf.word_wrap = True
-    p0 = tf.paragraphs[0]
-    _run(p0, title, title_pt, bold=True, color=WHITE if dark else accent)
-    p0.space_after = Pt(8)
-    for line in bullets:
+    p = tf.paragraphs[0]
+    _run(p, title, 17, bold=True, color=WHITE if dark else accent)
+    p = tf.add_paragraph()
+    _run(p, en_title, 11.5, italic=True, color=SLATE_LIGHT if dark else MUTED)
+    p.space_after = Pt(9)
+    for vi, en in lines:
         p = tf.add_paragraph()
-        _run(p, line, body_pt, color=SLATE_LIGHT if dark else INK)
-        p.space_after = Pt(6)
+        _run(p, vi, body_pt, color=WHITE if dark else INK)
+        if en:
+            p.space_after = Pt(1)
+            p = tf.add_paragraph()
+            _run(p, en, body_pt - 2.5, italic=True, color=SLATE_LIGHT if dark else MUTED)
+        p.space_after = Pt(8)
 
 
 def _add_kpi_tile(
@@ -192,448 +191,251 @@ def _add_kpi_tile(
     p1.space_after = Pt(2)
     p2 = tf.add_paragraph()
     p2.alignment = PP_ALIGN.CENTER
-    _run(p2, label, 10.5, color=SLATE_LIGHT if dark else MUTED)
+    _run(p2, label, 12, color=SLATE_LIGHT if dark else MUTED)
 
 
-def build_deck(out_path: Path, bench: dict, v90: dict | None = None) -> None:
+def _statement(slide, y: float, vi: str, en: str, dark: bool = False, h: float = 0.86) -> None:
+    """Dải kết luận của slide: một câu tiếng Việt, một câu tiếng Anh."""
+    _rect(slide, 0.65, y, 12.03, h, DARK_CARD if dark else SOFT_BLUE, border_rgb=DARK_BORDER if dark else None)
+    _rect(slide, 0.65, y, 0.07, h, MINT if dark else VNPT_BLUE)
+    tb = _textbox(slide, 0.95, y, 11.5, h, valign=MSO_ANCHOR.MIDDLE)
+    p = tb.text_frame.paragraphs[0]
+    _run(p, vi, 16, bold=True, color=WHITE if dark else INK)
+    p = tb.text_frame.add_paragraph()
+    _run(p, en, 12, italic=True, color=SLATE_LIGHT if dark else MUTED)
+
+
+def _table(slide, x: float, y: float, widths: list[float], row_h: float, rows: list[list[tuple[str, str]]]) -> None:
+    """Bảng song ngữ; hàng đầu là tiêu đề. Ô = (tiếng Việt, tiếng Anh)."""
+    tbl = slide.shapes.add_table(len(rows), len(widths), Inches(x), Inches(y), Inches(sum(widths)), Inches(row_h * len(rows))).table
+    for c, w in enumerate(widths):
+        tbl.columns[c].width = Inches(w)
+    for r, row in enumerate(rows):
+        tbl.rows[r].height = Inches(row_h if r else 0.55)
+        for c, (vi, en) in enumerate(row):
+            cell = tbl.cell(r, c)
+            cell.fill.solid()
+            cell.fill.fore_color.rgb = VNPT_BLUE if r == 0 else (WHITE if r % 2 else OFF_WHITE)
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            cell.margin_left = cell.margin_right = Inches(0.14)
+            p = cell.text_frame.paragraphs[0]
+            _run(p, vi, 13.5, bold=(r == 0 or c == 0), color=WHITE if r == 0 else INK)
+            if en:
+                if r == 0:
+                    _run(p, f"  {en}", 10.5, italic=True, color=SLATE_LIGHT)
+                else:
+                    _run(cell.text_frame.add_paragraph(), en, 11, italic=True, color=MUTED)
+
+
+def _team_info() -> dict[str, Any]:
+    """Đọc tên đội, trưởng nhóm, link và thành viên từ proposal để slide luôn khớp hồ sơ."""
+    txt = PROPOSAL_MD.read_text(encoding="utf-8")
+
+    def _field(label: str) -> str:
+        m = re.search(rf"\*\*{re.escape(label)}:\*\*\s*([^|\n]+)", txt)
+        return m.group(1).strip() if m else ""
+
+    section = txt[txt.index("## 9."):]
+    rows = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in section.splitlines() if ln.startswith("|")]
+    return {
+        "team": _field("Đội thi"),
+        "leader": _field("Trưởng nhóm"),
+        "url": _field("Trang giới thiệu và video"),
+        "members": rows[2:],
+    }
+
+
+def build_deck(out_path: Path, two_way: dict[str, Any], team: dict[str, Any]) -> None:
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
+    res = two_way["summary"]
 
-    ab = bench["ablation_closed_loop"]
-    sr_full = ab["vmimic_full_25_demos_physics_gate"]["unseen_success_rate_pct"]
-    sr_nof = ab["no_physics_gate_25_demos"]["unseen_success_rate_pct"]
-    pp = bench["pickplace_can"]
-    sh = bench.get("shadow_24dof_dexterous_skills", {})
-    sh_ood = bench.get("shadow_24dof_ood_gauntlet", {})
-    dex = bench.get("dexarm_22dof_multiskill", {})
-    dex_ood = bench.get("dexarm_22dof_ood_gauntlet", {})
-    ood = bench.get("ood_robustness_t0_t3", {})
-    ood_s = sum(v["successes"] for v in ood.values()) if ood else 33
-    ood_t = sum(v["trials"] for v in ood.values()) if ood else 40
-    ood_pct = round(100.0 * ood_s / max(1, ood_t), 1)
+    def _n(setup: str, key: str = "all_legs") -> str:
+        return f"{res[setup][key]['ok']}/{res[setup][key]['n']}"
 
-    v90 = v90 or {}
-    sc_a = v90.get("scenario_a_say_hi_broken_cv", {})
-    sc_b = v90.get("scenario_b_ball_sorting_depth_error", {})
-    a_rep = sc_a.get("voice_guided_ai_repair", {})
-    a_rec = sc_a.get("live_skill_recall", {})
-    b_rep = sc_b.get("voice_guided_ai_repair", {})
-    hi_pct = a_rep.get("pass_rate_pct", 100.0)
-    hi_score = a_rep.get("best_quality_score", 94.3)
-    hi_rec = round(float(a_rec.get("noisy_wave_confidence", 0.94)) * 100.0, 1)
-    ball_pct = b_rep.get("pass_rate_pct", 65.0)
-    ball_score = b_rep.get("best_quality_score", 86.1)
+    def _slide(dark: bool = False):
+        s = prs.slides.add_slide(blank)
+        _set_bg(s, MIDNIGHT if dark else OFF_WHITE)
+        return s
 
-    # ==================================================================
-    # SLIDE 01: COVER (DARK CINEMA HERO)
-    # ==================================================================
-    s1 = prs.slides.add_slide(blank)
-    _set_bg(s1, MIDNIGHT)
-    hero_img = ART_DIR / "hero_cover_hand_to_dexarm.png"
-    if hero_img.exists():
-        # Đặt tràn đẹp bên phải (16:9 đầy đủ, không cắt méo)
-        s1.shapes.add_picture(str(hero_img), Inches(0.0), Inches(0.0), width=Inches(13.333), height=Inches(7.5))
-    # Dải nhấn emerald bên trái
-    _rect(s1, 0, 0, 0.16, 7.5, MINT)
-    # Khối chữ tối gọn bên trái (tận dụng đúng vùng âm của ảnh hero!)
-    _textbox(s1, 0.72, 0.92, 6.2, 0.35, "VNPT AI HACKATHON 2026  ·  PHYSICAL AI", size=11.5, bold=True, color=MINT)
-    _textbox(s1, 0.72, 1.48, 6.4, 1.05, "V-MIMIC STUDIO", size=48, bold=True, color=WHITE)
-    _textbox(
-        s1, 0.72, 2.55, 6.1, 1.15,
-        "Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền:\nBiến Video Tay Người Thành Dữ Liệu Robot AI",
-        size=18.5, bold=False, color=SLATE_LIGHT,
-    )
-    # 3 chỉ số nổi bật gọn gàng góc trái dưới
-    pills = [
-        ("0 USD", "Phần cứng thu dữ liệu"),
-        (">95%", "Giảm chi phí tạo data"),
-        ("100%", "Chủ quyền VNPT Cloud"),
+    # 1. Bìa
+    s = _slide(dark=True)
+    _rect(s, 0, 0, 13.333, 0.08, MINT)
+    _textbox(s, 0.75, 0.75, 5.6, 0.35, "VNPT AI HACKATHON 2026  ·  TRACK 1  ·  05 PHYSICAL AI", size=12, bold=True, color=MINT)
+    _textbox(s, 0.75, 1.35, 5.6, 0.85, "V-Mimic", size=50, bold=True, color=WHITE)
+    _textbox(s, 0.75, 2.45, 5.5, 1.25, "Dạy robot một lần,\nđổi việc bằng lời nói", size=29, bold=True, color=WHITE)
+    _textbox(s, 0.75, 3.85, 5.5, 0.45, "Teach a robot once, re-task it by talking", size=17, italic=True, color=SLATE_LIGHT)
+    _textbox(s, 0.75, 4.75, 5.5, 0.75, "Robot chuẩn bị bộ thiết bị cho điểm giao dịch VNPT\nA kit-preparation robot for VNPT service points", size=13.5, color=SLATE_LIGHT)
+    _textbox(s, 0.75, 6.25, 5.5, 0.4, team["team"], size=17, bold=True, color=MINT)
+    _add_pic_fit(s, FIG_DIR / "station_hero.png", 6.65, 1.2, 6.1, 4.9)
+    _textbox(s, 6.65, 6.2, 6.1, 0.3, "Ảnh chụp từ mô phỏng MuJoCo  ·  Captured from MuJoCo simulation", size=11, italic=True, color=SLATE_LIGHT, align=PP_ALIGN.CENTER)
+
+    # 2. Vấn đề
+    s = _slide()
+    _add_header(s, "Vấn đề  ·  Problem", "Món đồ giữ nguyên, quy tắc thì đổi liên tục", "The items stay the same; the rule keeps changing", 2)
+    cards = [
+        ("Làm tay", "Manual work", [("Nhắc lại quy tắc cho từng ca", "Every shift is briefed again"), ("Dễ nhầm món khi đông khách", "Mix-ups at busy hours")], AMBER),
+        ("Robot lập trình cứng", "Hard-coded robot", [("Đổi khay là phải gọi kỹ sư", "Swapping trays needs an engineer"), ("Sửa xong phải kiểm tra lại", "Every edit must be re-tested")], AMBER),
+        ("Phát lại thao tác đã ghi", "Motion replay", [("Món đồ lệch chỗ là hỏng", "Fails once an item shifts"), ("Mô phỏng của đội: đúng 3/40 lượt", "Our simulation: 3/40 correct")], RED),
     ]
-    for i, (val, lbl) in enumerate(pills):
-        px = 0.72 + i * 2.15
-        _rect(s1, px, 4.45, 1.98, 1.18, DARK_CARD, border_rgb=DARK_BORDER, border_pt=1.0)
-        _rect(s1, px, 4.45, 1.98, 0.05, MINT if i != 1 else ELECTRIC)
-        _textbox(s1, px + 0.10, 4.60, 1.78, 0.50, val, size=23, bold=True, color=MINT if i != 1 else WHITE, align=PP_ALIGN.CENTER)
-        _textbox(s1, px + 0.08, 5.10, 1.82, 0.42, lbl, size=10, color=SLATE_LIGHT, align=PP_ALIGN.CENTER)
+    for i, (t, e, ls, col) in enumerate(cards):
+        _add_bi_card(s, 0.65 + i * 4.1, 1.75, 3.83, 3.35, t, e, ls, accent=col, body_pt=15)
+    _statement(s, 5.5, "Nhân viên quầy cần tự đổi việc cho robot, ngay trong ca, không cần code.", "Counter staff need to re-task the robot themselves, during the shift, without code.")
+    _textbox(s, 0.65, 6.6, 12.0, 0.4, "Đội chưa phỏng vấn nhân viên VNPT; khảo sát là việc đầu tiên của Vòng 2.  ·  VNPT staff not interviewed yet; the survey comes first in Round 2.", size=11.5, italic=True, color=MUTED)
 
-    _textbox(
-        s1, 0.72, 6.62, 7.5, 0.40,
-        "Đội thi: [ĐIỀN TÊN ĐỘI]  ·  Track 1: The Dreamer  ·  Tháng 12/2026",
-        size=11, color=RGBColor(0x94, 0xA3, 0xB8),
-    )
-
-    # ==================================================================
-    # SLIDE 02: NỖI ĐAU THỰC CHIẾN VIỆT NAM 2026
-    # ==================================================================
-    s2 = prs.slides.add_slide(blank)
-    _set_bg(s2, OFF_WHITE)
-    _add_header(s2, "01 · Bối cảnh & Bài toán", "Nghịch Lý Tự Động Hóa & Nút Cổ Chai Dữ Liệu Robot", 2)
-
-    # Trái: Ảnh nhà máy + 3 con số khổng lồ
-    _rect(s2, 0.65, 1.30, 5.55, 3.12, WHITE, border_rgb=BORDER)
-    _add_pic_fit(s2, ART_DIR / "painpoint_vietnam_factory.png", 0.65, 1.30, 5.55, 3.12)
-
-    pain_kpis = [
-        ("330K+", "Thiếu lao động\nBắc Ninh (2026)", AMBER),
-        ("+7,2%", "Lương tối thiểu\nNĐ 293/2025", VNPT_BLUE),
-        ("$200/h", "Thu dữ liệu Teleop\nCần robot thật", RED),
+    # 3. Cách dùng
+    s = _slide()
+    _add_header(s, "Giải pháp  ·  Solution", "Bốn bước, không viết code", "Four steps, no code", 3)
+    steps = [
+        ("1. Dạy một lần", "Teach once", [("Robot học theo món đồ, không nhớ tọa độ cố định", "Learns relative to the item, not fixed coordinates")]),
+        ("2. Nói quy tắc", "Say the rule", [("“Từ nay modem luôn đặt vào khay xanh”", "“Modems always go in the blue tray from now on”")]),
+        ("3. Xác nhận", "Confirm", [("Trái với bài đã dạy thì robot hỏi chọn cách nào", "If it contradicts the demo, the robot asks")]),
+        ("4. Làm và tự kiểm tra", "Work and self-check", [("Trượt thì gắp lại; không chắc thì dừng", "Re-grasps after a slip; stops when unsure")]),
     ]
-    for i, (v, l, c) in enumerate(pain_kpis):
-        _add_kpi_tile(s2, 0.65 + i * 1.90, 4.62, 1.75, 1.48, v, l, accent=c, val_pt=24)
+    for i, (t, e, ls) in enumerate(steps):
+        _add_bi_card(s, 0.65 + i * 3.06, 1.75, 2.85, 3.2, t, e, ls, accent=VNPT_BLUE, body_pt=15)
+    _statement(s, 5.4, "Điểm khác: mô hình ngôn ngữ chỉ đề xuất quy tắc. Kỹ năng đã kiểm định và cổng an toàn mới cho robot chuyển động.", "Our difference: the language model only proposes a rule. The verified skill and the safety gate decide on motion.", h=1.0)
 
-    _textbox(
-        s2, 0.65, 6.30, 5.55, 0.65,
-        "Robot PLC lập trình cứng bó tay khi đổi mẫu mã; còn dạy Robot AI kiểu cũ tốn hàng chục nghìn USD và phải dừng dây chuyền.",
-        size=11.5, italic=True, color=MUTED,
-    )
+    # 4. Chuỗi ảnh
+    s = _slide()
+    _add_header(s, "Nguyên mẫu  ·  Prototype", "Dạy khay đỏ, robot tự làm được khay xanh", "Taught the red tray, it handles the blue one by itself", 4)
+    _add_pic_fit(s, FIG_DIR / "station_strip.png", 0.65, 1.65, 12.03, 3.6)
+    _statement(s, 5.55, "Đổi đích chỉ là đổi quy tắc. Không cần thao tác mẫu mới.", "Changing the target only changes the rule. No new demonstration is needed.")
+    _textbox(s, 0.65, 6.6, 12.0, 0.4, "Thao tác mẫu ở trạm hiện do chương trình tạo trong mô phỏng.  ·  Station demos are currently generated by a program in simulation.", size=11.5, italic=True, color=MUTED)
 
-    # Phải: Biểu đồ IFR sạch gọn
-    _rect(s2, 6.45, 1.30, 6.23, 5.65, WHITE, border_rgb=BORDER)
-    _textbox(s2, 6.70, 1.46, 5.75, 0.36, "Khoảng Trống Mật Độ Robot Công Nghiệp (IFR 2025/2026)", size=13.5, bold=True, color=VNPT_BLUE)
-    _add_pic_fit(s2, FIG_DIR / "fig2_ifr_clean.png", 6.60, 1.88, 5.95, 4.15)
-    _rect(s2, 6.70, 6.18, 5.73, 0.58, SOFT_BLUE)
-    _textbox(
-        s2, 6.85, 6.28, 5.45, 0.42,
-        "Việt Nam mới đạt ~40 robot / 10k công nhân — thấp hơn gần 4 lần mức TB toàn cầu (152).",
-        size=11, bold=True, color=VNPT_BLUE,
-    )
+    # 5. Kiến trúc
+    s = _slide()
+    _add_header(s, "Kiến trúc  ·  Architecture", "Từ lời nói đến chuyển động, qua một cổng an toàn", "From speech to motion, through one safety gate", 5)
+    _add_pic_fit(s, FIG_DIR / "station_architecture.png", 0.65, 1.65, 12.03, 3.75)
+    _statement(s, 5.75, "Khối 2 chỉ xuất quy tắc theo khuôn cố định, không bao giờ gửi lệnh cho động cơ.", "Block 2 only outputs a fixed-format rule. It never sends motor commands.")
 
-    # ==================================================================
-    # SLIDE 03: CƠ CHẾ HOẠT ĐỘNG END-TO-END (PLATE 02 — VISUAL FIRST!)
-    # ==================================================================
-    s3 = prs.slides.add_slide(blank)
-    _set_bg(s3, RGBColor(0x06, 0x06, 0x09))
-    _add_header(s3, "02 · Cơ chế hoạt động", "Từ 1 Video Tay Người (0 USD) → Chuyển Động Robot 48-DOF → Dữ Liệu AI", 3, dark=True)
-    p2_img = PLATES_DIR / "plate_02_video_to_motion_mechanism.png"
-    if p2_img.exists():
-        _add_pic_fit(s3, p2_img, 0.35, 1.18, 12.63, 6.12)
-    else:
-        _add_pic_fit(s3, ART_DIR / "topdown_overhead_setup.png", 0.65, 1.32, 12.03, 5.55)
+    # 6. VNPT AI
+    s = _slide()
+    _add_header(s, "Công nghệ VNPT  ·  VNPT technology", "VNPT AI giữ phần nghe, hiểu và bảo vệ hình ảnh", "VNPT AI handles hearing, understanding and image privacy", 6)
+    _table(s, 0.65, 1.75, [2.6, 4.5, 4.93], 0.98, [
+        [("Dịch vụ", "Service"), ("Vai trò", "Role"), ("Hiện trạng", "Status today")],
+        [("VNPT SmartVoice", ""), ("Chuyển giọng nói tiếng Việt thành chữ", "Vietnamese speech to text"), ("Đã viết kết nối, thử với máy chủ giả lập", "Connector written, tested on a mock server")],
+        [("VNPT LLM", ""), ("Đổi câu nói thành quy tắc JSON", "Turns a sentence into a JSON rule"), ("Bộ luật dự phòng đang chạy thay", "Local fallback parser runs in its place")],
+        [("VNPT SmartVision", ""), ("Phát hiện và làm mờ khuôn mặt", "Detects and blurs faces"), ("Bộ làm mờ nội bộ đang chạy thay", "Local blur module runs in its place")],
+    ])
+    _statement(s, 5.75, "Chưa chạy bằng khóa API thật. Nối API thật là việc đầu tiên ngày 29/12.", "Not yet run with live keys. Connecting the live APIs is the first task on 29 December.")
 
-    # ==================================================================
-    # SLIDE 04: HAI MIỀN ỨNG DỤNG & CHỦ QUYỀN DỮ LIỆU (SOVEREIGN AI)
-    # ==================================================================
-    s4 = prs.slides.add_slide(blank)
-    _set_bg(s4, OFF_WHITE)
-    _add_header(s4, "02 · Định vị chiến lược", "Một Lõi Công Nghệ — Hai Miền Ứng Dụng & Chủ Quyền Dữ Liệu", 4)
-
-    _add_clean_card(
-        s4, 0.65, 1.32, 5.88, 2.55,
-        "Miền 1 · Sản Xuất Tinh Xảo (High-Mix)",
-        [
-            "Lắp ráp linh kiện, đóng bộ kit & xếp chồng tại KCN Bắc Ninh, Bình Dương.",
-            "Tổ trưởng làm mẫu 15 giây thay vì thuê lập trình robot 3–4 tuần.",
-            "Rút ngắn thời gian đổi mã sản phẩm từ 1 tháng xuống dưới 1 ngày.",
-        ],
-        accent=VNPT_BLUE,
-        body_pt=13,
-    )
-    _add_clean_card(
-        s4, 6.80, 1.32, 5.88, 2.55,
-        "Miền 2 · Bán Lẻ, Kho Vận & Dịch Vụ VNPT",
-        [
-            "Phân loại đơn hàng, đóng gói chia ngăn (PickPlaceCan · ColorSort).",
-            "Khai thác ngay hạ tầng Camera AI VNPT SmartVision đã lắp đặt.",
-            "Tối ưu năng suất tại kho micro-fulfillment và trung tâm dịch vụ.",
-        ],
-        accent=EMERALD,
-        body_pt=13,
-    )
-
-    # Khối dưới: Sovereign AI Dark Showcase + Shield Artwork
-    _rect(s4, 0.65, 4.12, 12.03, 2.82, MIDNIGHT, border_rgb=DARK_BORDER)
-    _add_pic_fit(s4, ART_DIR / "sovereign_vnpt_shield.png", 0.85, 4.24, 4.45, 2.58)
-    _textbox(s4, 5.55, 4.35, 6.85, 0.42, "TẠI SAO BẮT BUỘC LÀ SOVEREIGN AI TRÊN VNPT CLOUD?", size=14.5, bold=True, color=MINT)
-    sov_pts = [
-        "1. Bảo vệ bí mật công nghệ (IP): Video dây chuyền nhà máy FDI tuyệt đối không được gửi ra nước ngoài.",
-        "2. Tuân thủ Nghị định 13/2023/NĐ-CP: Xóa mờ khuôn mặt & thẻ nhân viên ngay tại tầng đầu vào.",
-        "3. Chủ quyền tài sản dữ liệu Physical AI quốc gia: Lưu trữ & huấn luyện khép kín trên VNPT Cloud.",
+    # 7. An toàn và hỏi lại
+    s = _slide(dark=True)
+    _add_header(s, "An toàn  ·  Safety", "Không chắc thì hỏi, không đoán", "When unsure, it asks. It never guesses.", 7, dark=True)
+    _add_bi_card(s, 0.65, 1.75, 6.2, 4.75, "Ví dụ khi lời nói trái bài đã dạy", "When words contradict the demonstration", [
+        ("Đã dạy: modem vào khay đỏ", "Taught: modem to the red tray"),
+        ("Nhân viên: “Từ nay luôn đặt vào khay xanh”", "Staff: “From now on, always use the blue tray”"),
+        ("Robot: “Anh/chị muốn theo bài đã dạy hay theo lời nói?”", "Robot: “Follow the demo or your words?”"),
+        ("Robot đứng yên cho tới khi có câu trả lời", "The robot stays still until it is answered"),
+    ], accent=MINT, dark=True, body_pt=16)
+    tiles = [
+        ("24/24", "tình huống mâu thuẫn, mơ hồ, thiếu khay đều dừng để hỏi\nunclear cases stopped to ask"),
+        ("400/400", "lần dừng khẩn cấp không lọt lệnh nào sau khi dừng\nemergency stops with no later command"),
+        ("40/40", "bố cục rõ ràng cho ra đúng khay đích\nclear layouts gave the right tray"),
     ]
-    tb_s = s4.shapes.add_textbox(Inches(5.55), Inches(4.88), Inches(6.85), Inches(1.92))
-    tf_s = tb_s.text_frame
-    tf_s.word_wrap = True
-    for idx, line in enumerate(sov_pts):
-        p = tf_s.paragraphs[0] if idx == 0 else tf_s.add_paragraph()
-        _run(p, line, 12.2, color=WHITE)
-        p.space_after = Pt(8)
+    for i, (v, lab) in enumerate(tiles):
+        _add_kpi_tile(s, 7.1, 1.75 + i * 1.63, 5.58, 1.49, v, lab, dark=True, val_pt=30)
+    _textbox(s, 0.65, 6.7, 12.0, 0.35, "Đo trong mô phỏng, không phải chứng nhận an toàn.  ·  Measured in simulation; not a safety certification.", size=11.5, italic=True, color=SLATE_LIGHT)
 
-    # ==================================================================
-    # SLIDE 05: CHUỖI TÍCH HỢP 4 DỊCH VỤ VNPT AI (VISUAL FLOW)
-    # ==================================================================
-    s5 = prs.slides.add_slide(blank)
-    _set_bg(s5, OFF_WHITE)
-    _add_header(s5, "03 · Hệ sinh thái Make in Vietnam", "Tích Hợp Khép Kín 4 Trụ Cột VNPT AI Trong Mạch Dữ Liệu", 5)
+    # 8. Kết quả hai chiều
+    s = _slide()
+    _add_header(s, "Kết quả  ·  Results", "Dạy một chiều, chạy được cả hai chiều", "Taught one way, runs both ways", 8)
+    _add_pic_fit(s, FIG_DIR / "two_way_results.png", 0.65, 1.55, 12.03, 3.45)
+    for i, (key, lab) in enumerate([
+        ("privileged_7dof", "tay 7 bậc, biết trước vị trí\n7-DOF, ground-truth poses"),
+        ("privileged_6dof", "tay 6 bậc, biết trước vị trí\n6-DOF, ground-truth poses"),
+        ("camera_7dof", "tay 7 bậc, nhìn bằng camera mô phỏng\n7-DOF, simulated camera"),
+    ]):
+        _add_kpi_tile(s, 0.65 + i * 4.1, 5.15, 3.83, 1.4, _n(key), lab, val_pt=27)
+    _textbox(s, 0.65, 6.7, 12.0, 0.35, "4 món đồ, 10 bố cục mới mỗi món. Lượt sau chỉ chạy khi lượt trước thành công.  ·  4 items, 10 unseen layouts each; a leg runs only if the previous one succeeded.", size=11, italic=True, color=MUTED)
 
-    vnpt_nodes = [
-        ("TẦNG 1 · BẢO MẬT", "VNPT SmartVision", "Tự làm mờ mặt & thẻ NĐ 13; tách vùng bàn thao tác ROI.", "Output: Video sạch NĐ 13", VNPT_BLUE),
-        ("TẦNG 1 · LỜI NÓI", "VNPT SmartVoice", "Thu giọng Việt live (vi-VN) nêu mục đích & độ nhạy lực.", "Output: Voice Intent Text", ELECTRIC),
-        ("TẦNG 2 & 4 · SỬA SAI", "VNPT V Swift (120B)", "Ground mục đích, tự sửa sai quỹ đạo & chẩn đoán mẫu lỗi.", "Output: Healed Traj + Patch", EMERALD),
-        ("TẦNG 5 · CRITIC & GÓI", "VNPT V Flash (35B)", "Chấm điểm 5-Axis Critic chọn Best-of-N & xuất LeRobot v2.1.", "Output: Best .ZIP + QA", AMBER),
-    ]
-    for i, (stage, name, desc, out_pill, col) in enumerate(vnpt_nodes):
-        cx = 0.65 + i * 3.08
-        _rect(s5, cx, 1.55, 2.78, 3.85, WHITE, border_rgb=BORDER)
-        _rect(s5, cx, 1.55, 2.78, 0.56, col)
-        _textbox(s5, cx + 0.14, 1.66, 2.50, 0.36, stage, size=10.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-        _textbox(s5, cx + 0.18, 2.34, 2.42, 0.52, name, size=15.5, bold=True, color=INK, align=PP_ALIGN.CENTER)
-        _rect(s5, cx + 0.85, 2.95, 1.08, 0.03, BORDER)
-        _textbox(s5, cx + 0.22, 3.16, 2.34, 1.35, desc, size=12, color=MUTED, align=PP_ALIGN.CENTER)
-        _rect(s5, cx + 0.24, 4.72, 2.30, 0.44, SOFT_BLUE if i % 2 == 0 else SOFT_MINT)
-        _textbox(s5, cx + 0.28, 4.79, 2.22, 0.32, out_pill, size=10.5, bold=True, color=col, align=PP_ALIGN.CENTER)
-        if i < 3:
-            _textbox(s5, cx + 2.79, 3.15, 0.28, 0.45, "→", size=22, bold=True, color=ELECTRIC, align=PP_ALIGN.CENTER)
+    # 9. Tự tìm lỗi
+    s = _slide()
+    _add_header(s, "Trung thực kỹ thuật  ·  Engineering honesty", "Thử chiều ngược mới lộ ra lỗi đánh rơi đồ", "Testing the reverse direction exposed a dropping fault", 9)
+    _add_kpi_tile(s, 0.65, 1.75, 2.75, 2.0, "4/10", "trước khi sửa\nbefore the fix", accent=RED, val_pt=38)
+    _add_kpi_tile(s, 3.65, 1.75, 2.75, 2.0, "11/11", "sau khi sửa\nafter the fix", accent=EMERALD, val_pt=38)
+    _textbox(s, 0.65, 3.95, 5.75, 2.4, "Chuyển modem từ khay đỏ sang khay xanh. Robot mang đồ quá nhanh; đội giới hạn còn 0,35 m/s. Đội cũng sửa hai lỗi nhìn của camera.\n\nModem, red to blue. The robot carried items too fast; speed is now capped at 0.35 m/s. Two camera faults were fixed as well.", size=15, color=INK)
+    _add_bi_card(s, 6.7, 1.75, 5.98, 4.75, "Điều chưa đạt", "What does not work yet", [
+        ("Vẫn có va chạm mạnh ở một phần các lượt", "Some runs still include a hard contact"),
+        ("Mạng ACT-mini chưa tốt hơn cách chính", "ACT-mini shows no gain over the main path"),
+        ("Bị quấy rối giữa chừng: hoàn thành 62% (đo trước khi sửa)", "Disturbed mid-task: 62% finished (measured before the fix)"),
+        ("Chưa có robot thật và người dùng thật", "No physical robot and no real users yet"),
+    ], accent=AMBER, body_pt=15)
 
-    # Thanh nền VNPT Cloud
-    _rect(s5, 0.65, 5.78, 12.03, 1.05, MIDNIGHT)
-    _rect(s5, 0.65, 5.78, 12.03, 0.06, MINT)
-    _textbox(
-        s5, 0.90, 5.98, 11.53, 0.68,
-        "VNPT CLOUD & ON-PREMISE DOCKER  ·  Sẵn sàng cắm 4 API Key chính thức qua VNPTAIAdapter (Pydantic Schema)",
-        size=13.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE,
-    )
+    # 10. Vòng 2
+    s = _slide(dark=True)
+    _add_header(s, "MVP Vòng 2  ·  Round 2 MVP", "Vừa nói vừa chỉ tay: “Lấy từ đây chuyển sang đây”", "Speak while pointing: “Move from here to there”", 10, dark=True)
+    _add_bi_card(s, 0.65, 1.75, 3.83, 4.0, "Tình huống", "Scenario", [
+        ("Đã dạy chuyển từ hộp A sang hộp B", "Taught: box A to box B"),
+        ("Cuối ngày cần chuyển ngược lại", "At day's end, the reverse is needed"),
+        ("Chỉ hộp B, chỉ hộp A, hoặc nói “Làm ngược lại”", "Point at B, then A, or say “do it in reverse”"),
+    ], accent=MINT, dark=True)
+    _add_bi_card(s, 4.75, 1.75, 3.83, 4.0, "Cách làm", "How", [
+        ("Webcam nhận ngón trỏ, kéo tia tới mặt bàn", "Webcam finger ray meets the table"),
+        ("Ghép “đây” với lúc tay chỉ", "Match “here” with the pointing moment"),
+        ("Tô sáng hai khay, chờ xác nhận", "Highlight both trays, wait for approval"),
+    ], accent=ELECTRIC, dark=True)
+    _add_bi_card(s, 8.85, 1.75, 3.83, 4.0, "Tiêu chí hoàn thành", "Acceptance criteria", [
+        ("5 người, 50 lệnh: đúng từ 90%", "5 people, 50 commands: 90% correct"),
+        ("0 lần đi sai hướng khi chưa xác nhận", "0 unconfirmed wrong-direction moves"),
+        ("Dưới 3 giây tới màn hình xác nhận", "Under 3 s to the confirmation screen"),
+    ], accent=MINT, dark=True)
+    _statement(s, 6.0, "Phần này chưa xây dựng. Nền tảng chuyển hai chiều đã chạy.", "Not built yet. The two-way transfer it relies on already runs.", dark=True)
 
-    # ==================================================================
-    # SLIDE 06: MÔ HÌNH CƠ KHÍ TAY ROBOT THẬT SHADOW HAND E3M5 (PLATE 01!)
-    # ==================================================================
-    s6 = prs.slides.add_slide(blank)
-    _set_bg(s6, RGBColor(0x06, 0x06, 0x09))
-    _add_header(s6, "03 · Thiết kế Cơ khí Thực tế", "Mô Hình Tay Robot 5 Ngón Thật — Shadow Dexterous Hand E3M5 (CAD STL)", 6, dark=True)
-    p1_img = PLATES_DIR / "plate_01_shadow_hand_cad_blueprint.png"
-    if p1_img.exists():
-        _add_pic_fit(s6, p1_img, 0.35, 1.18, 12.63, 6.12)
-    else:
-        _add_pic_fit(s6, FIG_DIR / "fig1_architecture.png", 0.78, 1.32, 11.77, 4.76)
+    # 11. Giá trị và lộ trình
+    s = _slide()
+    _add_header(s, "Giá trị và lộ trình  ·  Value and roadmap", "Bắt đầu ở kho gom thiết bị cho nhiều quầy", "Start at hubs that prepare kits for many counters", 11)
+    _add_kpi_tile(s, 0.65, 1.75, 3.83, 1.75, "~131 bộ/ngày", "điểm hòa vốn theo giả định\nbreak-even kits per day, assumed inputs", val_pt=28)
+    _textbox(s, 0.65, 3.65, 3.83, 2.6, "Giả định: trạm 150 triệu đồng trong 36 tháng, phí 3 triệu/tháng, 3 phút mỗi bộ, robot làm 70%, 60.000 đồng/giờ, 26 ngày.\n\nAssumed, not VNPT data. The pilot will replace them with measurements.", size=13, color=MUTED)
+    _add_bi_card(s, 4.75, 1.75, 3.83, 4.5, "Kế hoạch Vòng 2", "Round 2 plan", [
+        ("29/12: nối VNPT API, hiệu chỉnh webcam", "Live VNPT APIs, webcam calibration"),
+        ("30/12: tay chỉ và lời nói", "Pointing fused with speech"),
+        ("31/12: thử với 5 người", "Trial with 5 people"),
+        ("01–02/01: sửa lỗi, đo lại, nộp", "Fix, re-measure, submit"),
+    ], accent=ELECTRIC)
+    _add_bi_card(s, 8.85, 1.75, 3.83, 4.5, "Rủi ro và cách xử lý", "Risks and responses", [
+        ("Mô phỏng khác thực tế: thử tay robot nhỏ", "Sim gap: trial on a small arm"),
+        ("API lỗi: chuyển sang bộ luật nội bộ", "API down: switch to local parser"),
+        ("Dữ liệu cá nhân: Luật 91/2025/QH15", "Personal data: Law 91/2025/QH15"),
+        ("Thư viện GPL: thay trước khi bán", "GPL library: replace before sale"),
+    ], accent=AMBER)
+    _textbox(s, 0.65, 6.5, 12.0, 0.4, "Mô hình kinh doanh: thuê bao theo trạm, bán kèm SmartVoice, LLM và hạ tầng VNPT.  ·  Per-station subscription, bundled with VNPT services.", size=13, bold=True, color=INK)
 
-    # ==================================================================
-    # SLIDE 07: KIỂM CHỨNG LẬT TAY 180° ÚP↔NGỬA & 5 BẢN ĐỒ CÔNG NGHIỆP (PLATES 03 & 04!)
-    # ==================================================================
-    s7 = prs.slides.add_slide(blank)
-    _set_bg(s7, RGBColor(0x06, 0x06, 0x09))
-    _add_header(s7, "04 · Bằng chứng Vật lý 3D", "Kiểm Chứng Tay Ngửa ↔ Úp 180°, Khớp Từng Đốt & 5 Map Công Nghiệp", 7, dark=True)
-
-    p3_img = PLATES_DIR / "plate_03_palm_flip_and_phalanx_proof.png"
-    p4_img = PLATES_DIR / "plate_04_bimanual_5maps_industrial.png"
-    if p3_img.exists() and p4_img.exists():
-        _rect(s7, 0.45, 1.24, 6.12, 4.46, DARK_CARD, border_rgb=DARK_BORDER)
-        _add_pic_fit(s7, p3_img, 0.50, 1.29, 6.02, 3.84)
-        _textbox(s7, 0.55, 5.20, 5.92, 0.42, "Lật tay Ngửa (0°) ↔ Nghiêng (90°) ↔ Úp (180°) trên Front & Top-Down + MCP/PIP độc lập", size=10.5, bold=True, color=MINT, align=PP_ALIGN.CENTER)
-
-        _rect(s7, 6.76, 1.24, 6.12, 4.46, DARK_CARD, border_rgb=DARK_BORDER)
-        _add_pic_fit(s7, p4_img, 6.81, 1.29, 6.02, 3.84)
-        _textbox(s7, 6.86, 5.20, 5.92, 0.42, "5 Map 3D Zero-Code Skill Factory · Sắp xếp bóng, Đóng bộ, Bảng van, Rót mẫu, Bàn tự do", size=10.5, bold=True, color=ELECTRIC, align=PP_ALIGN.CENTER)
-
-        sh_pass = f"{sh.get('total_passed', 18)}/{sh.get('total_trials', 20)}"
-        sh_ood_pct = sh_ood.get("overall_pass_rate_pct", 91.7)
-        k7 = [
-            ("±180°", "Phân biệt Tay Úp ↔ Ngửa\nFront & Top-Down Cam", MINT),
-            (f"0%→{hi_pct:.0f}%", f"Say Hi AI Repair ({hi_score:.1f}đ)\nLive Recall {hi_rec:.0f}% · 0 FP", ELECTRIC),
-            (f"0%→{ball_pct:.0f}%", f"Gắp bóng DR ({ball_score:.1f}đ · 1,1cm)\n48-DOF Zero-Code 98,4đ", MINT),
-            (sh_pass, f"Shadow-24 (90% · OOD {sh_ood_pct:.1f}%)\nDexArm-22 (20/20 PASS)", AMBER),
-        ]
-        for i, (kv, kl, kc) in enumerate(k7):
-            _add_kpi_tile(s7, 0.45 + i * 3.16, 5.88, 2.96, 1.26, kv, kl, accent=kc, dark=True, val_pt=21)
-    else:
-        _add_pic_fit(s7, ART_DIR / "shadow_inhandcuberotate.png", 0.65, 1.28, 12.0, 5.5)
-
-    # ==================================================================
-    # SLIDE 08: KẾT QUẢ THỰC NGHIỆM ABLATION & OOD
-    # ==================================================================
-    s8 = prs.slides.add_slide(blank)
-    _set_bg(s8, OFF_WHITE)
-    _add_header(s8, "04 · Kiểm chứng định lượng", "Thực Nghiệm Vòng Kín: Physics Gate Tăng +50% Hiệu Năng Học", 8)
-
-    # 4 thẻ KPI 1 dòng cực sạch (không bao giờ tràn khung!)
-    _add_kpi_tile(s8, 0.65, 1.24, 2.86, 1.16, f"{sr_full:.1f}%", "Unseen Policy (11/12)\nTăng từ 0% (Baseline)", EMERALD, val_pt=26)
-    _add_kpi_tile(s8, 3.71, 1.24, 2.86, 1.16, f"+{sr_full - sr_nof:.1f}%", "Đóng góp Physics Gate\n(So với 25 mẫu chưa lọc)", VNPT_BLUE, val_pt=26)
-    _add_kpi_tile(s8, 6.77, 1.24, 2.86, 1.16, f"{pp['pass_rate_pct']:.0f}%", f"PickPlaceCan ({pp['passed']}/{pp['total']})\nSai số TB {pp['mean_tracking_error_mm']} mm", AMBER, val_pt=26)
-    _add_kpi_tile(s8, 9.83, 1.24, 2.85, 1.16, f"{ood_pct:.1f}%", f"OOD Policy T0–T3 ({ood_s}/{ood_t})\nMa sát -25% & Nhiễu 3mm", ELECTRIC, val_pt=26)
-
-    # Biểu đồ chính thoáng rộng
-    _rect(s8, 0.65, 2.58, 12.03, 4.48, WHITE, border_rgb=BORDER)
-    _add_pic_fit(s8, FIG_DIR / "fig4_ablation_and_metrics.png", 0.80, 2.66, 11.73, 4.32)
-
-    # ==================================================================
-    # SLIDE 09: THỊ TRƯỜNG TAM-SAM-SOM & HOÀN VỐN ROI
-    # ==================================================================
-    s9 = prs.slides.add_slide(blank)
-    _set_bg(s9, OFF_WHITE)
-    _add_header(s9, "05 · Thị trường & Hiệu quả kinh tế", "Thị Trường Tăng Trưởng 24,5%/Năm & Hoàn Vốn Sau 4–5 Tháng", 9)
-
-    _rect(s9, 0.65, 1.30, 7.68, 5.68, WHITE, border_rgb=BORDER)
-    _add_pic_fit(s9, FIG_DIR / "fig3_market_tam_sam_som.png", 0.78, 1.44, 7.42, 4.68)
-    _textbox(
-        s9, 0.88, 6.24, 7.22, 0.62,
-        "Thị trường robot công nghiệp VN đạt $112M (CAGR 12,8–15,8%) · Dữ liệu Robot AI toàn cầu tiến tới $9,05B năm 2035.",
-        size=11, color=MUTED,
-    )
-
-    # Phải: Khối ROI Dark nổi bật
-    _rect(s9, 8.58, 1.30, 4.10, 5.68, MIDNIGHT)
-    _rect(s9, 8.58, 1.30, 4.10, 0.06, MINT)
-    _textbox(s9, 8.85, 1.54, 3.55, 0.34, "HIỆU QUẢ ROI (3 TRẠM NHÀ MÁY)", size=11, bold=True, color=MINT)
-
-    _textbox(s9, 8.85, 2.02, 3.55, 0.68, "4 – 5 Tháng", size=34, bold=True, color=WHITE)
-    _textbox(s9, 8.85, 2.70, 3.55, 0.36, "Thời gian hòa vốn dự kiến", size=12, color=SLATE_LIGHT)
-    _rect(s9, 8.85, 3.22, 3.55, 0.015, DARK_BORDER)
-
-    _textbox(s9, 8.85, 3.42, 3.55, 0.68, "~2,1 Tỷ VNĐ", size=32, bold=True, color=MINT)
-    _textbox(s9, 8.85, 4.10, 3.55, 0.38, "Tiết kiệm ròng ngay năm đầu (~$82K)", size=12, color=SLATE_LIGHT)
-    _rect(s9, 8.85, 4.64, 3.55, 0.015, DARK_BORDER)
-
-    _textbox(s9, 8.85, 4.86, 3.55, 0.32, "MỤC TIÊU SOM (24–36 THÁNG)", size=10.5, bold=True, color=MINT)
-    _textbox(s9, 8.85, 5.22, 3.55, 1.50, "30–50 đối tác SI & nhà máy VN\n→ $1,5M – $3,0M ARR\n(~38 – 75 tỷ VNĐ / năm)", size=12.5, color=WHITE)
-
-    # ==================================================================
-    # SLIDE 10: SO SÁNH CẠNH TRANH & MÔ HÌNH KINH DOANH B2B
-    # ==================================================================
-    s10 = prs.slides.add_slide(blank)
-    _set_bg(s10, OFF_WHITE)
-    _add_header(s10, "05 · Lợi thế cạnh tranh", "Vượt Trội Về Chi Phí, Chủ Quyền & Mô Hình B2B Linh Hoạt", 10)
-
-    # Bảng so sánh siêu tinh gọn (dùng ký hiệu ✓ / ✗)
-    headers = ["Hạng mục so sánh", "Teleop (VR/ALOHA)", "UMI / Sunday", "NVIDIA Isaac", "V-Mimic Studio"]
-    rows = [
-        ["Phần cứng thu dữ liệu", "$10K – $100K+", "$500 – $5K", "Vision Pro + GPU", "0 USD (Camera sẵn)"],
-        ["Kiểm định Physics Gate", "✗", "✗", "Phức tạp", "✓  Tự động 1-Click"],
-        ["Hiểu lời nói & Tự sửa sai", "✗", "✗", "✗", "✓  SmartVoice + AI Repair + Recall"],
-        ["Chủ quyền VNPT & NĐ 13", "✗", "Cloud ngoại", "Stack ngoại", "✓  100% Nội địa"],
-        ["Đa robot (48-DOF & Cobot)", "✗", "✗", "Cấu hình sâu", "✓  Shadow 48/24-DOF + Cobot"],
-    ]
-    tbl_shape = s10.shapes.add_table(len(rows) + 1, 5, Inches(0.65), Inches(1.28), Inches(12.03), Inches(3.22))
-    tbl = tbl_shape.table
-    col_ws = [3.13, 2.15, 2.05, 2.10, 2.60]
-    for ci, cw in enumerate(col_ws):
-        tbl.columns[ci].width = Inches(cw)
-    for ci, htxt in enumerate(headers):
-        cell = tbl.cell(0, ci)
-        cell.fill.solid()
-        cell.fill.fore_color.rgb = EMERALD if ci == 4 else MIDNIGHT
-        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-        p = cell.text_frame.paragraphs[0]
-        p.alignment = PP_ALIGN.CENTER
-        _run(p, htxt, 11.5, bold=True, color=WHITE)
-    for ri, row in enumerate(rows):
-        bg = WHITE if ri % 2 == 0 else RGBColor(0xF1, 0xF5, 0xF9)
-        for ci, val in enumerate(row):
-            cell = tbl.cell(ri + 1, ci)
-            cell.fill.solid()
-            cell.fill.fore_color.rgb = SOFT_MINT if ci == 4 else bg
-            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            p = cell.text_frame.paragraphs[0]
-            p.alignment = PP_ALIGN.LEFT if ci == 0 else PP_ALIGN.CENTER
-            col_txt = EMERALD if ci == 4 else (MUTED if val == "✗" else INK)
-            _run(p, val, 11.2, bold=(ci in (0, 4)), color=col_txt)
-
-    # 3 gói doanh thu B2B
-    biz = [
-        ("1. B2B SaaS (VNPT Cloud)", "$1.500 – $4.500 / tháng", "Cho nhà máy SME & đơn vị tích hợp SI Robotics.", VNPT_BLUE),
-        ("2. Sovereign On-Premise", "$30.000 – $60.000 / năm", "Đóng gói Docker chạy nội bộ trong tường lửa FDI.", EMERALD),
-        ("3. Kênh Đối Tác VNPT", "Chia sẻ doanh thu B2B", "Bán kèm Camera AI SmartVision & hạ tầng Cloud GPU.", AMBER),
-    ]
-    for i, (t, price, desc, col) in enumerate(biz):
-        bx = 0.65 + i * 4.11
-        _rect(s10, bx, 4.78, 3.81, 2.15, WHITE, border_rgb=BORDER)
-        _rect(s10, bx, 4.78, 3.81, 0.06, col)
-        _textbox(s10, bx + 0.22, 4.98, 3.37, 0.34, t, size=13, bold=True, color=INK)
-        _textbox(s10, bx + 0.22, 5.38, 3.37, 0.44, price, size=18, bold=True, color=col)
-        _textbox(s10, bx + 0.22, 5.92, 3.37, 0.84, desc, size=11.5, color=MUTED)
-
-    # ==================================================================
-    # SLIDE 11: AN TOÀN PHÁP LÝ & LỘ TRÌNH VÒNG 2
-    # ==================================================================
-    s11 = prs.slides.add_slide(blank)
-    _set_bg(s11, OFF_WHITE)
-    _add_header(s11, "06 · Quản trị rủi ro & Lộ trình", "3 Lớp Lá Chắn An Toàn & Kế Hoạch Tăng Tốc Vòng 2", 11)
-
-    _add_clean_card(
-        s11, 0.65, 1.32, 5.80, 5.65,
-        "3 Lớp Bảo Vệ Pháp Lý & Vật Lý Tích Hợp Sẵn",
-        [
-            "1. Bảo mật Nghị định 13/2023/NĐ-CP\nTự làm mờ mặt & thẻ tại tầng Ingress (VNPT SmartVision); lưu trữ 100% nội địa.",
-            "2. Chống ảo giác AI (Pydantic + HITL)\nKhóa cứng biên lực 1–60 N theo JSON Schema; kỹ sư duyệt HITL trước khi chạy.",
-            "3. Chống va chạm & Sim-to-Real Gap\nMuJoCo Physics Gate + OOD Gauntlet lọc sạch 100% mẫu lỗi; chuẩn LeRobot hỗ trợ tinh chỉnh 5–10 mẫu thật.",
-            "4. Bản quyền & Độ sẵn sàng 100%\nShadow Hand & MuJoCo (Apache-2.0), robosuite (MIT); VNPTAIAdapter có fallback an toàn.",
-        ],
-        accent=VNPT_BLUE,
-        body_pt=12.2,
-    )
-
-    # Cột phải: Timeline 4 ngày Vòng 2
-    _rect(s11, 6.72, 1.32, 5.96, 5.65, WHITE, border_rgb=BORDER)
-    _rect(s11, 6.72, 1.32, 5.96, 0.06, EMERALD)
-    _textbox(s11, 6.96, 1.52, 5.50, 0.36, "Kế Hoạch Vòng 2 — Hack It Up (29/12 – 02/01)", size=15, bold=True, color=EMERALD)
-
-    _rect(s11, 6.96, 1.98, 5.48, 0.62, SOFT_MINT)
-    _textbox(s11, 7.12, 2.08, 5.18, 0.42, "Hoàn thiện ~98% lõi kỹ thuật Vòng 1 (15 mô-đun · 48-DOF · AI Repair & Vault · 21/21 pytest)", size=10.5, bold=True, color=EMERALD)
-
-    days = [
-        ("29/12", "Cắm Live 100% API Key BTC (SmartVision, SmartVoice, V Swift, V Flash)."),
-        ("30/12", "Nhân bản 100 episodes chuẩn LeRobot; train ACT Policy trên GPU T4."),
-        ("31/12", "Kiểm thử E2E 10 lượt 0 lỗi trên Real-Time Studio & quay Video Demo."),
-        ("01/01", "Đóng gói Docker + Hồ sơ GTM và nộp sớm trước hạn 02/01/2027."),
-    ]
-    for i, (d_lbl, d_txt) in enumerate(days):
-        dy = 2.86 + i * 0.98
-        _rect(s11, 6.96, dy, 0.96, 0.64, VNPT_BLUE if i < 3 else EMERALD)
-        _textbox(s11, 6.96, dy + 0.14, 0.96, 0.36, d_lbl, size=13, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-        _textbox(s11, 8.08, dy + 0.06, 4.35, 0.68, d_txt, size=12, color=INK)
-
-    # ==================================================================
-    # SLIDE 12: ĐỘI NGŨ & KẾT THÚC (DARK CINEMA FINALE)
-    # ==================================================================
-    s12 = prs.slides.add_slide(blank)
-    _set_bg(s12, MIDNIGHT)
-    _add_header(s12, "06 · Đội ngũ thực hiện", "Sẵn Sàng Kiến Tạo Hạ Tầng Physical AI Cho Việt Nam", 12, dark=True)
-
-    roles = [
-        ("Product & Business", "[Thành viên 1]", "Chiến lược GTM, ROI\n& Điều phối Pitching"),
-        ("AI & VNPT API", "[Thành viên 2]", "SmartVision, SmartVoice,\nV Swift Repair & V Flash"),
-        ("Robotics & MuJoCo", "[Thành viên 3]", "Shadow 48/24-DOF, Experience\nVault, Physics Gate & LeRobot"),
-        ("UI/UX & Media", "[Thành viên 4]", "FastAPI 30 FPS Studio,\nShowcase & Video"),
-    ]
-    for i, (r_role, r_name, r_desc) in enumerate(roles):
-        rx = 0.65 + i * 3.06
-        _rect(s12, rx, 1.55, 2.84, 2.55, DARK_CARD, border_rgb=DARK_BORDER)
-        _rect(s12, rx, 1.55, 2.84, 0.06, MINT if i % 2 == 0 else ELECTRIC)
-        _textbox(s12, rx + 0.18, 1.82, 2.48, 0.36, r_role, size=13.5, bold=True, color=MINT, align=PP_ALIGN.CENTER)
-        _textbox(s12, rx + 0.18, 2.26, 2.48, 0.34, r_name, size=12.5, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
-        _textbox(s12, rx + 0.18, 2.75, 2.48, 1.10, r_desc, size=11.5, color=SLATE_LIGHT, align=PP_ALIGN.CENTER)
-
-    # Quote kết + QR Showcase
-    _rect(s12, 0.65, 4.55, 12.03, 2.30, DARK_CARD, border_rgb=DARK_BORDER)
-    _textbox(
-        s12, 0.95, 4.82, 9.55, 1.05,
-        '"Từ người dùng AI đến người kiến tạo Nhà máy Dữ liệu Physical AI có chủ quyền — Ngay hôm nay!"',
-        size=19, bold=True, italic=True, color=WHITE,
-    )
-    _textbox(
-        s12, 0.95, 6.02, 9.55, 0.45,
-        "Trân trọng cảm ơn Hội đồng Giám khảo VNPT AI Hackathon 2026  ·  [Email / SĐT Trưởng nhóm]",
-        size=12, color=MINT,
-    )
-    qr_p = FIG_DIR / "qr_showcase_bw.png"
-    if qr_p.exists():
-        _rect(s12, 10.82, 4.78, 1.60, 1.84, WHITE)
-        s12.shapes.add_picture(str(qr_p), Inches(10.92), Inches(4.84), width=Inches(1.40))
-        _textbox(s12, 10.82, 6.26, 1.60, 0.30, "Interactive Showcase", size=9, bold=True, color=INK, align=PP_ALIGN.CENTER)
-    else:
-        _rect(s12, 10.65, 4.92, 1.80, 1.56, MIDNIGHT, border_rgb=MINT, border_pt=1.2)
-        _textbox(s12, 10.72, 5.10, 1.66, 0.60, "VNPT AI\n2026", size=18, bold=True, color=MINT, align=PP_ALIGN.CENTER)
-        _textbox(s12, 10.72, 5.88, 1.66, 0.45, "Sovereign\nPhysical AI", size=10.5, color=SLATE_LIGHT, align=PP_ALIGN.CENTER)
+    # 12. Đội ngũ
+    s = _slide(dark=True)
+    _add_header(s, "Đội ngũ  ·  Team", "Dạy một lần, đổi việc bằng lời nói", "Teach once, re-task by talking", 12, dark=True)
+    for i, (role, name, duty) in enumerate(team["members"][:4]):
+        x = 0.65 + i * 3.06
+        _rect(s, x, 1.75, 2.85, 2.55, DARK_CARD, border_rgb=DARK_BORDER)
+        _rect(s, x, 1.75, 2.85, 0.06, MINT)
+        _textbox(s, x + 0.15, 1.95, 2.55, 0.62, role, size=14, bold=True, color=MINT, align=PP_ALIGN.CENTER)
+        _textbox(s, x + 0.15, 2.65, 2.55, 0.6, name, size=14, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
+        _textbox(s, x + 0.15, 3.3, 2.55, 0.9, duty, size=12.5, color=SLATE_LIGHT, align=PP_ALIGN.CENTER)
+    _rect(s, 0.65, 4.7, 12.03, 2.1, DARK_CARD, border_rgb=DARK_BORDER)
+    _textbox(s, 0.95, 4.95, 9.3, 0.5, team["team"], size=22, bold=True, color=WHITE)
+    _textbox(s, 0.95, 5.5, 9.3, 0.4, team["leader"], size=14, color=SLATE_LIGHT)
+    _textbox(s, 0.95, 5.88, 9.3, 0.4, team["url"], size=14, color=MINT)
+    _textbox(s, 0.95, 6.3, 9.3, 0.4, "Cảm ơn Hội đồng Giám khảo  ·  Thank you", size=13, italic=True, color=SLATE_LIGHT)
+    qr = FIG_DIR / "qr_showcase_bw.png"
+    if qr.exists():
+        _rect(s, 10.82, 4.88, 1.6, 1.74, WHITE)
+        s.shapes.add_picture(str(qr), Inches(10.92), Inches(4.93), width=Inches(1.4))
+        _textbox(s, 10.82, 6.31, 1.6, 0.3, "Showcase", size=10, bold=True, color=INK, align=PP_ALIGN.CENTER)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(out_path))
-    print(f"Da xuat thanh cong 12 Slide Keynote (v9.0): {out_path} ({out_path.stat().st_size:,} bytes)")
+    print(f"Da xuat 12 slide song ngu: {out_path} ({out_path.stat().st_size:,} bytes)")
 
 
 def main() -> None:
-    bench_path = ROOT / "outputs" / "benchmark_v1" / "ablation_results.json"
-    bench = json.loads(bench_path.read_text(encoding="utf-8"))
-    v90_path = ROOT / "outputs" / "benchmark_v1" / "v90_repair_and_recall_ablation.json"
-    v90 = json.loads(v90_path.read_text(encoding="utf-8")) if v90_path.exists() else {}
-    build_deck(ROOT / "proposal_round1" / "Slide_V-Mimic_Studio_VNPT_AI_2026.pptx", bench, v90=v90)
+    build_deck(
+        ROOT / "proposal_round1" / "Slide_V-Mimic_Studio_VNPT_AI_2026.pptx",
+        json.loads(TWO_WAY_JSON.read_text(encoding="utf-8")),
+        _team_info(),
+    )
 
 
 if __name__ == "__main__":

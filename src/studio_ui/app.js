@@ -669,11 +669,20 @@
 
   $("btnRecord").addEventListener("click", async () => {
     setError("");
-    const r = await fetch("/api/record/start", { method: "POST" });
-    if (r.ok) {
+    $("btnRecord").disabled = true;
+    try {
+      const r = await fetch("/api/record/start", { method: "POST" });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || "Không bắt đầu ghi được");
+      }
       startVoiceCapture();
       $("btnRecord").classList.add("hidden");
       $("btnStopRecord").classList.remove("hidden");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      $("btnRecord").disabled = false;
     }
   });
 

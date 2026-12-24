@@ -1,184 +1,213 @@
-# HỒ SƠ ĐỀ XUẤT Ý TƯỞNG — VÒNG 1 (HEAT IT UP)
-# VNPT AI HACKATHON 2026: "SOVEREIGN INTELLIGENCE, NOW!"
+# V-MIMIC: DẠY ROBOT MỘT LẦN, ĐỔI VIỆC BẰNG LỜI NÓI
+# Hồ sơ ý tưởng Vòng 1, VNPT AI Hackathon 2026
 
-> **Đường đua:** Track 1 — *The Dreamer* | **Đề bài:** Số 05 — **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành)
-> **Sản phẩm:** **V-Mimic Studio** — *Nhà Máy Dữ Liệu Physical AI Có Chủ Quyền: Biến Video Tay Người & Lời Nói Thành Dữ Liệu Robot AI Tự Sửa Sai*
-> **Đội thi:** `[ĐIỀN TÊN ĐỘI]` (Trưởng nhóm: `[Họ tên - SĐT - Email]` | Thành viên: `[3-5 sinh viên]`)
-> **Showcase & Video PoC:** `[ĐIỀN LINK GITHUB PAGES / NETLIFY]` | **Ngày hoàn thiện:** `24-26/12/2026`
-
----
-
-## TÓM TẮT ĐIỀU HÀNH (EXECUTIVE SUMMARY)
-
-Sản xuất tinh xảo và hậu cần bán lẻ tại Việt Nam năm 2026 đối mặt nghịch lý tự động hóa: Bắc Ninh thiếu vượt **330.000 lao động** và lương tối thiểu vùng tăng **+7,2%** (NĐ 293/2025/NĐ-CP), nhưng thao tác lắp ráp, phân loại và đóng gói vẫn làm thủ công vì robot lập trình cứng khó đổi mẫu, còn *teleoperation* tốn **\$120-\$340/giờ** và đòi hỏi robot thật.
-
-**V-Mimic Studio (v9.0)** là **Nhà máy Dữ liệu Physical AI có chủ quyền đầu tiên tại Việt Nam** (0 USD phần cứng thu thập), kết hợp 4 dịch vụ lõi **VNPT AI** (`SmartVision`, `SmartVoice`, `V Swift`, `V Flash` trên `VNPT Cloud`) với nhận thức **Camera Top-Down & Front 30 FPS (±180° Tay Ngửa↔Úp)**, mô phỏng **MuJoCo**, **AI Tự Sửa Sai bằng lời nói**, **Kho Kinh Nghiệm (`Experience Vault`)** và chuẩn **Hugging Face `LeRobotDataset v2.1`**:
-
-1. **Ẩn danh Nghị định 13/2023/NĐ-CP** ngay đầu vào (`VNPT SmartVision`) và thu lời nói tiếng Việt live (`Web Speech vi-VN` + `VNPT SmartVoice`).
-2. **Kiến trúc 2 Vòng Lặp Tự Học (*Talk · Show · Heal · Remember · Recall*):** `VNPT V Swift` phân giải mục đích từ lời nói → tự sửa quỹ đạo sai lệch CV/độ sâu webcam mà vẫn giữ phong cách tay người → nhân bản song song (`piecewise MimicGen`) & lọc qua **MuJoCo Physics Gate** + **5-Axis AI Critic (`V Flash`)** → lưu **Quỹ Đạo Vàng** và nhận diện tự động **`< 2 ms/frame` (`LiveSkillRecognizer`)**.
-3. **Đa hình thái chuẩn thị trường:** Xuất `LeRobot v2.1` cho cả bàn tay 5 ngón thương mại (`Shadow Hand E3M5 48/24-DOF`, `Inspire`, `LEAP Hand`, `DexArm-22`) lẫn Cobot 2 ngón (`Panda`, `UR5e`), **giảm >95% chi phí tạo dữ liệu**.
-
-**Chứng minh thực thi Vòng 1 (`v9.0` · `21/21 pytest PASS`):** (1) **Ablation Tự Sửa Sai `v9.0`:** *Say Hi* (CV lỗi 57° ngón & 54° cổ tay) từ **`0/12 (0%)` → `20/20 PASS (100% · 94,3đ)`**, Recall **`94,0%` (`0` nhận nhầm)**; *Gắp bóng đỏ* (lệch độ sâu 5,5 cm) từ **`0/12 (0% · 12,3 cm)` → `13/20 PASS (65% DR · 86,1đ · cách tâm 1,1 cm)`**. (2) **Bimanual Shadow 48-DOF Zero-Code:** **`22/30 PASS (73,3%) · 98,4/100 · 1.410 frames`**. (3) **Shadow-24:** **`18/20 PASS (90%) · OOD 11/12 (91,7%)`**. (4) **DexArm-22:** **`20/20 PASS · OOD 12/12`**. (5) **PickPlaceCan:** **`5/5 PASS`**. (6) **Ablation Vòng kín:** **`0,0% → 91,7% Unseen`**; **OOD Policy:** **`82,5% (33/40)`**.
-
-**English Executive Summary:** *V-Mimic Studio (v9.0) is Vietnam's first sovereign, zero-hardware Physical AI Data Factory uniting VNPT AI (`SmartVision` Decree 13, `SmartVoice`, `V Swift`, `V Flash` on `VNPT Cloud`), 1.0x 2D+3D Phalanx Retargeting (`±180°` palm flip, `30 FPS`), `MuJoCo`, and Hugging Face `LeRobotDataset v2.1`. Its **2-Loop Talk · Show · Heal · Remember · Recall** engine grounds live Vietnamese speech via `V Swift` to repair broken webcam demos while preserving human style, multiplies rollouts via piecewise MimicGen + a 5-axis `V Flash` critic, and stores Golden Trajectories in a persistent **Experience Vault** with **`< 2 ms` Live Recall** (`0` false positives) plus EMA webcam calibration. Verified Round 1 results (`21/21 pytest PASS`): **Say Hi Repair `0% → 100%` (`94.3/100`, Recall `94.0%`)**, **5-Finger Ball Sorting Repair `0% → 65%` harsh DR (`1.1 cm` dead-center)**, **Bimanual 48-DOF Zero-Code `22/30 PASS` (`98.4/100`)**, **Shadow-24 `18/20` (`91.7% OOD`)**, **DexArm-22 `20/20`**, **PickPlaceCan `5/5`**, and closed-loop unseen policy **`0.0% → 91.7%`**—slashing robot data cost by >95%.*
+> **Đường đua:** Track 1, The Dreamer | **Đề bài:** 05, Physical AI cho điểm giao dịch, cửa hàng bán lẻ và không gian dịch vụ
+> **Đội thi:** [ĐIỀN TÊN ĐỘI] | **Trưởng nhóm:** [Họ tên - SĐT - Email]
+> **Trang giới thiệu và video:** [ĐIỀN LINK GITHUB PAGES / NETLIFY]
+> English version: see the second half of this document.
 
 ---
 
-## PHẦN 1: TÍNH PHÙ HỢP ĐỀ BÀI & XÁC THỰC VẤN ĐỀ
+## 1. TÓM TẮT
 
-### 1.1. Bám sát Đề bài 05 & Chủ đề *"Sovereign Intelligence, NOW!"*
+Nhân viên điểm giao dịch phải gom modem, nguồn 12V, hộp cáp và bộ SIM thành từng bộ cho khách. Cách chia khay lại đổi theo gói cước, khuyến mãi và cách bố trí quầy. Robot lập trình sẵn không theo kịp những thay đổi nhỏ này, vì mỗi lần đổi đều phải gọi kỹ sư.
 
-* **Đúng trọng tâm Physical AI (Đề bài 05):** Biến hạ tầng **Camera AI** sẵn có thành nhà máy tạo dữ liệu huấn luyện có kiểm định và tự sửa sai cho **Robot AI**, gỡ nút thắt triển khai tự động hóa linh hoạt.
-* **Chiến lược "Một Lõi Công Nghệ - Hai Miền Ứng Dụng":**
-  * **Miền 1 — Sản xuất tinh xảo (High-Mix):** Lắp ráp linh kiện, đóng bộ kit, vặn van, xếp chồng và căn chỉnh tại các KCN Bắc Ninh, Hải Phòng, Bình Dương.
-  * **Miền 2 — Bán lẻ, Kho vận & Dịch vụ (Hệ sinh thái VNPT):** Áp dụng lõi *Phân loại - Đóng gói chia ngăn* (`ColorSort`, `PickPlaceCan`) vào kho micro-fulfillment, bưu kiện và điểm dịch vụ dùng **VNPT SmartVision**.
-* **Tính cấp thiết của Chủ quyền dữ liệu:** Video dây chuyền nhà máy chứa bí mật công nghệ (IP) và hình ảnh công nhân thuộc **Nghị định 13/2023/NĐ-CP** — không thể gửi ra nền tảng nước ngoài. Toàn bộ xử lý và lưu trữ đặt nội địa trên **VNPT AI & VNPT Cloud**.
+**V-Mimic để nhân viên dạy robot một lần, rồi đổi việc bằng tiếng Việt, không viết code.** Khi câu nói mơ hồ hoặc trái với thao tác đã dạy, robot dừng và hỏi lại chứ không đoán.
 
-### 1.2. Đối tượng Khách hàng & Người dùng cuối
+Nguyên mẫu Vòng 1 chạy hoàn toàn trong mô phỏng vật lý MuJoCo:
 
-| Phân khúc | Đối tượng cụ thể | Nỗi đau hiện tại | Giá trị V-Mimic mang lại |
-| :--- | :--- | :--- | :--- |
-| **Khách hàng B2B #1** | Đơn vị tích hợp Robotics (SI) & Nhà máy điện tử/phụ trợ Tier-1/2 | Mất 3-4 tuần lập trình lại mỗi lần đổi mẫu; thiếu kỹ sư Robotics. | Rút ngắn dạy kỹ năng mới xuống **<1 ngày**, không dừng dây chuyền. |
-| **Khách hàng B2B #2** | Chuỗi bán lẻ, kho micro-fulfillment, bưu chính hệ sinh thái VNPT | Nhân sự đóng gói biến động ~20%/năm; hàng đa kích cỡ. | Tận dụng Camera AI sẵn có tự động hóa ô chia chọn, đóng gói. |
-| **Người dùng cuối #1** | Tổ trưởng / Công nhân lành nghề | Giỏi mẹo thủ công nhưng không biết lập trình hay dùng VR. | Làm mẫu tự nhiên 15-30 giây, nói tiếng Việt; AI tự sửa lệch camera. |
-| **Người dùng cuối #2** | Kỹ sư tự động hóa / Kỹ sư AI | Lo dữ liệu rác, va chạm phần cứng và thiếu chuẩn định dạng. | Duyệt HITL, lọc 100% mẫu lỗi qua Physics Gate, tải `LeRobot v2.1`. |
+* Mỗi món đồ chỉ được dạy một lần, từ bàn vào khay đỏ. Robot sau đó tự chuyển món đồ từ khay đỏ sang khay xanh rồi ngược lại, ở các vị trí chưa từng gặp: **112/115 lượt đặt đúng khay** với cánh tay 7 bậc tự do và **109/113 lượt** với cánh tay 6 bậc. Khi phải tự nhìn bằng camera mô phỏng, kết quả là **108/114 lượt**.
+* Cả **24/24** tình huống mâu thuẫn, mơ hồ hoặc thiếu khay đều khiến robot dừng trước khi chuyển động.
+* **400/400** lần dừng khẩn cấp ngẫu nhiên không để lọt lệnh chuyển động nào sau khi dừng.
 
-### 1.3. Xác thực Vấn đề Bằng Số liệu Thực tế 2025-2026
-
-1. **Khoảng trống mật độ robot (IFR World Robotics 2025/2026):** Mật độ trung bình toàn cầu đạt **152 robot/10.000 công nhân** (Hàn Quốc **1.066**, Singapore **873**, Trung Quốc **193**, Malaysia **101**, Thái Lan **84**). Việt Nam mới ở mức **23-58 (TB ~40)** dù thị trường robot nội địa đạt **\$112 triệu** (CAGR **12,8-15,8%**).
-2. **Khủng hoảng nhân lực & chi phí lương:** Bắc Ninh thiếu vượt **330.000 lao động** (đào tạo nghề đáp ứng <1/3), nhiều nhà máy chi thưởng tuyển **3-8 triệu VNĐ/người** (*VnExpress / Báo Bắc Ninh*). Đồng thời, **Nghị định 293/2025/NĐ-CP** tăng lương tối thiểu vùng **+7,2%** từ 01/01/2026.
-3. **Nút cổ chai dữ liệu Physical AI:** Thu dữ liệu bằng *teleoperation* trên robot thật tốn **\$120-\$340/giờ**, đòi phần cứng \$10k-\$100k+ và phải dừng sản xuất — vượt khả năng chi trả của đa số SME Việt Nam.
-
-[FIGURE:fig2_painpoint_and_roi.png|Hình 1: Khoảng trống mật độ robot công nghiệp Việt Nam theo IFR 2025/2026 (trái) và mô phỏng chi phí, hoàn vốn ROI 12 tháng cho 3 trạm thao tác (phải).]
+**Vòng 2** bổ sung cách ra lệnh tự nhiên nhất: vừa nói vừa chỉ tay, ví dụ "lấy từ đây chuyển sang đây" hoặc "làm ngược lại". Phần này chưa được xây dựng và được mô tả ở mục 6.
 
 ---
 
-## PHẦN 2: GIÁ TRỊ ĐỀ XUẤT, THỊ TRƯỜNG & HIỆU QUẢ KINH TẾ
+## 2. BÀI TOÁN VÀ NGƯỜI DÙNG
 
-### 2.1. Giá trị đề xuất cốt lõi
+### 2.1. Vấn đề
 
-| Rào cản cũ | Giải pháp V-Mimic Studio | Hiệu quả đo được |
+Chuẩn bị bộ thiết bị là việc lặp lại nhưng không cố định. Món đồ giữ nguyên, còn quy tắc thì đổi: hôm nay khay đỏ dành cho gói gia đình, tuần sau đổi hai khay, tháng sau thêm một loại SIM. Ba cách làm hiện nay đều vướng ở điểm này.
+
+| Cách làm | Khi quy tắc thay đổi |
+| :--- | :--- |
+| Làm tay | Phải nhắc lại cho từng ca; dễ nhầm món khi đông khách. |
+| Robot lập trình cứng | Cần kỹ sư sửa chương trình và kiểm tra lại. |
+| Phát lại thao tác đã ghi | Hỏng khi món đồ lệch chỗ. Trong mô phỏng của đội, cách này chỉ đúng 3/40 lượt (7,5%). |
+
+### 2.2. Người dùng
+
+| Đối tượng | Việc cần làm | V-Mimic giúp gì |
 | :--- | :--- | :--- |
-| Đầu tư \$10k-\$100k+ thiết bị teleop | **0 USD phần cứng thu dữ liệu** (Webcam / iPhone DroidCam / Camera AI) | Tiếp cận tức thì cho mọi SME & SI Việt Nam |
-| Webcam rẻ tiền lệch ngón & độ sâu | **AI Tự Sửa Sai bằng lời nói (`v9.0`) + Experience Vault Recall `< 2 ms`** | *Say Hi* `57°→8°` (`100%`), *Bóng đỏ* cách tâm `1,1 cm` |
-| Mất 3-4 tuần dạy 1 mẫu mới | Nhân bản 1 video -> **30-300 quỹ đạo sạch** trong vài phút | Rút cấu hình từ **4 tuần xuống <1 ngày** |
-| Rủi ro lộ IP & vi phạm NĐ 13 | **Ẩn danh `SmartVision` + Lưu trữ nội địa `VNPT Cloud`** | Đáp ứng kiểm toán nhà máy FDI & nhà nước |
+| Nhân viên quầy, nhân viên kho | Đổi cách chia bộ thiết bị ngay trong ca | Nói tiếng Việt; robot nhắc lại quy tắc và chờ xác nhận |
+| Quản lý điểm giao dịch | Biết robot đã làm gì, vì sao dừng | Nhật ký từng lượt: quy tắc, kết quả, lý do dừng |
+| Kỹ thuật viên VNPT hoặc đơn vị tích hợp | Triển khai cùng kỹ năng ở nhiều điểm | Kho kỹ năng đã kiểm định; bản bị sửa hoặc chưa đạt không chạy được |
 
-### 2.2. Quy mô Thị trường (TAM - SAM - SOM) & Chỉ số ROI
+### 2.3. Điều chưa biết
 
-* **TAM (Toàn cầu):** Dữ liệu huấn luyện Robot đạt **\$1,31 tỷ (2026)**, tiến tới **\$9,05 tỷ (2035)** với **CAGR 24,5%** (*Emergen Research*); Phần mềm AI cho Robotics đạt **~\$25 tỷ (2026)** (*MarketsandMarkets*).
-* **SAM (Việt Nam & ASEAN):** Phần mềm dữ liệu, mô phỏng và tự động hóa tinh xảo ước đạt **\$85-\$120 triệu/năm**.
-* **SOM (24-36 tháng đầu tại Việt Nam):** Phục vụ **30-50 khách hàng B2B** (SI Robotics, Tier-2, kho vận VNPT) gói \$3.500-\$6.000/tháng -> **\$1,5-\$3,0 triệu ARR (~38-75 tỷ VNĐ/năm)**.
-* **Hiệu quả ROI (3 trạm mẫu):** Chi phí tạo dữ liệu giảm **>95%** (~\$200/giờ -> **<\$5/giờ** mô phỏng). So với ~\$130k/năm cũ, gói V-Mimic Pro (~\$48k/năm) giúp **tiết kiệm ~\$82.000 (~2,1 tỷ VNĐ/năm)**, **hòa vốn sau 4-5 tháng**.
-
-[FIGURE:fig3_market_tam_sam_som.png|Hình 2: Phân tầng thị trường TAM - SAM - SOM (trái) và dự báo tăng trưởng thị trường Dữ liệu Huấn luyện Robot toàn cầu 2025-2035 với CAGR 24,5% (phải).]
+Đội chưa phỏng vấn nhân viên VNPT. Tần suất đổi quy tắc, thời gian chuẩn bị một bộ và tỷ lệ nhầm vẫn là giả định. Bộ câu hỏi khảo sát đã soạn xong và là việc đầu tiên khi làm cùng mentor ở Vòng 2.
 
 ---
 
-## PHẦN 3: TÍNH ĐỔI MỚI SÁNG TẠO & MÔ HÌNH KINH DOANH
+## 3. GIẢI PHÁP VÀ ĐIỂM MỚI
 
-### 3.1. So sánh Bối cảnh Cạnh tranh
+### 3.1. Nhân viên dùng như thế nào
 
-| Hạng mục | Teleop (ALOHA / VR) | Thiết bị đeo (UMI / Sunday) | Nền tảng Sim (NVIDIA Isaac) | **V-Mimic Studio (v9.0)** |
+1. **Dạy một lần.** Robot học thao tác theo vật thể, tức là vị trí tay kẹp so với món đồ và khay, không ghi nhớ tọa độ cố định.
+2. **Nói quy tắc.** Ví dụ: "Từ nay modem luôn đặt vào khay xanh" hoặc "Lấy từ khay đỏ bỏ sang khay xanh".
+3. **Xác nhận.** Robot nhắc lại điều đã hiểu. Nếu câu nói trái với thao tác đã dạy, robot hỏi chọn cách nào.
+4. **Robot làm và tự kiểm tra.** Trượt thì gắp lại; không chắc thì dừng và báo lý do.
+
+### 3.2. So với các hướng đã có
+
+Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã được nghiên cứu. Kết hợp lời nói với tay chỉ cũng đã có, ví dụ GIRAF (CoRL 2023). Đội không nhận mình là người đầu tiên. Điểm khác nằm ở cách ghép lại cho quầy dịch vụ Việt Nam:
+
+| Tiêu chí | Lập trình cứng | Điều khiển từ xa để thu dữ liệu | Mô hình ngôn ngữ ra lệnh trực tiếp | V-Mimic |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phần cứng thu dữ liệu** | \$10k-\$100k+ | \$500-\$5k | Vision Pro + Server GPU | **0 USD (Camera sẵn có)** |
-| **Kiểm định Physics Gate** | Không | Không | Cấu hình phức tạp | **Có (1-Click MuJoCo Gate)** |
-| **Lời nói Việt & Tự sửa sai** | Không | Không | Không | **Có (`SmartVoice` + Repair + Recall)** |
-| **Chủ quyền & NĐ 13** | Tự cấu hình | Cloud nước ngoài | Phụ thuộc stack ngoại | **100% VNPT Cloud + Auto-Blur** |
-| **Đa robot từ 1 video** | Cố định 1 robot | 1 loại kẹp | Phức tạp | **`Shadow 48/24`, `DexArm-22`, `Panda/UR5e`** |
+| Đổi việc không cần kỹ sư | Không | Phải thu mẫu mới | Có | Có |
+| Nhớ quy tắc cho các lần sau | Có, trong code | Không | Tùy hệ thống | Có, kèm phiên bản |
+| Hỏi lại khi mâu thuẫn | Không | Không | Không đảm bảo | Có, bắt buộc |
+| Mô hình ngôn ngữ chạm vào động cơ | Không | Không | Có thể | Không |
 
-### 3.2. Ba Lợi thế Đột phá & Mô hình Kinh doanh B2B
+**Ý chính: mô hình ngôn ngữ chỉ được đề xuất quy tắc.** Kỹ năng đã kiểm định và cổng an toàn mới quyết định robot có chuyển động hay không.
 
-1. **Bắt chuyển động ±180° & 2D+3D Phalanx Fusion (30 FPS):** Xoay trơn tru **Tay Ngửa (`0°`) ↔ Nghiêng (`90°`) ↔ Tay Úp (`180°`)** trên cả Front Cam lẫn Top-Down Cam (kích thước tam giác xương bàn tay suy độ cao Z bất biến khi gập 5 ngón); nắm hết biên độ chỉ trong **128 ms**.
-2. **2 Vòng lặp Tự Sửa Sai & Tự Học bằng Tiếng Việt (*Talk · Show · Heal · Remember · Recall*):** `VNPT SmartVoice` + `V Swift (120B)` hiểu mục đích thật (*emote* lẫn thao tác vật lý), sửa lỗi webcam bảo toàn phong cách (kể cả **Thumb-Backstop-First** gắp 5 ngón vượt thành rổ `4,6 cm`), rồi lưu **Quỹ Đạo Vàng** vào **Experience Vault** kèm hiệu chỉnh EMA `global_cv_bias` để lần sau **tự nhận diện `< 2 ms`**.
-3. **Kiểm định Vật lý & 5-Axis AI Critic:** `MuJoCo Physics Gate` đo lực thực (`mj_contactForce`, `12` cảm biến xúc giác); `V Flash (35B)` chấm 5 trục chọn Best-of-N và `V Swift` chẩn đoán lỗi.
-
-**Doanh thu B2B:** (1) **SaaS VNPT Cloud** (*Starter* \$1.500/tháng · *Pro Factory* \$4.500/tháng); (2) **On-Premise Docker** cho FDI (\$30k-\$60k/năm); (3) **Kênh VNPT & SI** bán kèm `SmartVision` và GPU `VNPT Cloud`.
+[FIGURE:station_strip.png|Hình 1. Ảnh chụp từ mô phỏng. Robot chỉ được dạy bước đặt vào khay đỏ; bước chuyển sang khay xanh không cần dạy lại.]
 
 ---
 
-## PHẦN 4: PHƯƠNG PHÁP AI & KẾT QUẢ THỰC NGHIỆM CHẠY THẬT
+## 4. PHƯƠNG PHÁP AI
 
-### 4.1. Chiến lược AI Lai "85% Sẵn Có, 15% Huấn Luyện Nhẹ"
+[FIGURE:station_architecture.png|Hình 2. Luồng xử lý từ lời nói đến chuyển động. Mọi lệnh đều đi qua cùng một cổng an toàn.]
 
-V-Mimic ứng dụng **Vision-to-Action Imitation Learning kết hợp Agentic VLM**, khai thác tối đa mô hình nền tảng đã kiểm chứng và chỉ huấn luyện policy nhẹ (`ACT` / MLP) hội tụ 20-30 phút trên GPU T4:
-
-| Tầng công nghệ | Dịch vụ / Mô-đun | Vai trò trong mạch xử lý | Kiểm soát giới hạn kỹ thuật |
-| :--- | :--- | :--- | :--- |
-| **1. Bảo mật Camera** | **VNPT SmartVision** (BlazeFace fallback) | Xóa mờ mặt, thẻ nhân viên (NĐ 13) & tách ROI bàn. | Đệm biên 15%; cache hộp mặt giữ 30 FPS. |
-| **2. Nghe tiếng Việt** | **VNPT SmartVoice** (`Web Speech vi-VN`) | Ghi lời nói live khi quay để hiểu mục đích & mẹo lực. | Dẫn đường **Voice-Guided Repair (`v9.0`)**. |
-| **3. Ý định & Sửa sai** | **VNPT `V Swift` (120B) + `14_voice_intent_repair.py`** | Ground `VoiceIntentSpec`, sửa sai bảo toàn phong cách & chẩn đoán lỗi. | Khóa JSON **Pydantic** + duyệt **HITL**; so sánh Trước/Sau. |
-| **4. Critic & Đóng gói** | **VNPT `V Flash` (35B)** | **5-Axis AI Critic** chọn Best-of-N; sinh metadata LeRobot & QA. | Cấu trúc xác định; kèm `meta/voice_intent.json`. |
-| **5. Nhận thức & Kho** | **MediaPipe 2D+3D + `15_experience_vault.py`** | 21 khớp 2 tay, xoay **±180°**, **EMA `global_cv_bias`** & **Recall `< 2 ms`**. | Hysteresis 5 khung hình; **0 nhận nhầm** tay tĩnh. |
-| **6. Mô phỏng Vật lý** | **MuJoCo (`Shadow 48/24`, `DexArm-22`, `robosuite`)** | 5 Map 3D, **piecewise MimicGen** (`w=1.0→0.0`), 12 xúc giác `<touch>`. | Tiếp xúc mềm `condim=4`; lọc cứng Physics Gate. |
-| **7. Chuẩn hóa Policy** | **`LeRobot v2.1` + ACT/MLP** | Đóng gói Parquet + MP4 tên khớp thật `lh_*/rh_*`. | Tái lập 100%; hỗ trợ tinh chỉnh ít mẫu thật. |
-
-**Multi-Embodiment:** Từ cùng luồng 21 khớp tay 3D (`One-Euro Filter` + **AnyTeleop & DexPilot IK**), hệ thống điều khiển **Bimanual Shadow Hand E3M5 48-DOF / 24-DOF** (CAD STL Apache-2.0 DeepMind), **DexArm-22**, lẫn **Cobot 2 ngón (`Panda`/`UR5e`)** phục vụ >85% dây chuyền SME Việt Nam.
-
-### 4.2. Kết quả Thực nghiệm Toàn Diện Ngay Tại Vòng 1 (0 USD Phần Cứng)
-
-Toàn bộ kết quả đo trực tiếp trên MuJoCo (vật lý thật 100%; chỉ tính PASS sau khi thả tay, rút cánh tay và chờ vật lắng 0,35s):
-
-| Hạng mục kiểm chứng | Quy mô & Giao thức đo | Kết quả đo thực tế | Giá trị chứng minh |
-| :--- | :--- | :--- | :--- |
-| **1. `v9.0` Voice-Guided Repair & Recall** | *Say Hi* (lỗi CV 57° ngón, 54° cổ tay) & *Gắp bóng đỏ* (lệch 5,5 cm, DR gắt ±2,6 cm XY, ±20% ma sát) | **Say Hi: `0%→100% (20/20 · 94,3đ)`**, **`57°→8°`**, Recall **`94,0%` (0 FP)**.<br/>**Bóng đỏ: `0%→65% (13/20 · 86,1đ)`**, cách tâm **`1,1 cm`**, EMA 2 mẫu. | Tự chữa lành video webcam lỗi & tự thông minh hơn qua từng lần dạy |
-| **2. `Bimanual Shadow 48-DOF` Zero-Code** | 30 lượt song song (`ball_sorting`, MimicGen + Savitzky-Golay) | **`22/30 PASS (73,3%)`** · **`98,4/100`** · **`1.410 frames`** (`lh_*/rh_*`) | Quay tự do 0 code; xuất thẳng tên khớp thương mại |
-| **3. `ShadowHand-24` Tinh xảo** | 20 lượt 4 kỹ năng (*Cube, Valve, Pinch, Pour*) + OOD | **`18/20 PASS (90,0%)`** · **OOD `11/12 (91,7%)`** · 6 xúc giác | Làm chủ thao tác khéo léo trong lòng bàn tay |
-| **4. `DexArm-22` Công nghiệp** | 20 lượt 4 kỹ năng (*ColorSort, Kitting, Stack, Push*) + OOD | **`20/20 PASS (100%)`** · IK **`0,46 mm`** · **OOD `12/12`** | Khép kín cánh tay 5 ngón (`1.134 frames`) |
-| **5. Cobot Đóng gói (`PickPlaceCan`)** | 5 lượt gắp lon vượt vách ngăn (Panda) | **`5/5 PASS (100%)`** · Sai số **`8,78 mm`** · `20,2 N` | Giải trực tiếp bài toán bán lẻ/kho vận |
-| **6. Đa hình thái (`Lift` Panda/UR5e)** | 10 lượt 2 hãng (gồm 2 mẫu stress-test cài lỗi) | **`8/10 PASS (80%)`** · Chặn sạch **`2/2 lỗi`** + V Swift patch | 1 video đa hãng; Physics Gate thật |
-| **7. Ablation Vòng kín (12 Unseen)** | 2 mẫu gốc vs. 25 mẫu chưa lọc vs. V-Mimic | **`0,0%` → `41,7%` → `91,7% (Q-Score 95,8%)`** | Physics Gate đóng góp **`+50,0%`** hiệu năng |
-| **8. Policy OOD (40 tập T0-T3)** | Vị trí mới, ma sát -25%, nhiễu 3mm, kết hợp | **`33/40 PASS (82,5%)`** · Stage Q-Score **`88,75%`** | Mạng neural bền vững ngoài điều kiện lý tưởng |
-
-[FIGURE:plate_01_shadow_hand_cad_blueprint.png|Hình 3: Bản vẽ CAD cơ khí thật từ tệp STL của Shadow Dexterous Hand E3M5 trong MuJoCo (4 góc nhìn: 6 vùng xúc giác, 20 động cơ cáp gân, kẹp DexPilot 12,8 mm và Bàn thao tác 2 tay 48-DOF).]
-
-[FIGURE:plate_03_palm_flip_and_phalanx_proof.png|Hình 4: Kiểm chứng vật lý thật xoay đủ ±180 độ Tay Ngửa (0°) <-> Tay Nghiêng (90°) <-> Tay Úp (180°) trên cả Front Cam lẫn Top-Down Cam, cùng tách bạch khớp MCP (90/0/0) và PIP (5/90/70).]
-
-[FIGURE:fig4_ablation_and_metrics.png|Hình 5: Thực nghiệm Ablation vòng kín 12 bố cục Unseen (trái) và Kiểm chứng Đa hình thái gồm Shadow-24 (90% & OOD 91,7%), DexArm-22 (100%) và Cobots (phải).]
-
----
-
-## PHẦN 5: THIẾT KẾ HỆ THỐNG, KIẾN TRÚC & PHẠM VI MVP VÒNG 2
-
-### 5.1. Luồng Nghiệp vụ trên Real-Time Web Studio `v9.0` (`src/studio_server.py`)
-
-Giao diện **Obsidian Minimalist** FastAPI tinh gọn **3 tab** (`Studio Capture` · `Thư viện Simulation` · `Báo cáo & Benchmarks`), hỗ trợ **Webcam Trình duyệt WebSocket (`/ws/camera`)**, **Mic tiếng Việt live (`vi-VN`)**, **Always-On 3D Digital Twin** (30 FPS Live / 20 Hz Preview, xoay Orbit bằng chuột) qua luồng Zero-Code: (1) **Chọn Tay, Map 3D & Nói mục đích** (`2 Tay 48-DOF` / `1 Tay 24-DOF`, **±180° Ngửa↔Úp**, **5 Map**: *Sắp xếp bóng, Đóng bộ, Van & Nút, Rót mẫu Lab, Bàn tự do*, ẩn danh BlazeFace NĐ 13 + 4 chip câu mẫu); (2) **Record → AI Sửa Sai → Nhân Bản** (`V Swift` ground ý định, `14_voice_intent_repair.py` sửa sai, nhân bản 30-300 lượt qua `piecewise MimicGen` + `V Flash` 5-Axis Critic); (3) **Kho Kinh Nghiệm & Thư viện Simulation** bật badge **`RECALL ĐÃ HỌC` (`< 2 ms`)**, công tắc xem video **Sau AI Sửa / Trước Sửa**, tải **`LeRobot v2.1 (.zip)`** mang tên khớp `lh_*/rh_*` kèm `meta/voice_intent.json`.
-
-### 5.2. Cơ chế Hoạt động 5 Tầng & 5 Bản đồ Công nghiệp 3D
-
-[FIGURE:plate_02_video_to_motion_mechanism.png|Hình 6: Cơ chế 5 tầng khép kín từ 1 video tay người (0 USD) qua khung SO(3) & Phalanx IK, mô phỏng MuJoCo 48-DOF, nhân bản ×300 & Physics Gate tới LeRobotDataset v2.1.]
-
-[FIGURE:plate_04_bimanual_5maps_industrial.png|Hình 7: Bàn thao tác 2 tay cố định 48-DOF và 5 bản đồ công nghiệp 3D (Sắp xếp bóng, Đóng bộ, Bảng van & nút bấm, Rót mẫu Lab, Bàn tự do).]
-
-### 5.3. Phạm vi MVP Vòng 2 (*Hack It Up*: 29/12 - 02/01/2027)
-
-Đội đã hoàn thiện **~98% lõi kỹ thuật ngay ở Vòng 1** (**15 mô-đun Python**, `Shadow 48-DOF` ±180° Ngửa↔Úp, **Voice-Guided AI Repair & Experience Vault `v9.0`**, Web Studio Obsidian + Mic live + `/ws/camera`, `Dockerfile` + `render.yaml` + Colab, **`21/21 pytest PASS`**, Website Vercel **15+ video & 4 video đồ họa 3D** và **Video PoC Full HD 1080p 8 hồi `95,3s`**):
-
-* **Cam kết Vòng 2 (In-Scope):** (1) Cắm **Live 100% API Key BTC** cho 4 dịch vụ VNPT AI qua `VNPTAIAdapter`; (2) Mở rộng `LeRobot v2.1` lên **100 episodes** và huấn luyện mạng **`ACT` Policy** trên GPU T4 (Colab / VNPT Cloud); (3) Kiểm thử E2E 10 lượt 0 lỗi và đóng gói Docker nộp sớm trước 02/01/2027.
-* **Sau cuộc thi (Out-of-Scope):** Vật liệu mềm (`flexcomp`) và triển khai Sim-to-Real thực địa trên `LEAP Hand` / `SO-101` tại KCN Bắc Ninh, Bình Dương.
-
----
-
-## PHẦN 6: TÍNH KHẢ THI DỮ LIỆU, QUẢN TRỊ RỦI RO & ĐỘI NGŨ
-
-### 6.1. Tính khả thi dữ liệu & Quản trị rủi ro
-
-Video đầu vào do đội tự quay sạch 100% bản quyền; mô hình dùng mã nguồn mở hợp lệ (`Shadow Hand` & `MuJoCo` Apache 2.0, `robosuite` MIT). Các rủi ro trọng yếu được khóa bằng kỹ thuật:
-
-| Rủi ro trọng yếu | Mức độ | Cơ chế kiểm soát tích hợp sẵn |
+| Khối | Cách làm | Trạng thái |
 | :--- | :--- | :--- |
-| **Vi phạm NĐ 13/2023 & lộ IP** | Cao | Tự xóa mờ mặt/thẻ tại Ingress (`SmartVision`); lưu trữ 100% nội địa `VNPT Cloud` / On-Premise. |
-| **Quỹ đạo lỗi / Lệch webcam** | Cao | **AI Tự Sửa Sai (`v9.0`)** + **EMA `global_cv_bias`** + **MuJoCo Physics Gate** đo lực thực, cách ly 100% mẫu lỗi. |
-| **Ảo giác AI khi gắn nhãn lực** | Trung bình | Khóa JSON qua **Pydantic Schema** (1-60 N) + duyệt **HITL**; cổng lọc Recall 0 nhận nhầm. |
-| **Sim-to-Real & mất mạng** | Cao | Domain Randomization khắc nghiệt + chuẩn `LeRobot v2.1` hỗ trợ tinh chỉnh ít mẫu; `VNPTAIAdapter` có fallback. |
+| Nghe tiếng Việt | VNPT SmartVoice chuyển giọng nói thành chữ | Đã viết kết nối, thử với máy chủ giả lập; chưa chạy bằng khóa API thật. Ở trạm hiện gõ câu lệnh tiếng Việt |
+| Hiểu quy tắc | VNPT LLM trong danh mục BTC trả về JSON theo khuôn cố định; có bộ luật tiếng Việt dự phòng khi mất mạng | Bộ luật dự phòng đang chạy; VNPT LLM chưa chạy thật |
+| Bảo vệ hình ảnh | VNPT SmartVision hoặc bộ làm mờ khuôn mặt nội bộ | Bộ nội bộ đang chạy; SmartVision chưa chạy thật |
+| Nhìn | Tách vật và khay từ ảnh màu kèm độ sâu, đổi ra tọa độ mét | Chạy trên camera mô phỏng, sai số trung bình 1,42 mm |
+| Học thao tác | Kỹ năng theo vật thể, tính lại đường đi theo vị trí mới | Đang chạy, là đường chính |
+| Mạng học bắt chước | ACT-mini, 190.373 tham số, huấn luyện trên CPU | Đang chạy; chưa cho thấy tốt hơn đường chính |
+| Hỏi lại | Giữ nhiều giả thuyết về quy tắc và hỏi khi chưa đủ căn cứ | Đang chạy |
+| Phục hồi | Cây hành vi: gắp lại, tìm lại vật, tránh vật cản, dừng | Đang chạy |
 
-### 6.2. Năng lực Đội ngũ Thực thi
+Mỗi phản hồi đều ghi rõ do VNPT API thật, bộ dự phòng hay máy chủ giả lập tạo ra, nên người dùng và giám khảo luôn biết kết quả đến từ đâu.
 
-| Vai trò | Thành viên | Trách nhiệm cốt lõi |
+Các thao tác mẫu ở trạm hiện do chương trình tạo ra trong mô phỏng. Studio cũng có phần quay tay người qua webcam để điều khiển bàn tay robot 5 ngón, nhưng phần này chưa nối vào trạm.
+
+---
+
+## 5. KẾT QUẢ ĐO
+
+### 5.1. Dạy một chiều, chạy cả hai chiều
+
+Mỗi món đồ được dạy một lần ở một bố cục cố định, rồi chạy bàn → đỏ → xanh → đỏ ở 10 bố cục ngẫu nhiên chưa gặp. Lượt sau chỉ chạy khi lượt trước thành công, nên tổng số lượt nhỏ hơn 120. Một bộ chấm điểm độc lập xác nhận món đồ đã rời tay kẹp và nằm yên đúng khay. Va chạm mạnh là khi lực tức thời vượt 38 N.
+
+[FIGURE:two_way_results.png|Hình 3. Tỷ lệ đặt đúng khay theo từng chiều, gộp 4 món đồ.]
+
+| Cấu hình | Đặt đúng khay | Khoảng tin cậy 95% | Đặt đúng và không có va chạm mạnh |
+| :--- | :--- | :--- | :--- |
+| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
+| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 108/114 | 89,0–97,6% | 85/114 |
+
+### 5.2. Lỗi đội đã tìm ra và sửa
+
+Các bài đo trước đó chỉ chạy một chiều nên đã bỏ sót ba lỗi. Đội tìm ra chúng khi thử chiều ngược lại:
+
+* **Đánh rơi đồ:** chỉ 4/10 lượt chuyển modem từ khay đỏ sang khay xanh thành công, vì robot mang đồ quá nhanh trên quãng đường dài. Sau khi giới hạn tốc độ mang ở 0,35 m/s, đội đo lại được 11/11 lượt.
+* **Tay robot che camera:** ở lượt thứ hai, cánh tay còn đứng trên khay nên camera nhìn sai vị trí món đồ khoảng 1 cm. Giờ robot dời tay ra khỏi khung hình trước khi nhìn.
+* **Nhìn sai góc xoay của hộp cáp:** hộp gần vuông nên cách tính cũ lệch trung bình 26°. Cách tính mới lệch 0,2°.
+
+Trước khi sửa hai lỗi camera, cấu hình camera chỉ đạt 68/82 lượt. Con số trong bảng được đo lại trên các bố cục mới, không dùng để tìm lỗi.
+
+### 5.3. An toàn và hiểu quy tắc
+
+* Dừng khẩn cấp: 400/400 lần thử, không có lệnh nào lọt sau khi dừng.
+* 40/40 bố cục rõ ràng cho ra đúng khay đích; 24/24 tình huống khó đều dừng để hỏi.
+* Bảy tính chất an toàn của bộ điều khiển được kiểm tra trên toàn bộ 325 trạng thái của mô hình. Đây không phải chứng nhận an toàn cho robot thật.
+
+### 5.4. Kết quả chưa đạt
+
+* Vẫn còn va chạm mạnh, nhiều nhất khi gắp từ mặt bàn: 22/40 lượt của tay 7 bậc, so với 4/75 lượt khi chuyển giữa hai khay.
+* Khi dùng camera, bộ nguồn 12V là món yếu nhất: 24/28 lượt.
+* ACT-mini và bộ nhớ lỗi chưa tạo khác biệt đo được so với cách không dùng chúng.
+* Khi bị quấy rối giữa chừng (dời vật, đẩy khay, chặn đường), robot hoàn thành 62% số lượt; phần còn lại chủ yếu là dừng an toàn. Số này đo trước khi sửa tốc độ.
+* Chưa thử trên robot thật, chưa có camera thật ở trạm và chưa có người dùng thật.
+
+---
+
+## 6. MVP VÒNG 2: VỪA NÓI VỪA CHỈ TAY
+
+**Tình huống.** Robot đã được dạy chuyển đồ từ hộp A sang hộp B. Cuối ngày, nhân viên cần chuyển ngược lại. Họ chỉ vào hộp B rồi hộp A và nói: "Lấy từ đây chuyển sang đây", hoặc nói ngắn gọn: "Làm ngược lại".
+
+| Bước | Cách làm | Có sẵn hay cần làm |
 | :--- | :--- | :--- |
-| **1. Product & Business (Lead)** | `[Điền họ tên - MSSV]` | Thị trường, B2B, ROI, Proposal & Pitching. |
-| **2. Kỹ sư AI & VNPT API** | `[Điền họ tên - MSSV]` | 4 dịch vụ VNPT AI, Mic `vi-VN`, `V Swift` Repair & `V Flash` Critic. |
-| **3. Kỹ sư Robotics & MuJoCo** | `[Điền họ tên - MSSV]` | `Shadow 48/24-DOF`, `DexArm-22`, Experience Vault, Physics Gate & LeRobot. |
-| **4. Kỹ sư Web Studio & Media** | `[Điền họ tên - MSSV]` | Studio `v9.0` Obsidian, Showcase Vercel, 12 Slide & Video 1080p 8 hồi. |
+| Nhận tay chỉ | 21 điểm trên bàn tay từ webcam, kéo dài hướng ngón trỏ tới mặt bàn | Có nhận bàn tay; cần làm phần hiệu chỉnh và giao điểm |
+| Khớp lời với cử chỉ | Ghép "đây", "kia" với điểm chỉ theo thời gian nói | Cần làm |
+| Chọn đích | Tính độ tin cho từng khay; hai khay gần nhau thì hỏi lại | Mở rộng bộ hỏi lại đang có |
+| Xác nhận | Tô sáng nguồn và đích trên màn hình, chờ đồng ý | Cần làm |
+| Thực hiện | Dùng lại kỹ năng đã dạy với đích mới | Đã chạy, xem mục 5.1 |
 
-[QR:qr_showcase_bw.png|Quét mã QR mở V-Mimic Interactive Showcase Portal: Video Thuyết minh 1080p, 4 Video Đồ họa 3D, 15+ Video MuJoCo, Ablation v9.0 & Máy tính ROI.]
+**Tiêu chí hoàn thành:** 5 người, mỗi người 10 lệnh; đúng cả nguồn và đích ít nhất 90% số lệnh; không lần nào robot chuyển động sai hướng mà chưa được xác nhận; từ lúc nói xong đến lúc hiện xác nhận dưới 3 giây.
+
+**Kế hoạch 29/12 đến 02/01/2027**
+
+| Ngày | Việc |
+| :--- | :--- |
+| 29/12 | Nối VNPT SmartVoice và VNPT LLM bằng khóa BTC; hiệu chỉnh webcam với mặt bàn |
+| 30/12 | Nhận tay chỉ, ghép với lời nói, thêm lệnh "làm ngược lại" |
+| 31/12 | Màn hình xác nhận; thử với 5 người và ghi số liệu |
+| 01/01 | Sửa lỗi, đo lại, quay video |
+| 02/01 | Đóng gói và nộp |
+
+Nếu tay chỉ chưa đủ chính xác, bản nộp vẫn dùng được bằng lời nói và nút chọn khay trên màn hình.
+
+---
+
+## 7. GIÁ TRỊ KINH TẾ VÀ MÔ HÌNH KINH DOANH
+
+Đội không có số liệu nội bộ của VNPT nên chỉ đưa công thức và một ví dụ để kiểm chứng.
+
+**Số bộ hòa vốn mỗi ngày = chi phí trạm mỗi tháng / (thời gian tiết kiệm mỗi bộ × chi phí lao động mỗi giờ × số ngày làm việc)**
+
+| Giả định minh họa | Giá trị |
+| :--- | :--- |
+| Trạm gồm tay robot nhỏ, camera, máy tính | 150 triệu đồng, khấu hao 36 tháng |
+| Phí phần mềm và bảo trì | 3 triệu đồng/tháng |
+| Thời gian làm tay một bộ | 3 phút, robot đảm nhận 70% |
+| Chi phí lao động | 60.000 đồng/giờ, 26 ngày/tháng |
+| **Kết quả** | **Hòa vốn ở khoảng 131 bộ/ngày** |
+
+Ví dụ này cho thấy nơi nên bắt đầu là **kho hoặc trung tâm gom bộ thiết bị cho nhiều quầy**, không phải từng quầy nhỏ. Vòng thử nghiệm sẽ thay giả định bằng số đo thật.
+
+**Mô hình kinh doanh.** Thu phí thuê bao theo trạm, gồm phần mềm, kho kỹ năng và cập nhật. VNPT có thể bán kèm SmartVoice, LLM và hạ tầng đám mây; đơn vị tích hợp lo phần cứng. Thứ tự mở rộng: kho thiết bị viễn thông, sau đó cửa hàng bán lẻ, rồi các trạm đóng gói nhỏ trong sản xuất.
+
+---
+
+## 8. DỮ LIỆU, PHÁP LÝ VÀ RỦI RO
+
+**Dữ liệu cá nhân.** Hệ thống được thiết kế theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Khuôn mặt được làm mờ ngay khi nhận ảnh, chỉ giữ điểm khớp tay và quy tắc, giọng nói gốc không cần lưu. Trước khi thử tại điểm giao dịch cần có đồng ý của nhân viên và đánh giá tác động. Hồ sơ này không dùng hình ảnh khách hàng.
+
+| Rủi ro | Cách xử lý |
+| :--- | :--- |
+| Mô phỏng khác thực tế | Thử trên tay robot nhỏ sau cuộc thi; giữ giới hạn lực và tốc độ; không suy số mô phỏng ra số thực tế |
+| Nhận sai lời nói hoặc tay chỉ | Bắt buộc xác nhận khi độ tin thấp; luôn có nút chọn trên màn hình |
+| API VNPT chậm hoặc lỗi | Chuyển sang bộ luật nội bộ và hiện rõ trạng thái dự phòng |
+| Tay người vào vùng làm việc | Dừng ngay; dừng khẩn cấp không phụ thuộc phần mềm giao diện |
+| Giấy phép phần mềm | Công khai danh sách dưới đây; thay thư viện GPL trước khi bán |
+
+**Nguồn mở đã dùng.** MuJoCo, MediaPipe, OpenCV và mô hình bàn tay Shadow Hand (Apache 2.0); PyTorch (BSD); FastAPI và Pydantic (MIT); qpsolvers và pynput (LGPLv3); quadprog (GPLv2 trở lên). Phần mã nền có trước cuộc thi được tách riêng trong lịch sử Git.
+
+---
+
+## 9. ĐỘI NGŨ
+
+| Vai trò | Thành viên | Phụ trách |
+| :--- | :--- | :--- |
+| Sản phẩm, trưởng nhóm | [Điền họ tên - MSSV] | Khảo sát, mô hình kinh tế, thuyết trình |
+| AI ngôn ngữ và VNPT API | [Điền họ tên - MSSV] | SmartVoice, LLM, bộ hỏi lại |
+| Robot và mô phỏng | [Điền họ tên - MSSV] | Kỹ năng, phục hồi, an toàn, đo lường |
+| Thị giác và giao diện | [Điền họ tên - MSSV] | Tay chỉ, Studio, video |
+
+Nguyên mẫu, bộ đo và 74 bài kiểm thử tự động nằm trong kho mã của đội. Bảng kết quả ở mục 5.1 chạy lại được bằng một lệnh.

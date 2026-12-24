@@ -53,6 +53,7 @@ from .object_centric_skill import (
     collect_teacher_demo,
     extract_object_centric_skill,
     plan_reanchored_waypoints,
+    segment_steps,
     wrap_angle,
 )
 from .recovery_bt import AutonomousStationExecutive
@@ -158,7 +159,7 @@ def _populate_memory_train_seeds(mem: FailureMemoryStore, skill: Any) -> dict[st
                     for wp in wps:
                         cur_p = env.get_eef_pos()
                         cur_y = env.get_eef_yaw()
-                        n_st = wp["steps"]
+                        n_st = segment_steps(wp["stage"], wp["steps"], cur_p, np.asarray(wp["pos"]))
                         for k in range(1, n_st + 1):
                             if wp["stage"] == "PLACE" and wp["grip"] > 0 and env.get_gripper_width() < 0.015:
                                 break

@@ -40,12 +40,18 @@ from .neural_policy import (
     build_object_centric_obs,
 )
 from .object_centric_skill import (
+    CONTROL_TICK_S,
     ObjectCentricSkill,
     plan_reanchored_waypoints,
+    segment_steps,
     wrap_angle,
 )
 from .perception import CameraObjectDetector, ObservationMode
 from .safety_monitor import RuntimeSafetyMonitor, SafeExecutionBoundary
+
+# Side pose where the arm hides nothing on the table from the overhead camera.
+CLEAR_VIEW_POS = np.array([-0.10, -0.22, 0.25], dtype=np.float64)
+CLEAR_VIEW_SPEED_MPS = 0.8  # empty gripper only
 
 ExecutionStrategy = Literal["raw_replay", "object_centric", "act_mini_guided"]
 BTStatus = Literal["SUCCESS", "FAILURE", "RUNNING"]
@@ -353,7 +359,31 @@ class AutonomousStationExecutive:
         }
         cstate = ClarificationState.from_dict(skill.clarification_state)
 
-        while True:
+        # A previous run leaves the arm hovering over a tray, where it hides part of the item from the
+        # overhead camera and shifts the detected centre by 1-2 cm. Clear the view before the first look.
+        # Skipped when the rule itself is unresolved: those runs must ask without moving.
+        rule_unresolved = cstate.conflict_detected or bool(
+            cstate.session_revision and cstate.session_revision != skill.provenance_hash
+        )
+        look_halt: str | None = None
+        view_blocked = float(np.linalg.norm(self.env.get_eef_pos() - CLEAR_VIEW_POS)) > 0.05
+        if (
+            observation_mode == "RGB_CAMERA_PERCEPTION"
+            and view_blocked
+            and not rule_unresolved
+            and not self.env.is_object_grasped(obj_id)
+        ):
+            step_idx, look_halt = self._clear_camera_view(boundary, obj_id, is_fragile, step_idx, mid_step_disturbance, trace)
+            if look_halt is not None:
+                if look_halt in ("ESTOP_ACTIVE", "CANCELLED"):
+                    self.safety.record_stop_observed(step_idx)
+                    trace.final_mode = "ESTOP"
+                else:
+                    trace.final_mode = look_halt if look_halt == "SAFE_PAUSE_HUMAN" else "SAFE_STOP"
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": trace.final_mode, "msg": f"Halted while clearing camera view: {look_halt}"})
+
+        while look_halt is None:
             # --- OBSERVE ---
             obs = self.observe(observation_mode, pixel_noise_std=pixel_noise_std, occlusion_rect=occlusion_rect)
             if trace.perception_err_mm is None and obs.get("localization_err_mm") is not None:
@@ -379,6 +409,30 @@ class AutonomousStationExecutive:
                 trace.timeline.append({"step": step_idx, "mode": "SAFE_PAUSE_HUMAN", "msg": "Paused: human in restricted zone"})
                 break
 
+            # --- CONFLICT / STALE SESSION CHECK (NEVER guess past contradictions!) ---
+            if cstate.session_revision and cstate.session_revision != skill.provenance_hash:
+                trace.abstention = True
+                trace.conflict_detected = True
+                trace.clarification_needed = True
+                trace.clarification_question_vi = "Phiên làm việc hoặc phiên bản quy tắc đã cũ. Vui lòng xác nhận lại trước khi robot chạy."
+                trace.final_mode = "ABSTAIN_CONFLICT"
+                trace.target_tray_used = None
+                trace.failures_detected.append("STALE_SESSION_REVISION")
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": "Stale session revision"})
+                break
+            if cstate.conflict_detected:
+                trace.abstention = True
+                trace.conflict_detected = True
+                trace.clarification_needed = True
+                trace.clarification_question_vi = f"Phát hiện mâu thuẫn quy tắc ({cstate.conflict_reason}). Robot tạm dừng an toàn."
+                trace.final_mode = "ABSTAIN_CONFLICT"
+                trace.target_tray_used = None
+                trace.failures_detected.append("CONFLICTING_GOAL_EVIDENCE")
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": cstate.conflict_reason or "conflict"})
+                break
+
             obj_det = obs["objects"].get(obj_id)
             if obj_det is None or float(obj_det.get("confidence", 0.0)) < 0.62:
                 last_failure_cat = "LOW_PERCEPTION_CONFIDENCE"
@@ -393,7 +447,7 @@ class AutonomousStationExecutive:
                 trace.retries_used = retries_used
                 # Retreat to clear side vantage via unified SafeExecutionBoundary (checks halted!)
                 cur_p = self.env.get_eef_pos()
-                vantage = np.array([-0.10, -0.22, 0.25], dtype=np.float64)
+                vantage = CLEAR_VIEW_POS.copy()
                 ret_halt: str | None = None
                 for rk in range(1, 11):
                     if mid_step_disturbance is not None:
@@ -436,30 +490,6 @@ class AutonomousStationExecutive:
             trays = obs.get("trays") or {}
             obs_xyz = np.asarray(obs["obstacle_xyz"], dtype=np.float64) if obs.get("obstacle_xyz") is not None else None
             env_ctx["has_obstacle"] = obs_xyz is not None
-
-            # --- CONFLICT / STALE SESSION CHECK (NEVER guess past contradictions!) ---
-            if cstate.session_revision and cstate.session_revision != skill.provenance_hash:
-                trace.abstention = True
-                trace.conflict_detected = True
-                trace.clarification_needed = True
-                trace.clarification_question_vi = "Phiên làm việc hoặc phiên bản quy tắc đã cũ. Vui lòng xác nhận lại trước khi robot chạy."
-                trace.final_mode = "ABSTAIN_CONFLICT"
-                trace.target_tray_used = None
-                trace.failures_detected.append("STALE_SESSION_REVISION")
-                trace.human_interventions += 1
-                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": "Stale session revision"})
-                break
-            if cstate.conflict_detected:
-                trace.abstention = True
-                trace.conflict_detected = True
-                trace.clarification_needed = True
-                trace.clarification_question_vi = f"Phát hiện mâu thuẫn quy tắc ({cstate.conflict_reason}). Robot tạm dừng an toàn."
-                trace.final_mode = "ABSTAIN_CONFLICT"
-                trace.target_tray_used = None
-                trace.failures_detected.append("CONFLICTING_GOAL_EVIDENCE")
-                trace.human_interventions += 1
-                trace.timeline.append({"step": step_idx, "mode": "ABSTAIN_CONFLICT", "msg": cstate.conflict_reason or "conflict"})
-                break
 
             # --- CLARIFY & GOAL TARGET RESOLUTION (ZERO silent tray substitutions — fixes I7!) ---
             target_tray: str | None = None
@@ -588,10 +618,10 @@ class AutonomousStationExecutive:
                 target_p = np.asarray(wp["pos"], dtype=np.float64)
                 target_y = float(wp["yaw"])
                 grip_cmd = float(wp["grip"])
-                n_st = max(5, int(round(wp["steps"] / max(0.5, param_patch["approach_speed_scale"]))))
                 f_scale = float(wp.get("force_scale", 1.0))
 
                 cur_p0 = self.env.get_eef_pos()
+                n_st = segment_steps(stage, wp["steps"], cur_p0, target_p, param_patch["approach_speed_scale"])
                 cur_y0 = self.env.get_eef_yaw()
 
                 for k in range(1, n_st + 1):
@@ -852,7 +882,7 @@ class AutonomousStationExecutive:
             ret_target = (
                 np.array([cur_p[0], cur_p[1], retract_z], dtype=np.float64)
                 if keep_closed
-                else np.array([-0.10, -0.22, 0.25], dtype=np.float64)
+                else CLEAR_VIEW_POS.copy()
             )
             ret_steps = 4 if keep_closed else 10
             ret_halt2: str | None = None
@@ -902,6 +932,43 @@ class AutonomousStationExecutive:
         if not trace.final_verdict and trace.target_tray_used is not None and not self.safety.is_stopped_or_cancelled():
             trace.final_verdict = self.env.verify_task_success(obj_id, trace.target_tray_used, settle_steps=10)
         return trace
+
+    def _clear_camera_view(
+        self,
+        boundary: SafeExecutionBoundary,
+        obj_id: str,
+        is_fragile: bool,
+        step_idx: int,
+        mid_step_disturbance: Callable[[int, Any], dict[str, Any] | None] | None,
+        trace: ExecutionTrace,
+    ) -> tuple[int, str | None]:
+        """Move the empty gripper out of the overhead camera's view. Returns (next step, halt status or None)."""
+        start = self.env.get_eef_pos()
+        n = max(10, math.ceil(float(np.linalg.norm(CLEAR_VIEW_POS - start)) / (CLEAR_VIEW_SPEED_MPS * CONTROL_TICK_S)))
+        for k in range(1, n + 1):
+            if mid_step_disturbance is not None:
+                d_ev = mid_step_disturbance(step_idx, self.env)
+                if d_ev is not None:
+                    trace.timeline.append({"step": step_idx, "mode": "DISTURBANCE", "msg": str(d_ev)})
+            a = k / n
+            res = boundary.step_guarded(
+                step_idx=step_idx,
+                desired_xyz=(1.0 - a) * start + a * CLEAR_VIEW_POS,
+                desired_yaw=0.0,
+                desired_grip=-1.0,
+                obj_id=obj_id,
+                object_is_fragile=is_fragile,
+                retries_used=0,
+                allow_release_override=False,
+                substeps=10,
+                stage="CLEAR_VIEW",
+                path_name="clear_camera_view",
+            )
+            if res["halted"]:
+                return step_idx, str(res["status"])
+            step_idx += 1
+        trace.timeline.append({"step": step_idx, "mode": "OBSERVE", "msg": "Moved arm out of camera view before first look"})
+        return step_idx, None
 
     def _choose_recovery(
         self,

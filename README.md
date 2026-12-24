@@ -1,14 +1,21 @@
-# 🏆 VNPT AI Hackathon 2026 — V-Mimic Studio (Track 1: The Dreamer · Physical AI)
+# V-Mimic — Dạy robot một lần, đổi việc bằng lời nói
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/VictorTheDev20032008/V-mimic/blob/main/deploy_colab_live_studio.ipynb)
+VNPT AI Hackathon 2026, Track 1, đề bài 05 (Physical AI).
 
-> **🚀 Chạy V-Mimic Studio 3D v9.0 (48-DOF · ±180° Tay Ngửa↔Úp · Mic Lời Nói Tiếng Việt · AI Tự Sửa Sai & Experience Vault Live Recall) MIỄN PHÍ 0 USD:** Xem 3 cách triển khai không cần thẻ tín dụng tại **[DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)** (1-Click `.bat` Cloudflare Tunnel 30 FPS · Google Colab 12,7 GB RAM · Render.com Free 24/7).
+Robot chuẩn bị bộ thiết bị (modem, nguồn 12V, hộp cáp, bộ SIM) cho điểm giao dịch VNPT. Nhân viên dạy mỗi món một lần, rồi đổi cách chia khay bằng tiếng Việt. Câu nói mơ hồ hoặc trái bài đã dạy thì robot dừng và hỏi lại.
 
-> **Tài liệu làm việc trung tâm (Single Source of Truth)** của đội thi cho **VNPT AI Hackathon 2026: "Sovereign Intelligence, NOW!"** — **Track 1: The Dreamer (Đề bài 05: Physical AI)**.
->
-> **Định hướng cốt lõi của đội:** Xây dựng nền tảng **chuyển đổi video chuyển động của con người thành dữ liệu huấn luyện Robot AI (Physical AI Data Factory)** phục vụ tự động hóa các quy trình sản xuất & vận hành phức tạp, đòi hỏi sự khéo léo lặp đi lặp lại mà robot truyền thống chưa bắt chước được — **100% thực thi bằng phần mềm & mô phỏng (Zero-Hardware)**, tích hợp sâu hệ sinh thái **VNPT AI**.
->
-> **📌 Bắt đầu tại đây cho Trưởng nhóm / Non-Tech Lead:** Đọc ngay [HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md](./HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md) (bản Word trắng đen: `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx`) để hiểu từ A đến Z toàn bộ dự án, công nghệ phía sau, kết quả đo thật và công dụng của từng tệp tin! · Nhật ký cập nhật: [CHANGELOG.md](./CHANGELOG.md) · Checklist nộp Vòng 1: [CHECKLIST_NOP_BAI_VONG_1.md](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md).
+> **Phạm vi:** nguyên mẫu chạy trong mô phỏng MuJoCo. Chưa có robot thật, chưa có người dùng thật, chưa chạy bằng khóa API thật của VNPT. Câu lệnh ở trạm hiện được gõ vào Studio.
+
+| Đo trên bố cục mới (4 món, 3 chiều, 10 bố cục mỗi món) | Đặt đúng khay | Khoảng tin cậy 95% |
+| :--- | :--- | :--- |
+| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% |
+| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 108/114 | 89,0–97,6% |
+
+- **Hồ sơ Vòng 1:** [đề xuất tiếng Việt](./proposal_round1/proposal_v_mimic_full.md), [tiếng Anh](./proposal_round1/proposal_v_mimic_full_en.md), [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md)
+- **Số liệu và kết quả chưa đạt:** [BENCHMARK_RESULTS.md](./docs/v10.1_upgrade/BENCHMARK_RESULTS.md), [NEGATIVE_RESULTS.md](./docs/v10.1_upgrade/NEGATIVE_RESULTS.md)
+- **Cho trưởng nhóm:** [HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md](./HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md)
+- **Chạy thử miễn phí trên mạng:** [DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)
 
 ---
 
@@ -22,28 +29,29 @@
 | **04** | [04_winning_solution_and_tech_architecture.md](./04_winning_solution_and_tech_architecture.md) | Chiến lược định vị ăn trọn điểm Đề bài 05, kiến trúc **5 tầng Zero-Hardware** (kèm sơ đồ Mermaid), bản đồ tích hợp sâu **4 dịch vụ VNPT AI**, tech stack tối ưu cho Laptop GPU/Cloud, 3 bài toán Hero Demo & khung quản trị rủi ro. | Dùng trực tiếp cho tiêu chí **4.x (Phương pháp AI)**, **5.x (Kiến trúc)**, **6.x (Rủi ro)** và code MVP Vòng 2. |
 | **05** | [05_execution_roadmap_and_templates.md](./05_execution_roadmap_and_templates.md) | Lộ trình chạy nước rút từng ngày (**22/12/2026 – 07/01/2027**), phân công vai trò team, khung viết **Proposal Vòng 1 chuẩn 100 điểm**, kịch bản Demo Vòng 2 và **12 câu hỏi phản biện gắt nhất** từ BGK kèm cách trả lời. | Dùng hàng ngày để điều phối team, viết docx/slide, làm video và luyện pitch. |
 | **06** | [06_open_source_references_and_training_guide.md](./06_open_source_references_and_training_guide.md) | Cẩm nang mã nguồn mở chuẩn **SV năm 1**, hướng dẫn cài Windows RTX 4050 sạch lỗi, bản đồ **cần train gì / không cần train gì** và quy trình 1-click train `ACT` trên Google Colab. | Dùng ngay khi cài máy, chạy PoC và chuẩn bị bước train Colab Vòng 2. |
-| **R1** | [proposal_round1/proposal_v_mimic_full.md](./proposal_round1/proposal_v_mimic_full.md) & [Slide_V-Mimic_Studio_VNPT_AI_2026.pptx](./proposal_round1/Slide_V-Mimic_Studio_VNPT_AI_2026.pptx) | **Gói bài nộp Vòng 1 v9.0 (hạn 26/12/2026):** Proposal súc tích (~4.050 từ, thuần trắng đen, 0 nhãn điểm thi) + **12 Slide Keynote thẩm mỹ cao** + **Video PoC Full HD 1080p 8 Hồi có thuyết minh giọng Việt Neural TTS (`95,3s`)** + **4 Video Đồ họa 3D** + Website Showcase Obsidian (**15+ video** & Ablation `v9.0`) + Thư mời GVHD 1 trang A4. | Chỉnh thông tin thành viên (`finalize_submission.py`) & nộp cổng BTC trước 26/12! |
-| **CODE** | `src/` (`01`..`15`, `studio_server.py`, `studio_ui/`, `generate_engineering_plates.py`, `generate_motion_graphics.py`, `render_poc_video.py`, `run_v90_ablation_and_qa.py`, `colab_train_act.ipynb`) & `assets/shadow_hand/` | **Mã nguồn Production v9.0 chạy thật trên Windows (`21/21 pytest PASS`):** Kiến trúc **2 Vòng lặp Tự Sửa Sai & Tự Học (*Talk · Show · Heal · Remember · Recall*)** — thu lời nói tiếng Việt (`Web Speech API vi-VN` + `VNPT SmartVoice STT`), phân giải mục tiêu **`VNPT V Swift (120B)`**, tự sửa sai bảo toàn phong cách (kể cả *Thumb-Backstop-First* gắp 5 ngón vượt thành rổ `4,6 cm`) + **piecewise MimicGen** + **`VNPT V Flash` 5-Axis AI Critic**, lưu **Kho Kinh Nghiệm (`Experience Vault`)** + hiệu chỉnh EMA `global_cv_bias` + **`LiveSkillRecognizer` (`< 2 ms/frame`)**. **Ablation `v9.0`:** *Say Hi* **`0% → 100% (20/20 · 94,3đ · Recall 94,0% · 0 FP)`**; *Gắp bóng đỏ* **`0% → 65% DR (13/20 · 1,1 cm tâm rổ)`**. Giữ vững **Bimanual Shadow Hand E3M5 48-DOF ±180° Tay Ngửa↔Úp** (`22/30 PASS · 98,4/100 · 1.410 frames LeRobot v2.1`), **Shadow-24** (`18/20 · OOD 91,7%`), **DexArm-22** (`20/20`), **Cobots** (`Panda`/`UR5e`). | Mở Studio: `.\.venv\Scripts\uvicorn.exe src.studio_server:app --port 8000` |
+| **R1** | [proposal_round1/](./proposal_round1/) | Hồ sơ Vòng 1 bản v10.1 (hạn 26/12/2026): đề xuất song ngữ, 12 slide, video mô phỏng, checklist, bộ câu hỏi khảo sát. | Điền các ô `[ĐIỀN ...]` rồi nộp. |
+| **CODE** | `src/vmimic_v10/`, `src/studio_server.py`, `src/studio_ui/`, `tests/` | Sản phẩm dự thi v10.1. Các tệp `src/01`..`15` là nghiên cứu nền v9.0 về bàn tay robot 5 ngón, không phải phần chính của hồ sơ. | Chạy thử, đo lại, phát triển Vòng 2. |
 
 ---
 
-## 🚀 Mở & Dùng Nhanh V-Mimic Studio v9.0 (*Talk · Show · Heal · Remember · Recall*)
+## 🚀 Chạy trên máy
 
 ```powershell
-Set-Location -LiteralPath 'D:\[Project] VNPT-AI'
-# Cách 1: Chạy trực tiếp trên máy (http://127.0.0.1:8000)
-.\.venv\Scripts\uvicorn.exe src.studio_server:app --host 127.0.0.1 --port 8000
-# Cách 2: Mở link HTTPS công khai 30 FPS qua Cloudflare Tunnel (không cần thẻ tín dụng)
-.\start_public_studio.bat
-# Kiểm thử tự động toàn hệ thống (21/21 PASS)
-.\.venv\Scripts\python.exe -m pytest tests\ -v
+# Mở Studio, rồi vào thẻ trạm thiết bị VNPT: http://127.0.0.1:7860
+.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 7860
+
+# Chạy bộ kiểm thử
+.\.venv\Scripts\python.exe -m pytest tests -q
+
+# Đo lại bảng kết quả hai chiều ở trên
+.\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4
+
+# Vẽ lại hình và quay lại video mô phỏng
+.\.venv\Scripts\python.exe -m src.generate_station_figures
+.\.venv\Scripts\python.exe -m src.generate_station_figures --video
 ```
 
-**Quy trình 4 bước trên Web Studio v9.0:**
-1. **Nói mục đích + Record tự do:** Bấm chọn Map & Tay (`2 Tay 48-DOF` / `1 Tay 24-DOF`), bật **Mic tiếng Việt (`vi-VN`)** hoặc bấm 1 trong **4 chip câu mẫu**, rồi thao tác trước webcam (hỗ trợ xoay **±180° Tay Ngửa↔Úp** trên cả Front & Top-Down).
-2. **AI Tự Sửa Sai & Nhân bản:** `VNPT V Swift` ground mục đích từ lời nói → `14_voice_intent_repair.py` chạy lại bản gốc, sửa sai bảo toàn phong cách → nhân bản `30–300` lượt với **piecewise MimicGen** → `VNPT V Flash` AI Critic 5 trục chọn Best-of-N (có nút bật/tắt video **Sau AI Sửa / Trước Sửa**).
-3. **Lưu Kho Kinh Nghiệm (`Experience Vault`):** Tự động lưu **Quỹ Đạo Vàng 48-DOF**, chữ ký CV 16 chiều và cập nhật dần độ lệch webcam (**EMA `global_cv_bias`**).
-4. **Live Recall (`< 2 ms/frame`):** Lần sau làm lại cử chỉ đã học (như vẫy *"Say Hi"*), hệ thống tự bật badge **`RECALL ĐÃ HỌC`** và chạy thẳng Quỹ Đạo Vàng mượt mà (không nhận nhầm tay đứng yên hay nắm đấm).
+**Thử trong Studio:** dạy modem vào khay đỏ, gõ "Từ nay luôn đặt vào khay xanh", trả lời câu hỏi của robot, rồi bấm chạy.
 
 ---
 
@@ -64,29 +72,16 @@ Set-Location -LiteralPath 'D:\[Project] VNPT-AI'
 
 ---
 
-## 🎯 5 Nguyên Tắc "Sống Còn" Để Đạt Giải Tối Đa (North Star)
+## 🎯 Nguyên tắc làm hồ sơ
 
-1. **Cầu nối thông minh với Đề bài 05 (Tránh mất điểm oan ở Tiêu chí 1.1):**
-   Đề bài 05 của VNPT nhấn mạnh *"ứng dụng Robot AI, Camera AI nhằm tự động hóa quy trình phục vụ / tối ưu hiệu quả vận hành / nâng cao năng suất lao động tại các điểm giao dịch, cửa hàng bán lẻ và không gian dịch vụ"*.
-   👉 **Chiến lược:** Định vị sản phẩm là **Nền tảng Nhà máy Dữ liệu Physical AI có chủ quyền (Sovereign Physical AI Data Factory)** dùng **Camera AI** phổ thông để dạy **Robot AI** các thao tác khéo léo lặp lại — **thị trường mũi nhọn là sản xuất tinh xảo & đóng gói/kitting công nghiệp**, đồng thời chứng minh **kiến trúc mở rộng trực tiếp sang hậu cần bán lẻ, phân loại bưu kiện/hồ sơ và không gian dịch vụ (back-of-house fulfillment)** theo đúng hệ sinh thái VNPT.
-2. **Tích hợp VNPT AI sâu và "không gượng ép" (Chiếm 15đ Vòng 1 + 20đ Vòng 2):**
-   Không chỉ gắn chatbot cho có! Tích hợp **4 trụ cột VNPT AI** vào đúng mạch dữ liệu Physical AI:
-   - **VNPT SmartVision (Camera AI):** Tự động làm mờ mặt/thẻ nhân viên/vùng nhạy cảm (tuân thủ **Nghị định 13/2023/NĐ-CP**) & nhận diện vùng thao tác.
-   - **VNPT SmartVoice (STT tiếng Việt):** Công nhân lành nghề vừa làm mẫu vừa thuyết minh mẹo thủ công bằng tiếng Việt (*"Think-Aloud Capture"*) → gắn nhãn ý định thao tác và dẫn đường sửa sai quỹ đạo (*Voice-Guided AI Repair*).
-   - **VNPT LLM `V Swift` (Multimodal 120B):** Phân tách video thao tác dài thành kỹ năng nguyên tử, ground mục đích từ lời nói (`VoiceIntentSpec`), dẫn hướng **AI Tự Sửa Sai bảo toàn phong cách** và chẩn đoán nguyên nhân lỗi khi mô phỏng thất bại.
-   - **VNPT LLM `V Flash` (35B, 128K context):** Vận hành **5-Axis AI Critic** chọn lượt tốt nhất (Best-of-N), tự động sinh metadata chuẩn `LeRobot v2.1` (kèm `meta/voice_intent.json`) và báo cáo chất lượng dữ liệu.
-3. **Đóng kín vòng lặp "Zero-Hardware → Real Policy" (Chứng minh không phải chỉ làm hoạt hình 3D):**
-   Không dừng ở mức rút trích khung xương bàn tay! Phải chạy trọn vẹn: **Video người → Pose 3D → Retargeting sang Robot trong MuJoCo → Nhân bản 1 demo thành 100+ quỹ đạo có kiểm định vật lý (Physics Gate) → Xuất dataset chuẩn `LeRobot` → Huấn luyện policy thật (`ACT` / `Diffusion Policy`) → Robot tự giải bài toán trong môi trường ngẫu nhiên hóa (Domain Randomization) với tỷ lệ thành công (Success Rate %) định lượng**.
-4. **Đánh trúng chủ đề "Sovereign Intelligence, NOW!" (AI có chủ quyền):**
-   Video dây chuyền sản xuất là **bí mật công nghệ cốt lõi (IP)** và chứa **dữ liệu sinh trắc công nhân** — doanh nghiệp Việt Nam và nhà máy FDI **không thể gửi video lên cloud nước ngoài**. Nền tảng chạy on-premise / **VNPT Cloud** + ẩn danh bằng **VNPT SmartVision** giải quyết triệt để bài toán chủ quyền dữ liệu công nghiệp.
-5. **Tối ưu điểm Vòng 2 từ ngày đầu tiên:**
-   Thứ hạng xét giải chung cuộc phụ thuộc quyết định vào chất lượng **MVP Vòng 2** (tổng 100 điểm, trong đó Hoàn thiện MVP = 30đ, AI = 25đ, Chiến lược thị trường = 25đ, Triển khai & Mở rộng = 20đ). UX mượt mà, luồng End-to-End không gãy, và bộ số liệu benchmark định lượng là chìa khóa giành Giải Nhất (**150 triệu tiền mặt + 210 triệu voucher hạ tầng**).
+1. **Bám đề 05:** điểm giao dịch và cửa hàng đứng trước; nhà máy chỉ là hướng mở rộng.
+2. **VNPT AI làm việc thật:** SmartVoice nghe, VNPT LLM hiểu quy tắc, SmartVision bảo vệ khuôn mặt. Tên model LLM phải lấy đúng từ danh mục BTC công bố.
+3. **Mô hình ngôn ngữ không điều khiển động cơ:** nó chỉ đề xuất quy tắc, cổng an toàn quyết định lệnh nào được chạy.
+4. **Chỉ nêu số đã đo:** kèm số lượt, khoảng tin cậy và ghi rõ đo trong mô phỏng. Phần chưa làm thì nói là chưa làm.
+5. **Dữ liệu cá nhân:** theo Luật số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
 
 ---
 
-## ⚡ Hành Động Ngay Hôm Nay (Ngày 22/12/2026)
+## ⚡ Việc còn lại trước hạn 26/12/2026
 
-- [ ] **Kiểm tra cổng chính thức:** Truy cập `vnptai.io/sovereign-intelligence-now` và `hackathon.vnptai.io` để tải chính xác mẫu Proposal (`.docx`/`.pptx`), danh mục API chính thức của mùa 2026 và xác nhận mọi quy định cập nhật mới nhất.
-- [ ] **Chốt tên đội, trưởng nhóm & 3–5 thành viên đa kỹ năng** (AI/Robotics, Simulation/ML, Full-stack/VNPT API, Product/Business) — lưu ý **không đổi thành viên sau khi BTC xác nhận**.
-- [ ] **Chốt 1 "Hero Task" duy nhất** để dồn 100% nguồn lực (gợi ý mạnh nhất trong [04_winning_solution_and_tech_architecture.md](./04_winning_solution_and_tech_architecture.md): *Lắp ghép đầu nối / đi dây linh kiện chính xác* hoặc *Phân loại & đóng gói bưu kiện/vật thể phức tạp*).
-- [ ] **Phân công song song:** 1–2 người viết Proposal theo khung 100 điểm ([05_execution_roadmap_and_templates.md](./05_execution_roadmap_and_templates.md)); 2–3 người dựng nhanh PoC MediaPipe/WiLoR → MuJoCo để quay Video PoC đính kèm ngay Vòng 1.
+Xem [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md). Các mục có nhãn **[ĐỘI]** chỉ đội làm được: tên đội, thành viên và MSSV, link trang giới thiệu, khảo sát thật, giấy phép mã nguồn.

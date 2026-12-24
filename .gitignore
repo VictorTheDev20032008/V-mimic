@@ -21,3 +21,9 @@ outputs/studio_run/
 
 # Local auto-downloaded tunnel binaries (e.g. cloudflared.exe)
 tools/
+
+# Runtime logs & generated vault/test artifacts
+MUJOCO_LOG.TXT
+outputs/experience_vault/
+outputs/v10_vault/
+

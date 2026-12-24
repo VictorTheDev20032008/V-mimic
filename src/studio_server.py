@@ -1997,6 +1997,31 @@ if _def_manifest.exists():
 if UI_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(UI_DIR)), name="static")
 
+V10_ROUTER_LOADED: bool = False
+V10_ROUTER_ERROR: str | None = None
+
+
+def _probe_capabilities() -> dict[str, bool]:
+    caps: dict[str, bool] = {}
+    for mod in ("mujoco", "torch", "cv2", "mediapipe"):
+        try:
+            __import__(mod)
+            caps[mod] = True
+        except Exception:
+            caps[mod] = False
+    return caps
+
+
+V10_CAPABILITIES: dict[str, bool] = _probe_capabilities()
+
+try:
+    from src.vmimic_v10.studio_v10_router import create_v10_router
+    app.include_router(create_v10_router(adapter))
+    V10_ROUTER_LOADED = True
+except Exception as _v10_exc:
+    V10_ROUTER_ERROR = f"{type(_v10_exc).__name__}: {_v10_exc}"
+    print(f"[V-Mimic v10.1] Router load warning: {V10_ROUTER_ERROR}")
+
 
 def _collect_shadow_demos() -> dict[str, Any]:
     bench_path = OUTPUT_ROOT / "shadow_dexterous" / "shadow_benchmark.json"
@@ -2069,7 +2094,11 @@ def get_status():
     engine.ensure_robot_preview_running()
     with engine._lock:
         tel = dict(engine.telemetry)
-    tel["vnpt_gateway"] = "live" if adapter.live_mode else "active"
+    tel["vnpt_execution_mode"] = adapter.execution_mode
+    tel["vnpt_gateway"] = (
+        "live" if adapter.execution_mode == "LIVE_VNPT"
+        else ("mock" if adapter.execution_mode == "MOCK_CONTRACT" else "local")
+    )
     return tel
 
 
@@ -2099,7 +2128,17 @@ class CameraStartReq(BaseModel):
 def health_check():
     with engine._lock:
         ready = bool(engine.telemetry.get("robot_ready", False))
-    return {"status": "ok", "version": "9.0", "robot_ready": ready, "cloud_lite": _is_cloud_lite()}
+    return {
+        "status": "ok",
+        "version": "9.0",
+        "v10_engine": "10.0" if V10_ROUTER_LOADED else None,
+        "v10_engine_version": "10.1.0" if V10_ROUTER_LOADED else None,
+        "v10_ready": bool(V10_ROUTER_LOADED),
+        "v10_router_error": V10_ROUTER_ERROR,
+        "capabilities": V10_CAPABILITIES,
+        "robot_ready": ready,
+        "cloud_lite": _is_cloud_lite(),
+    }
 
 
 @app.post("/api/camera/start")

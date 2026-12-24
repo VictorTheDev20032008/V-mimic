@@ -1,0 +1,10 @@
+# V-Mimic v10.1 — Reproducible CPU-Only Environment (Windows/Linux Python 3.10)
+# Tested reference: Python 3.10.22, MuJoCo 3.3.7, PyTorch 2.14.1+cpu, FastAPI 0.162.5
+# Usage:
+#   pip install -r src/requirements-v10-cpu.txt
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+-r requirements.txt
+
+# PyTorch CPU wheel required for ACT-mini (`src/vmimic_v10/neural_policy.py`)
+torch>=2.1.0,<3.0.0

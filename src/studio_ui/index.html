@@ -19,6 +19,7 @@
         <button class="nav-tab active" data-view="capture">Studio Capture</button>
         <button class="nav-tab" data-view="simulation">Thư viện Simulation <span class="tab-count hidden" id="libCountBadge">0</span></button>
         <button class="nav-tab" data-view="export">Báo cáo &amp; Benchmarks</button>
+        <button class="nav-tab" data-view="v10">Trạm VNPT (v10 Autonomous)</button>
       </nav>
     </div>
     <div class="topbar-right">
@@ -462,8 +463,136 @@
         </div>
       </div>
     </section>
+
+    <!-- ================================================================ -->
+    <!-- VIEW 4: V10.0 VNPT INTERNET EQUIPMENT PREPARATION STATION        -->
+    <!-- ================================================================ -->
+    <section class="view" id="view-v10">
+      <div class="capture-grid">
+        <div class="stage-col">
+          <div class="card" style="padding:12px 14px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div>
+                <h3 style="margin:0;">Trạm Chuẩn Bị Thiết Bị Internet VNPT (v10 Autonomous)</h3>
+                <span class="muted" id="v10VaultSummary">Vault: 0 VERIFIED · Failure Memory: 0 events</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="status-pill pill-blue" id="v10VnptBadge">VNPT AI · LOCAL</span>
+                <span class="status-pill pill-emerald" id="v10FormalBadge">Formal Verifier: PASS</span>
+                <span class="status-pill pill-blue" id="v10PercepBadge">RGB-D Camera</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="viewport-card" style="margin-bottom:10px;">
+            <div class="vp-head">
+              <span class="vp-title">3/4 MuJoCo Twin + Overhead RGB-D Perception (Metric 3D)</span>
+              <span class="vp-badge live">CLOSED-LOOP BT</span>
+            </div>
+            <div class="vp-body" style="min-height:240px;">
+              <img id="v10LiveImg" src="/api/v10/frame.jpg" alt="VNPT Station Live View" style="width:100%;border-radius:8px;" />
+            </div>
+          </div>
+
+          <div id="v10ClarifyBox" class="card hidden" style="padding:12px 14px;margin-bottom:10px;border-color:rgba(56,189,248,0.55);">
+            <strong style="color:#7dd3fc;">Cần làm rõ ý định (Active Hypothesis Clarification):</strong>
+            <p id="v10ClarifyQuestion" style="margin:6px 0;"></p>
+            <div class="inline-row">
+              <input id="v10ClarifyInput" class="input" type="text" placeholder="VD: Luôn đặt vào khay màu đỏ bất kể trái hay phải" />
+              <button type="button" class="btn btn-primary" id="btnV10ClarifySend">Xác nhận quy tắc</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 14px;">
+            <div id="v10StatusMsg" style="font-size:12.5px;margin-bottom:8px;color:#34d399;">Sẵn sàng — chọn cấu hình và dạy robot từ demonstration thật.</div>
+            <pre id="v10TraceBox" class="code-box" style="max-height:200px;overflow:auto;margin:0;">Chưa có trace thực thi.</pre>
+          </div>
+        </div>
+
+        <aside class="control-col" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card" style="padding:12px 14px;">
+            <h4 style="margin:0 0 8px 0;">1. Cấu hình Trạm &amp; Embodiment</h4>
+            <label class="field-label">Kịch bản kiểm thử</label>
+            <select id="v10Scenario" class="input" style="margin-bottom:6px;">
+              <option value="nominal">Nominal (Mặc định)</option>
+              <option value="randomized">Randomized (Vị trí/góc/ma sát mới)</option>
+              <option value="swapped_trays">Swapped Trays (Đổi chỗ 2 khay)</option>
+              <option value="obstacle">Obstacle (Có vật cản)</option>
+              <option value="ood_stress">OOD Stress (Biến thiên lớn)</option>
+            </select>
+            <label class="field-label">Cánh tay robot (Cross-Embodiment)</label>
+            <select id="v10Embodiment" class="input" style="margin-bottom:6px;">
+              <option value="vnpt_arm_7dof">vnpt_arm_7dof (7-DOF Service Arm)</option>
+              <option value="compact_arm_6dof">compact_arm_6dof (6-DOF Counter Arm)</option>
+            </select>
+            <label class="field-label">Nguồn quan sát</label>
+            <select id="v10ObsMode" class="input" style="margin-bottom:6px;">
+              <option value="RGB_CAMERA_PERCEPTION">Overhead RGB-D Camera (Real Perception)</option>
+              <option value="PRIVILEGED_SIM">Simulator Ground Truth (Oracle)</option>
+            </select>
+            <div class="inline-row">
+              <input id="v10Seed" class="input" type="number" value="3001" style="width:100px;" />
+              <button type="button" class="btn btn-ghost" id="btnV10Reset">↺ Reset Trạm</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:12px 14px;">
+            <h4 style="margin:0 0 8px 0;">2. Dạy Robot (Object-Centric + ACT-mini)</h4>
+            <div class="inline-row" style="margin-bottom:6px;">
+              <select id="v10ObjSelect" class="input">
+                <option value="vnpt_modem">vnpt_modem (Modem Wi-Fi)</option>
+                <option value="power_adapter">power_adapter (Nguồn 12V)</option>
+                <option value="cable_pack">cable_pack (Hộp cáp quang)</option>
+                <option value="sim_kit">sim_kit (Bộ SIM)</option>
+              </select>
+              <select id="v10TraySelect" class="input">
+                <option value="tray_red">tray_red (Khay Đỏ)</option>
+                <option value="tray_blue">tray_blue (Khay Xanh)</option>
+              </select>
+            </div>
+            <input id="v10Instruction" class="input" type="text" value="Đặt modem Wi-Fi VNPT vào khay đỏ bên trái nhẹ tay" style="margin-bottom:6px;" />
+            <label style="display:flex;gap:6px;font-size:12px;margin-bottom:8px;cursor:pointer;">
+              <input type="checkbox" id="v10TrainAct" checked /> Huấn luyện PyTorch ACT-mini (CVAE+Transformer, CPU)
+            </label>
+            <button type="button" class="btn btn-emerald" id="btnV10Teach" style="width:100%;">Dạy &amp; Kiểm định Skill</button>
+          </div>
+
+          <div class="card" style="padding:12px 14px;">
+            <h4 style="margin:0 0 8px 0;">3. Thực thi Vòng kín &amp; Gây Nhiễu</h4>
+            <select id="v10Strategy" class="input" style="margin-bottom:6px;">
+              <option value="act_mini_guided">ACT-mini Guided + BT Recovery</option>
+              <option value="object_centric">Object-Centric + BT Recovery</option>
+              <option value="raw_replay">Raw World Replay (Baseline)</option>
+            </select>
+            <div style="display:flex;gap:12px;font-size:12px;margin-bottom:8px;">
+              <label><input type="checkbox" id="v10EnableRec" checked /> Tự phục hồi</label>
+              <label><input type="checkbox" id="v10EnableClar" checked /> Hỏi làm rõ</label>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnV10Execute" style="width:100%;margin-bottom:8px;">▶ Thực thi Vòng kín</button>
+            <label style="display:flex;gap:6px;font-size:11.5px;margin-bottom:6px;cursor:pointer;">
+              <input type="checkbox" id="v10MidSched" checked /> Tiêm nhiễu giữa chừng khi thực thi
+            </label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px;">
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="move_object">Dịch vật thể</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="drop_object">Làm rơi vật</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="place_obstacle">Đặt vật cản</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="clear_obstacle">Gỡ vật cản</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="swap_trays">Đổi chỗ 2 khay</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="camera_noise">Nhiễu camera</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="human_on">Tay người vào vùng</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="human_off">Tay người rời vùng</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="e_stop" style="color:#f87171;">E-STOP</button>
+              <button type="button" class="pose-pill v10-dist-btn" data-dist="clear_estop">Xóa E-STOP</button>
+            </div>
+            <button type="button" class="btn btn-ghost" id="btnV10LoadBench" style="width:100%;">Tải Benchmark JSON</button>
+            <pre id="v10BenchPre" class="code-box hidden" style="max-height:180px;overflow:auto;margin-top:6px;"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
   </main>
 
   <script src="/static/app.js?v=9.0"></script>
+  <script src="/static/v10_station.js?v=10.0"></script>
 </body>
 </html>

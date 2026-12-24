@@ -27,8 +27,9 @@ ENV HOME=/home/user \
 WORKDIR /home/user/app
 
 COPY --chown=user:user src/requirements.txt /home/user/app/src/requirements.txt
+COPY --chown=user:user src/requirements-v10-cpu.txt /home/user/app/src/requirements-v10-cpu.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r /home/user/app/src/requirements.txt
+    pip install --no-cache-dir -r /home/user/app/src/requirements-v10-cpu.txt
 
 COPY --chown=user:user assets/ /home/user/app/assets/
 COPY --chown=user:user src/ /home/user/app/src/

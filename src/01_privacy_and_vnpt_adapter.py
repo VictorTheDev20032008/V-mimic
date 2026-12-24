@@ -16,6 +16,7 @@ import argparse
 import base64
 import json
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional, Union
@@ -34,9 +35,27 @@ load_dotenv()
 # ============================================================================
 
 
+ExecutionMode = Literal["LIVE_VNPT", "LOCAL_HEURISTIC", "MOCK_CONTRACT"]
+
+
+class CallAuditRecord(BaseModel):
+    mode: ExecutionMode
+    provider: str
+    endpoint: str
+    latency_ms: float = 0.0
+    http_status: Optional[int] = None
+    schema_valid: bool = True
+    fallback_triggered: bool = False
+    fallback_reason: str = ""
+    timestamp_utc: str = Field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+
+
 class PrivacyAuditReport(BaseModel):
     compliant_decree_13: bool = True
-    provider: str = "VNPT SmartVision (Local OpenCV Fallback)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "Local OpenCV Haar Face Shield (VNPT SmartVision Contract Fallback)"
     frames_processed: int = 0
     faces_blurred_total: int = 0
     workstation_roi: list[int] = Field(
@@ -56,7 +75,8 @@ class VoiceSegment(BaseModel):
 
 
 class ThinkAloudTranscript(BaseModel):
-    provider: str = "VNPT SmartVoice STT"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT SmartVoice STT [LOCAL]"
     language: str = "vi-VN"
     full_text_vi: str
     segments: list[VoiceSegment]
@@ -79,7 +99,8 @@ class AtomicSubtask(BaseModel):
 
 
 class SubtaskSegmentationResult(BaseModel):
-    provider: str = "VNPT LLM V Swift (120B Multimodal)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT LLM V Swift [LOCAL]"
     task_name: str
     domain_tags: list[str] = Field(
         default_factory=lambda: ["manufacturing_kitting", "retail_fulfillment"]
@@ -88,7 +109,8 @@ class SubtaskSegmentationResult(BaseModel):
 
 
 class FailureDiagnosis(BaseModel):
-    provider: str = "VNPT LLM V Swift (Failure Reasoner)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT LLM V Swift [LOCAL]"
     episode_id: int
     failure_category: Literal[
         "collision_table",
@@ -104,19 +126,21 @@ class FailureDiagnosis(BaseModel):
 
 
 class DatasetQAReport(BaseModel):
-    provider: str = "VNPT LLM V Flash (35B)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT LLM V Flash [LOCAL]"
     dataset_name: str
     total_generated: int
     passed_physics_gate: int
     rejected_physics_gate: int
     physical_validity_rate_pct: float
     estimated_teleop_cost_saved_usd: float
-    sovereign_compliance_badge: str = "SOVEREIGN VNPT CLOUD · NĐ 13/2023 VERIFIED"
+    sovereign_compliance_badge: str = "LOCAL SIMULATION QA · NĐ 13/2023 CONTRACT"
     executive_summary_vi: str
 
 
 class VoiceIntentSpec(BaseModel):
-    provider: str = "VNPT LLM V Swift (Intent Grounder)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT LLM V Swift [LOCAL]"
     intent_category: Literal[
         "emote_gesture",
         "pick_and_place",
@@ -155,7 +179,8 @@ class TrajectoryRepairReport(BaseModel):
 
 
 class RolloutCriticSummary(BaseModel):
-    provider: str = "VNPT LLM V Flash (35B Critic)"
+    execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+    provider: str = "VNPT LLM V Flash Critic [LOCAL]"
     selected_rollout_idx: int = 0
     best_composite_score: float = 0.0
     axis_scores: dict[str, float] = Field(default_factory=dict)
@@ -243,7 +268,8 @@ def anonymize_video_decree13(
 
     return PrivacyAuditReport(
         compliant_decree_13=True,
-        provider="VNPT SmartVision Edge Shield",
+        execution_mode="LOCAL_HEURISTIC",
+        provider="Local OpenCV Haar Face Shield (VNPT SmartVision Contract Fallback)",
         frames_processed=frames,
         faces_blurred_total=faces_total,
         workstation_roi=[int(width * 0.1), int(height * 0.2), int(width * 0.9), int(height * 0.95)],
@@ -292,15 +318,99 @@ class VNPTAIAdapter:
       và tự động fallback an toàn nếu mạng trục trặc lúc trình diễn.
     """
 
-    def __init__(self) -> None:
-        self.base_url = os.getenv("VNPT_API_BASE_URL", "").rstrip("/")
-        self.api_key = os.getenv("VNPT_API_KEY", "")
+    def __init__(
+        self,
+        base_url: str | None = None,
+        api_key: str | None = None,
+        demo_mode: bool | None = None,
+        force_mode: ExecutionMode | None = None,
+        http_transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.base_url = (base_url if base_url is not None else os.getenv("VNPT_API_BASE_URL", "")).rstrip("/")
+        self.api_key = api_key if api_key is not None else os.getenv("VNPT_API_KEY", "")
         self.token_id = os.getenv("VNPT_TOKEN_ID", "")
         self.token_key = os.getenv("VNPT_TOKEN_KEY", "")
         self.model_swift = os.getenv("VNPT_MODEL_SWIFT", "v-swift")
         self.model_flash = os.getenv("VNPT_MODEL_FLASH", "v-flash")
-        demo_flag = os.getenv("VNPT_DEMO_MODE", "true").lower()
-        self.live_mode = (demo_flag == "false") and bool(self.base_url and self.api_key)
+        self._http_transport = http_transport
+        self.call_audit_log: list[dict[str, Any]] = []
+        self._force_mode: ExecutionMode | None = force_mode
+
+        if demo_mode is None:
+            demo_flag = os.getenv("VNPT_DEMO_MODE", "true").lower()
+        else:
+            demo_flag = "true" if demo_mode else "false"
+
+        if force_mode == "LOCAL_HEURISTIC":
+            self.live_mode = False
+            self.execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
+        elif force_mode == "MOCK_CONTRACT":
+            self.live_mode = False
+            self.execution_mode = "MOCK_CONTRACT"
+        elif force_mode == "LIVE_VNPT":
+            self.live_mode = bool(self.base_url and self.api_key)
+            self.execution_mode = "LIVE_VNPT" if self.live_mode else "LOCAL_HEURISTIC"
+        else:
+            self.live_mode = (demo_flag == "false") and bool(self.base_url and self.api_key)
+            self.execution_mode = "LIVE_VNPT" if self.live_mode else "LOCAL_HEURISTIC"
+
+    def _fallback_mode(self) -> ExecutionMode:
+        return "MOCK_CONTRACT" if self._force_mode == "MOCK_CONTRACT" else "LOCAL_HEURISTIC"
+
+    def _mode_tag(self, mode: ExecutionMode) -> str:
+        if mode == "LIVE_VNPT":
+            return "[LIVE]"
+        if mode == "MOCK_CONTRACT":
+            return "[MOCK]"
+        return "[LOCAL]"
+
+    def _record_audit(
+        self,
+        mode: ExecutionMode,
+        provider: str,
+        endpoint: str,
+        latency_ms: float = 0.0,
+        http_status: int | None = None,
+        schema_valid: bool = True,
+        fallback_triggered: bool = False,
+        fallback_reason: str = "",
+    ) -> dict[str, Any]:
+        rec = CallAuditRecord(
+            mode=mode,
+            provider=provider,
+            endpoint=endpoint,
+            latency_ms=round(float(latency_ms), 2),
+            http_status=http_status,
+            schema_valid=schema_valid,
+            fallback_triggered=fallback_triggered,
+            fallback_reason=fallback_reason,
+        ).model_dump()
+        self.call_audit_log.append(rec)
+        if len(self.call_audit_log) > 100:
+            self.call_audit_log = self.call_audit_log[-100:]
+        return rec
+
+    def _mark_last_schema_error(self, reason: str) -> None:
+        if self.call_audit_log:
+            self.call_audit_log[-1]["schema_valid"] = False
+            self.call_audit_log[-1]["fallback_triggered"] = True
+            self.call_audit_log[-1]["fallback_reason"] = reason
+            self.call_audit_log[-1]["mode"] = self._fallback_mode()
+
+    def get_runtime_status(self) -> dict[str, Any]:
+        fb_count = sum(1 for r in self.call_audit_log if r.get("fallback_triggered"))
+        return {
+            "execution_mode": self.execution_mode,
+            "live_mode": self.live_mode,
+            "configured_base_url": bool(self.base_url),
+            "has_api_key": bool(self.api_key),
+            "models": {
+                "swift": self.model_swift,
+                "flash": self.model_flash,
+            },
+            "recent_calls_count": len(self.call_audit_log),
+            "fallback_count": fb_count,
+        }
 
     def _headers(self) -> dict[str, str]:
         headers = {
@@ -321,6 +431,7 @@ class VNPTAIAdapter:
         image_b64: str | None = None,
         timeout_sec: float = 25.0,
     ) -> dict[str, Any] | None:
+        endpoint = f"{self.base_url}/v1/chat/completions" if self.base_url else "/v1/chat/completions"
         if not self.live_mode:
             return None
         user_content: Any = user_prompt
@@ -338,17 +449,41 @@ class VNPTAIAdapter:
             "temperature": 0.1,
             "response_format": {"type": "json_object"},
         }
+        t0 = time.perf_counter()
+        status_code: int | None = None
         try:
-            with httpx.Client(timeout=timeout_sec) as client:
+            with httpx.Client(timeout=timeout_sec, transport=self._http_transport) as client:
                 resp = client.post(
-                    f"{self.base_url}/v1/chat/completions",
+                    endpoint,
                     headers=self._headers(),
                     json=payload,
                 )
+                status_code = resp.status_code
                 resp.raise_for_status()
                 content = resp.json()["choices"][0]["message"]["content"]
-                return json.loads(content)
+                parsed = json.loads(content)
+                self._record_audit(
+                    mode="LIVE_VNPT",
+                    provider=f"VNPT {model} [LIVE]",
+                    endpoint=endpoint,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    http_status=status_code,
+                    schema_valid=isinstance(parsed, dict),
+                    fallback_triggered=not isinstance(parsed, dict),
+                    fallback_reason="" if isinstance(parsed, dict) else "non_dict_json_payload",
+                )
+                return parsed if isinstance(parsed, dict) else None
         except Exception as exc:
+            self._record_audit(
+                mode=self._fallback_mode(),
+                provider=f"VNPT {model} {self._mode_tag(self._fallback_mode())}",
+                endpoint=endpoint,
+                latency_ms=(time.perf_counter() - t0) * 1000.0,
+                http_status=status_code,
+                schema_valid=False,
+                fallback_triggered=True,
+                fallback_reason=str(exc)[:180],
+            )
             print(f"[VNPTAIAdapter] Live API fallback triggered ({exc})")
             return None
 
@@ -396,8 +531,10 @@ class VNPTAIAdapter:
                 tacit_cue="slow_precision",
             ),
         ]
+        fb_mode = self._fallback_mode()
         return ThinkAloudTranscript(
-            provider="VNPT SmartVoice STT",
+            execution_mode=fb_mode,
+            provider=f"VNPT SmartVoice STT {self._mode_tag(fb_mode)}",
             full_text_vi=text,
             segments=segments,
         )
@@ -425,9 +562,9 @@ class VNPTAIAdapter:
         live_json = self._call_chat_json(self.model_swift, sys_prompt, usr_prompt, image_b64=image_b64)
         if live_json:
             try:
-                return SubtaskSegmentationResult(**live_json, provider=f"VNPT {self.model_swift} (Live)")
-            except Exception:
-                pass
+                return SubtaskSegmentationResult(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+            except Exception as exc:
+                self._mark_last_schema_error(f"SubtaskSegmentationResult schema error: {exc}")
 
         if "PickPlace" in task_name:
             subtasks = [
@@ -505,8 +642,10 @@ class VNPTAIAdapter:
                 ),
             ]
 
+        fb_mode = self._fallback_mode()
         return SubtaskSegmentationResult(
-            provider=f"VNPT LLM {self.model_swift.upper()}",
+            execution_mode=fb_mode,
+            provider=f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
             task_name=task_name,
             subtasks=subtasks,
         )
@@ -525,9 +664,9 @@ class VNPTAIAdapter:
         )
         if live_json:
             try:
-                return FailureDiagnosis(**live_json, provider=f"VNPT {self.model_swift} (Live)")
-            except Exception:
-                pass
+                return FailureDiagnosis(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+            except Exception as exc:
+                self._mark_last_schema_error(f"FailureDiagnosis schema error: {exc}")
 
         mapping = {
             "grasp_slip": (
@@ -563,8 +702,10 @@ class VNPTAIAdapter:
             "collision_table", "grasp_slip", "kinematic_unreachable", "alignment_miss", "force_ceiling_exceeded"
         } else "alignment_miss"
 
+        fb_mode = self._fallback_mode()
         return FailureDiagnosis(
-            provider=f"VNPT LLM {self.model_swift.upper()}",
+            execution_mode=fb_mode,
+            provider=f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
             episode_id=episode_id,
             failure_category=cat,  # type: ignore[arg-type]
             root_cause_vi=root_cause,
@@ -591,8 +732,10 @@ class VNPTAIAdapter:
             f"Hugging Face LeRobotDataset v2.1. Ước tính tiết kiệm ~${saved_usd} chi phí teleoperation "
             f"so với thu thập truyền thống, đồng thời đảm bảo 100% chủ quyền dữ liệu tại Việt Nam."
         )
+        fb_mode = self._fallback_mode()
         return DatasetQAReport(
-            provider=f"VNPT LLM {self.model_flash.upper()}",
+            execution_mode=fb_mode,
+            provider=f"VNPT LLM {self.model_flash.upper()} {self._mode_tag(fb_mode)}",
             dataset_name=dataset_name,
             total_generated=total_generated,
             passed_physics_gate=passed,
@@ -611,6 +754,8 @@ class VNPTAIAdapter:
         """VNPT SmartVoice STT: Nhận audio byte từ trình duyệt / video và trả transcript tiếng Việt."""
         if self.live_mode and audio_bytes:
             stt_url = os.getenv("VNPT_SMARTVOICE_URL", f"{self.base_url}/v1/audio/transcriptions").strip()
+            t0 = time.perf_counter()
+            status_code: int | None = None
             try:
                 ext = "webm" if "webm" in mime_type else ("wav" if "wav" in mime_type else "mp4")
                 headers = {"Authorization": f"Bearer {self.api_key}"}
@@ -618,29 +763,62 @@ class VNPTAIAdapter:
                     headers["Token-id"] = self.token_id
                 if self.token_key:
                     headers["Token-key"] = self.token_key
-                with httpx.Client(timeout=20.0) as client:
+                with httpx.Client(timeout=20.0, transport=self._http_transport) as client:
                     resp = client.post(
                         stt_url,
                         headers=headers,
                         files={"file": (f"voice.{ext}", audio_bytes, mime_type)},
                         data={"language": "vi"},
                     )
+                    status_code = resp.status_code
                     resp.raise_for_status()
                     text_out = str(resp.json().get("text", "")).strip()
                     if text_out:
+                        self._record_audit(
+                            mode="LIVE_VNPT",
+                            provider="VNPT SmartVoice STT [LIVE]",
+                            endpoint=stt_url,
+                            latency_ms=(time.perf_counter() - t0) * 1000.0,
+                            http_status=status_code,
+                            schema_valid=True,
+                            fallback_triggered=False,
+                        )
                         return ThinkAloudTranscript(
-                            provider="VNPT SmartVoice STT (Live)",
+                            execution_mode="LIVE_VNPT",
+                            provider="VNPT SmartVoice STT [LIVE]",
                             full_text_vi=text_out,
                             segments=[VoiceSegment(start_sec=0.0, end_sec=4.0, text_vi=text_out, tacit_cue="normal")],
                         )
+                    self._record_audit(
+                        mode=self._fallback_mode(),
+                        provider=f"VNPT SmartVoice STT {self._mode_tag(self._fallback_mode())}",
+                        endpoint=stt_url,
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        http_status=status_code,
+                        schema_valid=False,
+                        fallback_triggered=True,
+                        fallback_reason="empty_transcript",
+                    )
             except Exception as exc:
+                self._record_audit(
+                    mode=self._fallback_mode(),
+                    provider=f"VNPT SmartVoice STT {self._mode_tag(self._fallback_mode())}",
+                    endpoint=stt_url,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    http_status=status_code,
+                    schema_valid=False,
+                    fallback_triggered=True,
+                    fallback_reason=str(exc)[:180],
+                )
                 print(f"[VNPTAIAdapter] SmartVoice STT fallback triggered ({exc})")
 
         clean_hint = (hint_text_vi or "").strip()
         if not clean_hint:
             clean_hint = "Ghi nhận hành động thao tác và lưu vào kho kinh nghiệm robot."
+        fb_mode = self._fallback_mode()
         return ThinkAloudTranscript(
-            provider="VNPT SmartVoice STT",
+            execution_mode=fb_mode,
+            provider=f"VNPT SmartVoice STT {self._mode_tag(fb_mode)}",
             full_text_vi=clean_hint,
             segments=[VoiceSegment(start_sec=0.0, end_sec=4.0, text_vi=clean_hint, tacit_cue="normal")],
         )
@@ -673,10 +851,12 @@ class VNPTAIAdapter:
             if live_json:
                 try:
                     live_json.setdefault("raw_voice_vi", raw_text)
-                    return VoiceIntentSpec(**live_json, provider=f"VNPT {self.model_swift} (Live)")
-                except Exception:
-                    pass
+                    return VoiceIntentSpec(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+                except Exception as exc:
+                    self._mark_last_schema_error(f"VoiceIntentSpec schema error: {exc}")
 
+        fb_mode = self._fallback_mode()
+        fb_tag = self._mode_tag(fb_mode)
         txt = raw_text.lower()
         bodies = map_catalog.get("bodies", {}) or {}
         zones = map_catalog.get("zones", {}) or {}
@@ -730,7 +910,8 @@ class VNPTAIAdapter:
             if raw_text and raw_text not in matched_triggers:
                 matched_triggers.insert(0, raw_text[:40])
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category="emote_gesture",
                 canonical_emote=matched_emote,
                 preferred_hand=pref_hand if pref_hand != "auto" else str(hints.get("active_hand", "right")),  # type: ignore[arg-type]
@@ -746,7 +927,8 @@ class VNPTAIAdapter:
         # 4. Thao tác bảng van / núm / nút bấm
         if any(k in txt for k in ("van", "valve")) and "valve_spin" in joints:
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category="turn_valve",
                 target_joint_id="valve_spin",
                 preferred_hand=pref_hand if pref_hand != "auto" else "left",  # type: ignore[arg-type]
@@ -760,7 +942,8 @@ class VNPTAIAdapter:
             )
         if any(k in txt for k in ("núm", "dial", "vặn")) and "dial_spin" in joints:
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category="turn_valve",
                 target_joint_id="dial_spin",
                 preferred_hand=pref_hand if pref_hand != "auto" else "left",  # type: ignore[arg-type]
@@ -777,7 +960,8 @@ class VNPTAIAdapter:
             if btn_j not in joints:
                 btn_j = next(iter(j for j in joints if j.startswith("btn_")))
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category="press_button",
                 target_joint_id=btn_j,
                 preferred_hand=pref_hand if pref_hand != "auto" else "right",  # type: ignore[arg-type]
@@ -795,7 +979,8 @@ class VNPTAIAdapter:
             cup_id = "pour_cup" if "pour_cup" in bodies else (next(iter(bodies.keys()), None))
             tray_id = "pour_tray" if "pour_tray" in zones else (next(iter(zones.keys()), None))
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category="tilt_pour",
                 target_object_id=cup_id,
                 target_zone_id=tray_id,
@@ -879,7 +1064,8 @@ class VNPTAIAdapter:
             )
             triggers = [t for t in [raw_text[:44], color_key, target_obj, target_zone] if t]
             return VoiceIntentSpec(
-                provider=f"VNPT LLM {self.model_swift.upper()}",
+                execution_mode=fb_mode,
+                provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
                 intent_category=action_cat,
                 target_object_id=target_obj,
                 target_zone_id=target_zone,
@@ -899,7 +1085,8 @@ class VNPTAIAdapter:
 
         # Fallback: kỹ năng khéo léo 48-DOF tùy chỉnh
         return VoiceIntentSpec(
-            provider=f"VNPT LLM {self.model_swift.upper()}",
+            execution_mode=fb_mode,
+            provider=f"VNPT LLM {self.model_swift.upper()} {fb_tag}",
             intent_category="dexterous_articulation",
             canonical_emote="custom",
             preferred_hand=pref_hand,
@@ -939,13 +1126,266 @@ class VNPTAIAdapter:
             f"Chọn rollout #{best_rollout.get('rollout_idx', 0)} ({comp:.1f}/100) cho kỹ năng '{skill_name}' "
             f"với {passed_count}/{total_count} lượt vượt qua Physics Gate. {repair_note}"
         )
+        fb_mode = self._fallback_mode()
         return RolloutCriticSummary(
-            provider=f"VNPT LLM {self.model_flash.upper()} (Critic)",
+            execution_mode=fb_mode,
+            provider=f"VNPT LLM {self.model_flash.upper()} Critic {self._mode_tag(fb_mode)}",
             selected_rollout_idx=int(best_rollout.get("rollout_idx", 0)),
             best_composite_score=round(comp, 1),
             axis_scores={k: round(float(v), 1) for k, v in axes.items()},
             verdict_vi=verdict,
         )
+
+    def generate_clarification_question_v_swift(
+        self,
+        ambiguous_options_vi: list[str],
+        context_vi: str = "",
+    ) -> dict[str, Any]:
+        """Generates a targeted Vietnamese clarification question when skill goal is ambiguous."""
+        live_json = self._call_chat_json(
+            self.model_swift,
+            "Trả JSON {question_vi} ngắn gọn bằng tiếng Việt để hỏi lại nhân viên khi robot chưa chắc quy tắc.",
+            f"Bối cảnh: {context_vi}\nCác giả thuyết còn cạnh tranh: {json.dumps(ambiguous_options_vi, ensure_ascii=False)}",
+        )
+        if live_json and live_json.get("question_vi"):
+            return {
+                "execution_mode": "LIVE_VNPT",
+                "provider": f"VNPT {self.model_swift} [LIVE]",
+                "question_vi": str(live_json["question_vi"]),
+            }
+        fb_mode = self._fallback_mode()
+        opts = " hay ".join(ambiguous_options_vi[:3]) if ambiguous_options_vi else "theo màu khay hay theo vị trí trái/phải"
+        return {
+            "execution_mode": fb_mode,
+            "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
+            "question_vi": f"Em chưa chắc quy tắc đặt thiết bị ({context_vi}). Anh/chị muốn ưu tiên {opts} ạ?",
+        }
+
+    def parse_clarification_answer_v_swift(
+        self,
+        answer_vi: str,
+        candidate_hypotheses: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Maps a Vietnamese clarification answer to a structured hypothesis ID."""
+        live_json = self._call_chat_json(
+            self.model_swift,
+            "Trả JSON {hypothesis, confidence, reasoning_vi} chọn 1 giả thuyết phù hợp nhất.",
+            f"Câu trả lời: {answer_vi}\nỨng viên: {json.dumps(candidate_hypotheses or [], ensure_ascii=False)}",
+        )
+        if live_json and live_json.get("hypothesis"):
+            return {
+                "execution_mode": "LIVE_VNPT",
+                "provider": f"VNPT {self.model_swift} [LIVE]",
+                "hypothesis": str(live_json["hypothesis"]),
+                "confidence": float(live_json.get("confidence", 0.9)),
+                "reasoning_vi": str(live_json.get("reasoning_vi", "")),
+            }
+        txt = (answer_vi or "").lower()
+        hyp = "UNKNOWN"
+        if any(k in txt for k in ("màu đỏ", "khay đỏ", "đỏ")):
+            hyp = "ALWAYS_COLOR_RED"
+        elif any(k in txt for k in ("màu xanh", "khay xanh", "xanh")):
+            hyp = "ALWAYS_COLOR_BLUE"
+        elif any(k in txt for k in ("trái", "bên trái")):
+            hyp = "ALWAYS_SIDE_LEFT"
+        elif any(k in txt for k in ("phải", "bên phải")):
+            hyp = "ALWAYS_SIDE_RIGHT"
+        elif any(k in txt for k in ("gần nhất", "gần")):
+            hyp = "NEAREST_TRAY"
+        fb_mode = self._fallback_mode()
+        return {
+            "execution_mode": fb_mode,
+            "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
+            "hypothesis": hyp,
+            "confidence": 0.92 if hyp != "UNKNOWN" else 0.35,
+            "reasoning_vi": f"Phân tích từ khóa cục bộ từ câu trả lời: '{answer_vi}'.",
+        }
+
+    def explain_recovery_v_swift(
+        self,
+        failure_category: str,
+        recovery_action: str,
+        outcome: bool,
+        peak_force_n: float = 0.0,
+    ) -> dict[str, Any]:
+        """Explains a closed-loop recovery event in Vietnamese (strictly non-blocking, NEVER used for motor control)."""
+        live_json = self._call_chat_json(
+            self.model_swift,
+            "Giải thích ngắn gọn 1 câu bằng tiếng Việt sự kiện tự phục hồi của robot. Trả JSON {explanation_vi}.",
+            json.dumps({
+                "failure_category": failure_category,
+                "recovery_action": recovery_action,
+                "outcome": outcome,
+                "peak_force_n": peak_force_n,
+            }, ensure_ascii=False),
+        )
+        if live_json and live_json.get("explanation_vi"):
+            return {
+                "execution_mode": "LIVE_VNPT",
+                "provider": f"VNPT {self.model_swift} [LIVE]",
+                "explanation_vi": str(live_json["explanation_vi"]),
+            }
+        status_vi = "thành công" if outcome else "chưa thành công và đã dừng an toàn"
+        fb_mode = self._fallback_mode()
+        return {
+            "execution_mode": fb_mode,
+            "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
+            "explanation_vi": (
+                f"Phát hiện sự cố '{failure_category}', robot đã áp dụng '{recovery_action}' "
+                f"(lực đỉnh {peak_force_n:.1f} N) — kết quả: {status_vi}."
+            ),
+        }
+
+    def synthesize_speech_smartvoice(self, text_vi: str) -> dict[str, Any]:
+        """Contract adapter for VNPT SmartVoice TTS (returns audio bytes only in LIVE_VNPT mode)."""
+        if self.live_mode and text_vi.strip():
+            tts_url = os.getenv("VNPT_SMARTVOICE_TTS_URL", f"{self.base_url}/v1/audio/speech").strip()
+            t0 = time.perf_counter()
+            status_code: int | None = None
+            try:
+                with httpx.Client(timeout=15.0, transport=self._http_transport) as client:
+                    resp = client.post(
+                        tts_url,
+                        headers=self._headers(),
+                        json={"text": text_vi, "language": "vi-VN"},
+                    )
+                    status_code = resp.status_code
+                    resp.raise_for_status()
+                    self._record_audit(
+                        mode="LIVE_VNPT",
+                        provider="VNPT SmartVoice TTS [LIVE]",
+                        endpoint=tts_url,
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        http_status=status_code,
+                        schema_valid=True,
+                        fallback_triggered=False,
+                    )
+                    return {
+                        "execution_mode": "LIVE_VNPT",
+                        "provider": "VNPT SmartVoice TTS [LIVE]",
+                        "audio_available": True,
+                        "audio_len_bytes": len(resp.content),
+                        "text_vi": text_vi,
+                    }
+            except Exception as exc:
+                self._record_audit(
+                    mode=self._fallback_mode(),
+                    provider=f"VNPT SmartVoice TTS {self._mode_tag(self._fallback_mode())}",
+                    endpoint=tts_url,
+                    latency_ms=(time.perf_counter() - t0) * 1000.0,
+                    http_status=status_code,
+                    schema_valid=False,
+                    fallback_triggered=True,
+                    fallback_reason=str(exc)[:180],
+                )
+        fb_mode = self._fallback_mode()
+        return {
+            "execution_mode": fb_mode,
+            "provider": f"VNPT SmartVoice TTS {self._mode_tag(fb_mode)}",
+            "audio_available": False,
+            "audio_len_bytes": 0,
+            "text_vi": text_vi,
+        }
+
+    def parse_vietnamese_sorting_rule(
+        self,
+        text_vi: str,
+        available_trays: list[str] | None = None,
+        available_objects: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """
+        v10.1 strict per-call Vietnamese sorting-rule parser with explicit provenance audit.
+        Never fabricates LIVE_VNPT responses; rejects malformed or unsupported LLM outputs
+        with `schema_valid=False` so downstream controllers safely pause/clarify.
+        """
+        allowed_rules = {
+            "ALWAYS_COLOR_RED",
+            "ALWAYS_COLOR_BLUE",
+            "ALWAYS_SIDE_LEFT",
+            "ALWAYS_SIDE_RIGHT",
+            "NEAREST_TRAY",
+            "CATEGORY_FIBER_HOME",
+            "CATEGORY_EXPRESS",
+        }
+        t0 = time.perf_counter()
+        if self.live_mode and (text_vi or "").strip():
+            before_len = len(self.call_audit_log)
+            live_json = self._call_chat_json(
+                self.model_swift,
+                (
+                    "Phân tích quy tắc sắp xếp thiết bị VNPT từ tiếng Việt. "
+                    f"Chỉ trả JSON {{\"rule\": one of {sorted(allowed_rules)} or null, \"contradictory\": bool, \"reasoning_vi\": str}}."
+                ),
+                json.dumps(
+                    {
+                        "instruction_vi": text_vi,
+                        "available_trays": available_trays or [],
+                        "available_objects": available_objects or [],
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            last_entry = self.call_audit_log[-1] if len(self.call_audit_log) > before_len else {}
+            if live_json is not None:
+                rule_val = live_json.get("rule")
+                contra_val = live_json.get("contradictory", False)
+                schema_ok = (
+                    isinstance(live_json, dict)
+                    and "rule" in live_json
+                    and (rule_val is None or (isinstance(rule_val, str) and rule_val in allowed_rules))
+                    and isinstance(contra_val, bool)
+                )
+                return {
+                    "rule": rule_val if schema_ok else None,
+                    "contradictory": bool(contra_val) if schema_ok else True,
+                    "reasoning_vi": str(live_json.get("reasoning_vi", "")),
+                    "provider_audit": {
+                        "execution_mode": "LIVE_VNPT",
+                        "provider": f"VNPT {self.model_swift} [LIVE]",
+                        "http_status": last_entry.get("http_status", 200),
+                        "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                        "fallback_triggered": False,
+                        "schema_valid": schema_ok,
+                    },
+                }
+            # Live call failed / HTTP error / invalid JSON -> explicit fallback audit!
+            fb_mode = self._fallback_mode()
+            from src.vmimic_v10.active_clarifier import ActiveSkillClarifier
+
+            r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
+            return {
+                "rule": r_loc,
+                "contradictory": c_loc,
+                "reasoning_vi": f"Fallback cục bộ sau lỗi VNPT API ({reason_loc or 'keyword_parse'}).",
+                "provider_audit": {
+                    "execution_mode": fb_mode,
+                    "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
+                    "http_status": last_entry.get("http_status"),
+                    "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                    "fallback_triggered": True,
+                    "fallback_reason": last_entry.get("fallback_reason", "live_call_failed_or_malformed"),
+                    "schema_valid": bool(last_entry.get("schema_valid", False)),
+                },
+            }
+
+        # Offline LOCAL_HEURISTIC / MOCK_CONTRACT path (transparently labeled!)
+        from src.vmimic_v10.active_clarifier import ActiveSkillClarifier
+
+        r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
+        mode = self._fallback_mode()
+        return {
+            "rule": r_loc,
+            "contradictory": c_loc,
+            "reasoning_vi": reason_loc or f"Phân tích quy tắc cục bộ ({mode}).",
+            "provider_audit": {
+                "execution_mode": mode,
+                "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(mode)}",
+                "http_status": None,
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "fallback_triggered": False,
+                "schema_valid": True,
+            },
+        }
 
 
 def main() -> None:

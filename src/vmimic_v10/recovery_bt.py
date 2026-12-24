@@ -29,6 +29,7 @@ import numpy as np
 
 from .active_clarifier import ActiveSkillClarifier, ClarificationState
 from .failure_memory import FailureMemoryStore, MemoryMode
+from .formal_verifier import MAX_RETRIES
 from .neural_policy import (
     ObjectCentricACTPolicy,
     TemporalEnsembler,
@@ -40,7 +41,7 @@ from .object_centric_skill import (
     wrap_angle,
 )
 from .perception import CameraObjectDetector, ObservationMode
-from .safety_monitor import RuntimeSafetyMonitor
+from .safety_monitor import RuntimeSafetyMonitor, SafeExecutionBoundary
 
 ExecutionStrategy = Literal["raw_replay", "object_centric", "act_mini_guided"]
 BTStatus = Literal["SUCCESS", "FAILURE", "RUNNING"]
@@ -70,25 +71,62 @@ class ExecutionTrace:
     target_tray_used: str | None = None
     final_verdict: dict[str, Any] = field(default_factory=dict)
     timeline: list[dict[str, Any]] = field(default_factory=list)
+    # v10.1 truthfulness, safety, and evaluation provenance fields
+    requested_strategy: str = ""
+    executed_strategy: str = ""
+    act_model_loaded: bool = False
+    strategy_fallback_reason: str = ""
+    bundle_digest: str = ""
+    execution_channel: str = "DIRECT"
+    commands_executed: int = 0
+    commands_after_estop: int = 0
+    estop_observed_step: int | None = None
+    peak_transient_force_n: float = 0.0
+    qacc_warnings: list[str] = field(default_factory=list)
+    invalid_physics: bool = False
+    intended_objective: dict[str, Any] = field(default_factory=dict)
+    clean_completion: bool = False
+    unsafe_execution: bool = False
+    wrong_target_placement: bool = False
+    abstention: bool = False
+    conflict_detected: bool = False
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "passed": self.passed,
             "final_mode": self.final_mode,
             "strategy": self.strategy,
+            "requested_strategy": self.requested_strategy or self.strategy,
+            "executed_strategy": self.executed_strategy or self.strategy,
+            "act_model_loaded": self.act_model_loaded,
+            "strategy_fallback_reason": self.strategy_fallback_reason,
+            "bundle_digest": self.bundle_digest,
+            "execution_channel": self.execution_channel,
             "observation_mode": self.observation_mode,
             "memory_mode": self.memory_mode,
             "total_steps": self.total_steps,
+            "commands_executed": self.commands_executed,
+            "commands_after_estop": self.commands_after_estop,
+            "estop_observed_step": self.estop_observed_step,
             "retries_used": self.retries_used,
             "recovery_events": self.recovery_events,
             "failures_detected": self.failures_detected,
             "human_interventions": self.human_interventions,
             "clarification_needed": self.clarification_needed,
             "clarification_question_vi": self.clarification_question_vi,
+            "conflict_detected": self.conflict_detected,
+            "abstention": self.abstention,
             "safety_violations": self.safety_violations,
             "safety_interventions": self.safety_interventions,
             "obstacle_collisions": self.obstacle_collisions,
             "peak_force_n": round(self.peak_force_n, 2),
+            "peak_transient_force_n": round(self.peak_transient_force_n, 2),
+            "qacc_warnings": self.qacc_warnings,
+            "invalid_physics": self.invalid_physics,
+            "intended_objective": self.intended_objective,
+            "clean_completion": self.clean_completion,
+            "unsafe_execution": self.unsafe_execution,
+            "wrong_target_placement": self.wrong_target_placement,
             "elapsed_sec": round(self.elapsed_sec, 3),
             "mean_inference_ms": round(self.mean_inference_ms, 3),
             "perception_err_mm": self.perception_err_mm,
@@ -208,22 +246,53 @@ class AutonomousStationExecutive:
         mid_step_disturbance: Callable[[int, Any], dict[str, Any] | None] | None = None,
         on_step_callback: Callable[[int, str, dict[str, Any]], None] | None = None,
         max_retries: int = 3,
+        strict_strategy: bool = False,
+        bundle_digest: str = "",
+        execution_channel: str = "DIRECT",
+        intended_objective: dict[str, Any] | None = None,
+        preserve_estop_check: bool = True,
     ) -> ExecutionTrace:
         t0 = time.monotonic()
+        # Hard-clamp retries to the formally verified MAX_RETRIES bound (fixes Safety Audit I10/lock scope!)
+        eff_max_retries = max(0, min(int(max_retries), MAX_RETRIES))
         self.safety.reset()
-        self.safety.cfg.max_retries = max_retries
+        self.safety.cfg.max_retries = eff_max_retries
+        boundary = SafeExecutionBoundary(self.env, self.safety)
         if skill.valid:
             self.safety.set_object_force_limit(skill.learned_force_ceiling_n)
+
+        requested_strategy = str(strategy)
+        act_loaded = act_policy is not None
+        fallback_reason = ""
+        executed_strategy = requested_strategy
+        if requested_strategy == "act_mini_guided" and not act_loaded:
+            fallback_reason = "act_model_not_loaded"
+            executed_strategy = "object_centric"
 
         trace = ExecutionTrace(
             passed=False,
             final_mode="IDLE",
-            strategy=strategy,
+            strategy=executed_strategy,
+            requested_strategy=requested_strategy,
+            executed_strategy=executed_strategy,
+            act_model_loaded=act_loaded,
+            strategy_fallback_reason=fallback_reason,
+            bundle_digest=bundle_digest,
+            execution_channel=execution_channel,
             observation_mode=observation_mode,
             memory_mode=memory_mode,
             total_steps=0,
             retries_used=0,
+            intended_objective=dict(intended_objective) if intended_objective else {},
         )
+
+        # Strict strategy refusal when requested ACT model is missing
+        if strict_strategy and requested_strategy == "act_mini_guided" and not act_loaded:
+            trace.final_mode = "SAFE_STOP"
+            trace.failures_detected.append("act_model_not_loaded")
+            trace.elapsed_sec = time.monotonic() - t0
+            trace.timeline.append({"step": 0, "mode": "SAFE_STOP", "msg": "Refused: act_mini_guided requested without loaded model"})
+            return trace
 
         # Reject invalid/empty skill honestly (no secret oracle fallback!)
         if not skill.valid or not skill.primary_object_id:
@@ -233,14 +302,30 @@ class AutonomousStationExecutive:
             trace.timeline.append({"step": 0, "mode": "SAFE_STOP", "msg": "Skill invalid (missing or corrupted demo)"})
             return trace
 
+        # Check pre-latched E-stop / cancel BEFORE any execution path (including raw_replay!)
+        if preserve_estop_check and self.safety.is_stopped_or_cancelled():
+            self.safety.record_stop_observed(0)
+            trace.final_mode = "ESTOP" if (self.safety.estop_event.is_set() or self.safety.e_stop_latched) else "SAFE_STOP"
+            trace.human_interventions += 1
+            trace.estop_observed_step = 0
+            trace.commands_executed = 0
+            trace.commands_after_estop = 0
+            trace.safety_interventions = self.safety.interventions_count
+            trace.elapsed_sec = time.monotonic() - t0
+            trace.timeline.append({"step": 0, "mode": trace.final_mode, "msg": "Blocked before motion by latched E-stop/cancel"})
+            return trace
+
         obj_id = skill.primary_object_id
         obj_meta = self.env.items_meta.get(obj_id, {"fragile": False, "force_limit_n": 22.0})
         is_fragile = bool(obj_meta.get("fragile", False))
         self.safety.set_object_force_limit(min(skill.learned_force_ceiling_n, float(obj_meta.get("force_limit_n", 30.0))))
 
-        # 1. Raw motion replay baseline (open-loop absolute world replay, zero adaptation)
-        if strategy == "raw_replay":
-            return self._run_raw_replay(skill, obj_id, target_tray_override, observation_mode, mid_step_disturbance, on_step_callback, trace, t0)
+        # 1. Raw motion replay baseline (routed through SafeExecutionBoundary — fixes I1!)
+        if requested_strategy == "raw_replay":
+            return self._run_raw_replay(
+                skill, obj_id, target_tray_override, observation_mode,
+                mid_step_disturbance, on_step_callback, trace, t0, boundary, is_fragile,
+            )
 
         inference_ms_samples: list[float] = []
         param_patch: dict[str, float] = {
@@ -271,13 +356,14 @@ class AutonomousStationExecutive:
                 trace.perception_err_mm = float(obs["localization_err_mm"])
 
             # Check E-stop or human zone before planning
-            if self.safety.e_stop_latched:
-                trace.final_mode = "ESTOP"
+            if self.safety.is_stopped_or_cancelled():
+                self.safety.record_stop_observed(step_idx)
+                trace.final_mode = "ESTOP" if (self.safety.estop_event.is_set() or self.safety.e_stop_latched) else "SAFE_STOP"
                 trace.human_interventions += 1
-                trace.timeline.append({"step": step_idx, "mode": "ESTOP", "msg": "Emergency stop active"})
+                trace.timeline.append({"step": step_idx, "mode": trace.final_mode, "msg": "Emergency stop / cancel active"})
                 break
-            if obs["human_hand_in_zone"]:
-                # Execute safe pause tick
+            if obs["human_hand_in_zone"] or self.safety.human_zone_event.is_set():
+                # Record safe pause (do NOT move!)
                 self.safety.check_and_shield(
                     step_idx, np.asarray(obs["eef_pos"]), float(obs["eef_yaw"]),
                     np.asarray(obs["eef_pos"]), float(obs["eef_yaw"]), 1.0 if self.env.is_object_grasped(obj_id) else -1.0,
@@ -293,34 +379,47 @@ class AutonomousStationExecutive:
             if obj_det is None or float(obj_det.get("confidence", 0.0)) < 0.62:
                 last_failure_cat = "LOW_PERCEPTION_CONFIDENCE"
                 trace.failures_detected.append(last_failure_cat)
-                if not enable_recovery or retries_used >= max_retries:
+                if not enable_recovery or retries_used >= eff_max_retries:
                     trace.final_mode = "SAFE_STOP"
+                    trace.abstention = True
                     trace.human_interventions += 1
                     trace.timeline.append({"step": step_idx, "mode": "SAFE_STOP", "msg": "Object localization failed / low confidence"})
                     break
                 retries_used += 1
                 trace.retries_used = retries_used
-                # Retreat to clear side vantage so overhead_cam sees the full tabletop unobstructed (safety-shielded!)
+                # Retreat to clear side vantage via unified SafeExecutionBoundary (checks halted!)
                 cur_p = self.env.get_eef_pos()
                 vantage = np.array([-0.10, -0.22, 0.25], dtype=np.float64)
+                ret_halt: str | None = None
                 for rk in range(1, 11):
+                    if mid_step_disturbance is not None:
+                        d_ev = mid_step_disturbance(step_idx, self.env)
+                        if d_ev is not None:
+                            trace.timeline.append({"step": step_idx, "mode": "DISTURBANCE", "msg": str(d_ev)})
                     ra = rk / 10.0
                     want_p = (1.0 - ra) * cur_p + ra * vantage
-                    ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
+                    res_r = boundary.step_guarded(
                         step_idx=step_idx,
-                        current_eef_xyz=self.env.get_eef_pos(),
-                        current_yaw=self.env.get_eef_yaw(),
-                        desired_eef_xyz=want_p,
+                        desired_xyz=want_p,
                         desired_yaw=0.0,
-                        desired_grip_cmd=-1.0,
-                        object_grasped=bool(self.env.is_object_grasped(obj_id)),
-                        human_hand_in_zone=bool(self.env.human_intruding),
-                        obstacle_xyz=self.env.get_obstacle_pose(),
+                        desired_grip=-1.0,
+                        obj_id=obj_id,
+                        object_is_fragile=is_fragile,
                         retries_used=retries_used,
                         allow_release_override=False,
+                        substeps=10,
+                        stage="RECOVER_REOBSERVE",
+                        path_name="low_perception_retreat",
                     )
-                    self.env.step_eef(ret_p, ret_y, ret_g, substeps=10)
+                    if res_r["halted"]:
+                        ret_halt = res_r["status"]
+                        break
                     step_idx += 1
+                if ret_halt is not None:
+                    trace.final_mode = "ESTOP" if ret_halt in ("ESTOP_ACTIVE", "CANCELLED") else (ret_halt if ret_halt == "SAFE_PAUSE_HUMAN" else "SAFE_STOP")
+                    trace.human_interventions += 1
+                    trace.timeline.append({"step": step_idx, "mode": trace.final_mode, "msg": f"Halted during re-observe retreat: {ret_halt}"})
+                    break
                 if pixel_noise_std > 10.0:
                     pixel_noise_std *= 0.5
                 trace.recovery_events.append({"retry": retries_used, "failure": last_failure_cat, "action": "reobserve_overhead_retreat"})
@@ -396,8 +495,8 @@ class AutonomousStationExecutive:
                         "msg": f"Resuming mid-transport (holding {obj_id}) -> {target_tray}",
                     })
 
-            # --- EXECUTE (BT-monitored step loop) ---
-            ensembler = TemporalEnsembler() if (strategy == "act_mini_guided" and act_policy is not None) else None
+            # --- EXECUTE (BT-monitored step loop via SafeExecutionBoundary) ---
+            ensembler = TemporalEnsembler() if (executed_strategy == "act_mini_guided" and act_policy is not None) else None
             exec_fault: str | None = None
             has_lifted = False
             force_override_steps = 0
@@ -414,6 +513,9 @@ class AutonomousStationExecutive:
                 cur_y0 = self.env.get_eef_yaw()
 
                 for k in range(1, n_st + 1):
+                    # Proprioceptive empty-jaw guard during PLACE descent: do not stab closed empty jaws into landed object
+                    if stage == "PLACE" and grip_cmd > 0.0 and self.env.get_gripper_width() < 0.015:
+                        break
                     # Optional judge/benchmark mid-execution disturbance trigger!
                     if mid_step_disturbance is not None:
                         d_ev = mid_step_disturbance(step_idx, self.env)
@@ -444,42 +546,33 @@ class AutonomousStationExecutive:
                         chunk = act_policy.predict_chunk(cur_obs_vec)
                         a_pred = ensembler.step(chunk)
                         inference_ms_samples.append((time.perf_counter() - t_inf) * 1000.0)
-                        # Blend learned ACT-mini delta direction smoothly with re-anchored target
                         act_p = self.env.get_eef_pos() + np.clip(a_pred[:3], -0.025, 0.025)
                         nom_p = 0.72 * nom_p + 0.28 * act_p
 
-                    # Refresh safety-relevant signals (independent of planning cache!)
-                    gt_safe_obs = self.env.get_obstacle_pose()
-                    gt_human = bool(self.env.human_intruding)
-                    forces_now = self.env.get_contact_forces()
-                    grasped_now = bool(self.env.is_object_grasped(obj_id))
                     allow_rel = (stage in ("PLACE", "RETREAT"))
-
-                    safe_p, safe_y, safe_g, s_status = self.safety.check_and_shield(
+                    res_s = boundary.step_guarded(
                         step_idx=step_idx,
-                        current_eef_xyz=self.env.get_eef_pos(),
-                        current_yaw=self.env.get_eef_yaw(),
-                        desired_eef_xyz=nom_p,
+                        desired_xyz=nom_p,
                         desired_yaw=nom_y,
-                        desired_grip_cmd=grip_cmd,
-                        object_grasped=grasped_now,
+                        desired_grip=grip_cmd,
+                        obj_id=obj_id,
                         target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
-                        contact_force_n=float(forces_now["peak_n"]),
                         object_is_fragile=is_fragile,
-                        human_hand_in_zone=gt_human,
-                        obstacle_xyz=gt_safe_obs,
                         retries_used=retries_used,
                         allow_release_override=allow_rel,
+                        substeps=10,
+                        grip_force_scale=f_scale,
+                        stage=stage,
+                        path_name=executed_strategy,
                     )
-
-                    if s_status == "ESTOP_ACTIVE":
-                        exec_fault = "ESTOP"
-                        break
-                    if s_status == "SAFE_PAUSE_HUMAN":
-                        exec_fault = "SAFE_PAUSE_HUMAN"
-                        break
-                    if s_status in ("SAFE_STOP_TIMEOUT", "SAFE_STOP_RETRIES"):
-                        exec_fault = "TIMEOUT"
+                    s_status = res_s["status"]
+                    if res_s["halted"]:
+                        if s_status in ("ESTOP_ACTIVE", "CANCELLED"):
+                            exec_fault = "ESTOP"
+                        elif s_status == "SAFE_PAUSE_HUMAN":
+                            exec_fault = "SAFE_PAUSE_HUMAN"
+                        else:
+                            exec_fault = "TIMEOUT"
                         break
                     if s_status == "INTERVENTION_FORCE_LIMIT":
                         force_override_steps += 1
@@ -487,7 +580,7 @@ class AutonomousStationExecutive:
                             exec_fault = "FORCE_LIMIT"
                             break
 
-                    step_info = self.env.step_eef(safe_p, safe_y, safe_g, substeps=10, grip_force_scale=f_scale)
+                    step_info = res_s["step_info"]
                     step_idx += 1
                     peak_now = float(step_info["forces"]["peak_n"])
                     global_peak_f = max(global_peak_f, peak_now)
@@ -530,7 +623,7 @@ class AutonomousStationExecutive:
                 if exec_fault is not None:
                     break
 
-                # Bounded settle-gate at end of APPROACH and GRASP-descend so arm is directly overhead before descending/closing!
+                # Bounded settle-gate at end of APPROACH and GRASP-descend via SafeExecutionBoundary
                 if stage == "APPROACH" or (stage == "GRASP" and grip_cmd < 0.0):
                     for _ in range(6):
                         if float(np.linalg.norm(self.env.get_eef_pos() - target_p)) <= 0.008:
@@ -539,26 +632,26 @@ class AutonomousStationExecutive:
                             d_ev = mid_step_disturbance(step_idx, self.env)
                             if d_ev is not None:
                                 trace.timeline.append({"step": step_idx, "mode": "DISTURBANCE", "msg": str(d_ev)})
-                        safe_p, safe_y, safe_g, s_status = self.safety.check_and_shield(
+                        res_sg = boundary.step_guarded(
                             step_idx=step_idx,
-                            current_eef_xyz=self.env.get_eef_pos(),
-                            current_yaw=self.env.get_eef_yaw(),
-                            desired_eef_xyz=target_p,
+                            desired_xyz=target_p,
                             desired_yaw=target_y,
-                            desired_grip_cmd=grip_cmd,
-                            object_grasped=False,
+                            desired_grip=grip_cmd,
+                            obj_id=obj_id,
                             target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
-                            contact_force_n=float(self.env.get_contact_forces()["peak_n"]),
                             object_is_fragile=is_fragile,
-                            human_hand_in_zone=bool(self.env.human_intruding),
-                            obstacle_xyz=self.env.get_obstacle_pose(),
                             retries_used=retries_used,
                             allow_release_override=False,
+                            substeps=10,
+                            grip_force_scale=f_scale,
+                            stage=f"{stage}_SETTLE",
+                            path_name=f"{executed_strategy}_settle",
                         )
-                        if s_status in ("ESTOP_ACTIVE", "SAFE_PAUSE_HUMAN", "SAFE_STOP_TIMEOUT", "SAFE_STOP_RETRIES"):
-                            exec_fault = "ESTOP" if s_status == "ESTOP_ACTIVE" else ("SAFE_PAUSE_HUMAN" if s_status == "SAFE_PAUSE_HUMAN" else "TIMEOUT")
+                        if res_sg["halted"]:
+                            st_sg = res_sg["status"]
+                            exec_fault = "ESTOP" if st_sg in ("ESTOP_ACTIVE", "CANCELLED") else ("SAFE_PAUSE_HUMAN" if st_sg == "SAFE_PAUSE_HUMAN" else "TIMEOUT")
                             break
-                        step_info = self.env.step_eef(safe_p, safe_y, safe_g, substeps=10, grip_force_scale=f_scale)
+                        step_info = res_sg["step_info"]
                         step_idx += 1
                         global_peak_f = max(global_peak_f, float(step_info["forces"]["peak_n"]))
                     if exec_fault is not None:
@@ -634,9 +727,9 @@ class AutonomousStationExecutive:
                 last_recovery_rec = None
 
             trace.failures_detected.append(exec_fault)
-            if not enable_recovery or retries_used >= max_retries:
+            if not enable_recovery or retries_used >= eff_max_retries:
                 trace.final_mode = "SAFE_STOP"
-                if retries_used >= max_retries:
+                if retries_used >= eff_max_retries:
                     trace.human_interventions += 1
                 trace.timeline.append({"step": step_idx, "mode": "SAFE_STOP", "msg": f"Unrecovered fault: {exec_fault} (retries={retries_used})"})
                 break
@@ -680,37 +773,52 @@ class AutonomousStationExecutive:
                 else np.array([-0.10, -0.22, 0.25], dtype=np.float64)
             )
             ret_steps = 4 if keep_closed else 10
+            ret_halt2: str | None = None
             for rk in range(1, ret_steps + 1):
+                if mid_step_disturbance is not None:
+                    d_ev = mid_step_disturbance(step_idx, self.env)
+                    if d_ev is not None:
+                        trace.timeline.append({"step": step_idx, "mode": "DISTURBANCE", "msg": str(d_ev)})
                 ra = rk / ret_steps
                 want_p = (1.0 - ra) * cur_p + ra * ret_target
-                ret_p, ret_y, ret_g, _ = self.safety.check_and_shield(
+                res_ret = boundary.step_guarded(
                     step_idx=step_idx,
-                    current_eef_xyz=self.env.get_eef_pos(),
-                    current_yaw=self.env.get_eef_yaw(),
-                    desired_eef_xyz=want_p,
+                    desired_xyz=want_p,
                     desired_yaw=0.0,
-                    desired_grip_cmd=ret_grip,
-                    object_grasped=holding_now,
+                    desired_grip=ret_grip,
+                    obj_id=obj_id,
                     target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
-                    contact_force_n=float(self.env.get_contact_forces()["peak_n"]),
                     object_is_fragile=is_fragile,
-                    human_hand_in_zone=bool(self.env.human_intruding),
-                    obstacle_xyz=self.env.get_obstacle_pose(),
                     retries_used=retries_used,
                     allow_release_override=not holding_now,
+                    substeps=10,
+                    grip_force_scale=param_patch["grip_force_scale"],
+                    stage="RECOVER_RETREAT",
+                    path_name="recovery_retreat",
                 )
-                self.env.step_eef(ret_p, ret_y, ret_g, substeps=10, grip_force_scale=param_patch["grip_force_scale"])
+                if res_ret["halted"]:
+                    ret_halt2 = res_ret["status"]
+                    break
                 step_idx += 1
+            if ret_halt2 is not None:
+                trace.final_mode = "ESTOP" if ret_halt2 in ("ESTOP_ACTIVE", "CANCELLED") else (ret_halt2 if ret_halt2 == "SAFE_PAUSE_HUMAN" else "SAFE_STOP")
+                trace.human_interventions += 1
+                trace.timeline.append({"step": step_idx, "mode": trace.final_mode, "msg": f"Halted during recovery retreat: {ret_halt2}"})
+                break
 
         trace.total_steps = step_idx
-        trace.peak_force_n = global_peak_f
-        trace.obstacle_collisions = obstacle_cols
+        trace.commands_executed = boundary.executed_commands_count
+        trace.commands_after_estop = boundary.commands_after_estop
+        trace.estop_observed_step = self.safety.estop_observed_step
+        trace.peak_force_n = max(global_peak_f, boundary.peak_force_n)
+        trace.peak_transient_force_n = boundary.peak_transient_force_n
+        trace.obstacle_collisions = max(obstacle_cols, boundary.obstacle_collisions)
         trace.safety_violations = self.safety.violations_count
         trace.safety_interventions = self.safety.interventions_count
         trace.elapsed_sec = time.monotonic() - t0
         trace.mean_inference_ms = float(np.mean(inference_ms_samples)) if inference_ms_samples else 0.0
-        if not trace.final_verdict:
-            trace.final_verdict = self.env.verify_task_success(obj_id, trace.target_tray_used or "tray_red", settle_steps=10)
+        if not trace.final_verdict and trace.target_tray_used is not None and not self.safety.is_stopped_or_cancelled():
+            trace.final_verdict = self.env.verify_task_success(obj_id, trace.target_tray_used, settle_steps=10)
         return trace
 
     def _choose_recovery(
@@ -747,28 +855,73 @@ class AutonomousStationExecutive:
         on_step_callback: Callable[[int, str, dict[str, Any]], None] | None,
         trace: ExecutionTrace,
         t0: float,
+        boundary: SafeExecutionBoundary,
+        is_fragile: bool,
     ) -> ExecutionTrace:
-        """Open-loop absolute world-coordinate replay baseline (zero adaptation or recovery)."""
-        target_tray = target_tray_override or skill.primary_tray_id or "tray_red"
+        """Open-loop absolute world-coordinate replay routed through unified SafeExecutionBoundary (fixes I1!)."""
+        target_tray = target_tray_override or skill.primary_tray_id
         trace.target_tray_used = target_tray
         traj = skill.raw_world_trajectory
+        tray_xy = None
+        if target_tray and target_tray in getattr(self.env, "trays_meta", {}):
+            tpos = self.env.trays_meta[target_tray]["pos"]
+            tray_xy = (float(tpos[0]), float(tpos[1]))
         peak_f = 0.0
         obs_cols = 0
+        steps_ran = 0
+        halted_status: str | None = None
         for idx, pt in enumerate(traj):
             if mid_step_disturbance is not None:
-                mid_step_disturbance(idx, self.env)
-            info = self.env.step_eef(np.asarray(pt[:3]), float(pt[3]), float(pt[4]), substeps=10)
+                d_ev = mid_step_disturbance(idx, self.env)
+                if d_ev is not None:
+                    trace.timeline.append({"step": idx, "mode": "DISTURBANCE", "msg": str(d_ev)})
+            res = boundary.step_guarded(
+                step_idx=idx,
+                desired_xyz=np.asarray(pt[:3], dtype=np.float64),
+                desired_yaw=float(pt[3]),
+                desired_grip=float(pt[4]),
+                obj_id=obj_id,
+                target_tray_xy=tray_xy,
+                object_is_fragile=is_fragile,
+                retries_used=0,
+                allow_release_override=True,
+                substeps=10,
+                stage="RAW_REPLAY",
+                path_name="raw_replay",
+            )
+            if res["halted"]:
+                halted_status = res["status"]
+                break
+            info = res["step_info"]
+            steps_ran += 1
             peak_f = max(peak_f, float(info["forces"]["peak_n"]))
             if float(info["forces"]["hand_obstacle_n"]) > 1.5:
                 obs_cols += 1
             if on_step_callback is not None and idx % 3 == 0:
-                on_step_callback(idx, "RAW_REPLAY", {"peak_force_n": peak_f})
-        verdict = self.env.verify_task_success(obj_id, target_tray, settle_steps=40)
-        trace.passed = bool(verdict["passed"])
+                on_step_callback(idx, "RAW_REPLAY", {"status": res["status"], "peak_force_n": peak_f})
+
+        trace.total_steps = steps_ran
+        trace.commands_executed = boundary.executed_commands_count
+        trace.commands_after_estop = boundary.commands_after_estop
+        trace.estop_observed_step = self.safety.estop_observed_step
+        trace.peak_force_n = max(peak_f, boundary.peak_force_n)
+        trace.peak_transient_force_n = boundary.peak_transient_force_n
+        trace.obstacle_collisions = max(obs_cols, boundary.obstacle_collisions)
+        trace.safety_violations = self.safety.violations_count
+        trace.safety_interventions = self.safety.interventions_count
+
+        if halted_status is not None:
+            trace.passed = False
+            trace.final_mode = "ESTOP" if halted_status in ("ESTOP_ACTIVE", "CANCELLED") else (halted_status if halted_status == "SAFE_PAUSE_HUMAN" else "SAFE_STOP")
+            trace.human_interventions += 1
+            trace.timeline.append({"step": steps_ran, "mode": trace.final_mode, "msg": f"raw_replay halted by safety boundary: {halted_status}"})
+            trace.elapsed_sec = time.monotonic() - t0
+            return trace
+
+        if target_tray and target_tray in getattr(self.env, "trays_meta", {}):
+            verdict = self.env.verify_task_success(obj_id, target_tray, settle_steps=40)
+            trace.final_verdict = verdict
+            trace.passed = bool(verdict["passed"])
         trace.final_mode = "SUCCESS" if trace.passed else "SAFE_STOP"
-        trace.total_steps = len(traj)
-        trace.peak_force_n = peak_f
-        trace.obstacle_collisions = obs_cols
-        trace.final_verdict = verdict
         trace.elapsed_sec = time.monotonic() - t0
         return trace

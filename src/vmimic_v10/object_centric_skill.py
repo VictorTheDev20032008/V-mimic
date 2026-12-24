@@ -207,8 +207,23 @@ def extract_object_centric_skill(
         if len(demo.steps) < 6:
             continue
         hasher.update(demo.demo_id.encode("utf-8"))
-        hasher.update(np.asarray(demo.steps[0].eef_pos, dtype=np.float32).tobytes())
-        hasher.update(np.asarray(demo.steps[-1].eef_pos, dtype=np.float32).tobytes())
+        hasher.update(demo.embodiment.encode("utf-8"))
+        hasher.update(demo.instruction_vi.encode("utf-8"))
+        hasher.update(demo.source_kind.encode("utf-8"))
+        # Hash ALL steps (including interior motion, yaw, grip, contact & object/tray poses) — fixes I13!
+        for st_h in demo.steps:
+            hasher.update(np.asarray(st_h.eef_pos, dtype=np.float32).tobytes())
+            hasher.update(np.array([st_h.eef_yaw, st_h.grip_cmd, st_h.grip_width_m, st_h.contact_force_n], dtype=np.float32).tobytes())
+            hasher.update(b"1" if st_h.grasped else b"0")
+            hasher.update(st_h.stage_hint.encode("utf-8"))
+            for oid_h in sorted(st_h.objects.keys()):
+                o_h = st_h.objects[oid_h]
+                hasher.update(oid_h.encode("utf-8"))
+                hasher.update(np.asarray(o_h.get("pos_xyz", [0, 0, 0]), dtype=np.float32).tobytes())
+            for tid_h in sorted(st_h.trays.keys()):
+                t_h = st_h.trays[tid_h]
+                hasher.update(tid_h.encode("utf-8"))
+                hasher.update(np.asarray(t_h.get("pos", [0, 0, 0]), dtype=np.float32).tobytes())
 
         s0 = demo.steps[0]
         s_end = demo.steps[-1]
@@ -239,17 +254,26 @@ def extract_object_centric_skill(
             if td < best_td:
                 best_td = td
                 best_tray = tid
-        if best_tray is not None:
+        if best_tray is not None and best_td <= 0.16:
             tray_votes[best_tray] = tray_votes.get(best_tray, 0) + 1
             o0_xy = s0.objects[best_obj]["pos_xyz"][:2]
             clarifier.update_from_demonstration(cstate, o0_xy, best_tray, s0.trays)
 
-        # 3. Detect grasp onset & release onset strictly from grip/contact transitions
+        # 3. Detect grasp onset & post-grasp release onset strictly from grip transitions (reject truncated demos — I13!)
         n = len(demo.steps)
         g_cmds = np.array([st.grip_cmd for st in demo.steps], dtype=np.float64)
-        t_grasp = next((i for i in range(1, n) if g_cmds[i] > 0.2 and g_cmds[i - 1] <= 0.2), int(0.28 * n))
-        # Find release after grasp
-        t_release = next((i for i in range(t_grasp + 2, n) if g_cmds[i] < 0.0 and g_cmds[i - 1] >= 0.0), int(0.84 * n))
+        t_grasp = next((i for i in range(1, n) if g_cmds[i] > 0.2 and g_cmds[i - 1] <= 0.2), None)
+        if t_grasp is None:
+            t_grasp = next((i for i in range(n) if demo.steps[i].grasped), None)
+        if t_grasp is None:
+            continue
+        # Require an actual post-grasp release transition (do NOT fabricate 0.84*n!)
+        t_release = next((i for i in range(t_grasp + 2, n) if g_cmds[i] < 0.0 and g_cmds[i - 1] >= 0.0), None)
+        if t_release is None:
+            continue
+        # Require final object position near a valid destination tray (reject mid-air/aborted demos)
+        if best_tray is None or best_td > 0.16:
+            continue
 
         obj_pose0 = np.asarray(s0.objects[best_obj]["pos_xyz"], dtype=np.float64)
         obj_yaw0 = float(s0.objects[best_obj]["yaw_rad"])
@@ -350,7 +374,7 @@ def extract_object_centric_skill(
             preconditions=[],
             postconditions=[],
             clarification_state=cstate.to_dict(),
-            provenance_hash=hasher.hexdigest()[:16],
+            provenance_hash=hasher.hexdigest()[:32],
             n_demos_used=len(demos),
             contact_events={},
             raw_demo_start_xyz=raw_start_xyz,
@@ -410,7 +434,7 @@ def extract_object_centric_skill(
             "object_settled_stable",
         ],
         clarification_state=cstate.to_dict(),
-        provenance_hash=hasher.hexdigest()[:16],
+        provenance_hash=hasher.hexdigest()[:32],
         n_demos_used=len(demos),
         contact_events=contact_summary,
         raw_demo_start_xyz=[round(float(v), 4) for v in raw_start_xyz],
@@ -485,7 +509,7 @@ def plan_reanchored_waypoints(
 
     wps.extend([
         {"stage": "TRANSPORT", "pos": [place_world[0], place_world[1], lift_z], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 26, "force_scale": grip_force_scale},
-        {"stage": "PLACE", "pos": [place_world[0], place_world[1], place_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 13, "force_scale": grip_force_scale},
+        {"stage": "PLACE", "pos": [place_world[0], place_world[1], place_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_grasp_cmd, "steps": 22, "force_scale": grip_force_scale},
         {"stage": "PLACE", "pos": [place_world[0], place_world[1], place_world[2]], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 9, "force_scale": 1.0},
         {"stage": "RETREAT", "pos": [place_world[0], place_world[1], max(lift_z, 0.16)], "yaw": grasp_yaw, "grip": skill.gripper_open_cmd, "steps": 10, "force_scale": 1.0},
     ])
@@ -501,17 +525,24 @@ def collect_teacher_demo(
     approach_clearance_m: float = 0.11,
     lift_clearance_m: float = 0.135,
     source_kind: str = "valid",
+    safety_monitor: Any = None,
+    mid_step_disturbance: Any = None,
 ) -> Demonstration:
     """
     Collects one physical demonstration in MuJoCo (recording real states, contacts,
-    and object/tray observations at each step). Used both as the simulated employee
-    demonstration in the Studio/benchmarks and for clean scripted baseline comparison.
+    and object/tray observations at each step). When `safety_monitor` is supplied
+    (mandatory on all operator-exposed Studio paths), EVERY step and settle-gate passes
+    through `SafeExecutionBoundary` so E-stop / cancel halts within <= 1 tick!
     """
+    from .safety_monitor import SafeExecutionBoundary
+
+    boundary = SafeExecutionBoundary(env, safety_monitor) if safety_monitor is not None else None
     obs0 = env.get_privileged_state()
     op = np.asarray(obs0["objects"][obj_id]["pos_xyz"], dtype=np.float64)
     oyaw = float(obs0["objects"][obj_id]["yaw_rad"])
     hz = float(env.items_meta[obj_id]["half_size"][2])
     tp = np.asarray(obs0["trays"][tray_id]["pos"], dtype=np.float64)
+    is_fragile = bool(env.items_meta[obj_id].get("fragile", False))
 
     # Align gripper perpendicular to longer horizontal side for secure parallel-jaw grasp
     hx, hy, _ = env.items_meta[obj_id]["half_size"]
@@ -543,15 +574,41 @@ def collect_teacher_demo(
         instruction_vi=instruction_vi,
         source_kind=source_kind,
     )
+    step_idx = 0
+    aborted = False
     for stage_name, target_p, target_y, grip_cmd, n_steps in phases:
+        if aborted:
+            break
         cur_p = env.get_eef_pos()
         cur_y = env.get_eef_yaw()
         for k in range(1, n_steps + 1):
+            if mid_step_disturbance is not None:
+                mid_step_disturbance(step_idx, env)
             u = k / n_steps
             a = 0.5 * (1.0 - math.cos(math.pi * u))
             p = (1.0 - a) * cur_p + a * target_p
             y = cur_y + a * wrap_angle(target_y - cur_y)
-            info = env.step_eef(p, y, grip_cmd, substeps=10)
+            if boundary is not None:
+                res = boundary.step_guarded(
+                    step_idx,
+                    p,
+                    y,
+                    grip_cmd,
+                    obj_id=obj_id,
+                    target_tray_xy=(float(tp[0]), float(tp[1])),
+                    object_is_fragile=is_fragile,
+                    allow_release_override=(stage_name in ("PLACE", "RETREAT")),
+                    substeps=10,
+                    stage=stage_name,
+                    path_name="teacher_demo",
+                )
+                if res["halted"]:
+                    aborted = True
+                    break
+                info = res["step_info"]
+            else:
+                info = env.step_eef(p, y, grip_cmd, substeps=10)
+            step_idx += 1
             st = env.get_privileged_state()
             demo.steps.append(
                 DemoStep(
@@ -566,12 +623,36 @@ def collect_teacher_demo(
                     trays=st["trays"],
                 )
             )
+        if aborted:
+            break
         # Bounded settle-gate at end of APPROACH and GRASP-descend so fingers never close in mid-air!
         if stage_name == "APPROACH" or (stage_name == "GRASP" and grip_cmd < 0.0):
             for _ in range(8):
                 if float(np.linalg.norm(env.get_eef_pos() - target_p)) < 0.007:
                     break
-                info = env.step_eef(target_p, target_y, grip_cmd, substeps=10)
+                if mid_step_disturbance is not None:
+                    mid_step_disturbance(step_idx, env)
+                if boundary is not None:
+                    res = boundary.step_guarded(
+                        step_idx,
+                        target_p,
+                        target_y,
+                        grip_cmd,
+                        obj_id=obj_id,
+                        target_tray_xy=(float(tp[0]), float(tp[1])),
+                        object_is_fragile=is_fragile,
+                        allow_release_override=False,
+                        substeps=10,
+                        stage=stage_name,
+                        path_name="teacher_demo_settle",
+                    )
+                    if res["halted"]:
+                        aborted = True
+                        break
+                    info = res["step_info"]
+                else:
+                    info = env.step_eef(target_p, target_y, grip_cmd, substeps=10)
+                step_idx += 1
                 st = env.get_privileged_state()
                 demo.steps.append(
                     DemoStep(
@@ -586,6 +667,9 @@ def collect_teacher_demo(
                         trays=st["trays"],
                     )
                 )
+    if aborted:
+        demo.success = False
+        return demo
     verdict = env.verify_task_success(obj_id, tray_id, settle_steps=35)
     demo.success = bool(verdict["passed"])
     return demo

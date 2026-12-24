@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE nta PUBLIC '-//Uppaal Team//DTD Flat System 1.1//EN' 'http://www.it.uu.se/research/group/darts/uppaal/flat-1_2.dtd'>
+<nta>
+  <declaration>
+    const int MAX_RETRIES = 3;
+    int[0, MAX_RETRIES] retries = 0;
+    bool human_in_zone = false;
+    bool estop = false;
+    bool holding = false;
+    bool at_target = false;
+    bool timed_out = false;
+    clock t_task;
+  </declaration>
+  <template>
+    <name x="5" y="5">VMimicSupervisor</name>
+    <location id="id0" x="0" y="0"><name>IDLE</name></location>
+    <location id="id1" x="140" y="0"><name>OBSERVE</name></location>
+    <location id="id2" x="140" y="-130"><name>CLARIFY</name></location>
+    <location id="id3" x="280" y="0"><name>PLAN</name></location>
+    <location id="id4" x="420" y="0"><name>EXECUTE</name></location>
+    <location id="id5" x="580" y="0"><name>VERIFY</name></location>
+    <location id="id6" x="420" y="150"><name>DIAGNOSE</name></location>
+    <location id="id7" x="250" y="150"><name>RECOVER</name></location>
+    <location id="id8" x="280" y="-130"><name>SAFE_PAUSE_HUMAN</name></location>
+    <location id="id9" x="580" y="150"><name>SAFE_STOP</name></location>
+    <location id="id10" x="420" y="-130"><name>ESTOP</name></location>
+    <location id="id11" x="720" y="0"><name>SUCCESS</name></location>
+    <init ref="id0"/>
+    <transition><source ref="id1"/><target ref="id1"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id2"/><target ref="id2"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id3"/><target ref="id3"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id4"/><target ref="id4"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id5"/><target ref="id5"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id6"/><target ref="id6"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id7"/><target ref="id7"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id0"/><target ref="id10"/><label kind="comments">env_estop_raise_idle_pause</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id8"/><target ref="id10"/><label kind="comments">env_estop_raise_idle_pause</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
+    <transition><source ref="id1"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id2"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id3"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id4"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id5"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id6"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id7"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id10"/><target ref="id10"/><label kind="comments">estop_hold</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id10"/><target ref="id9"/><label kind="comments">estop_clear</label><label kind="guard">estop</label><label kind="assignment">estop = false</label></transition>
+    <transition><source ref="id11"/><target ref="id0"/><label kind="comments">terminal_idle_reset</label><label kind="guard">!estop</label><label kind="assignment">retries = 0, human_in_zone = false, holding = false, at_target = false, timed_out = false, t_task = 0</label></transition>
+    <transition><source ref="id9"/><target ref="id0"/><label kind="comments">terminal_idle_reset</label><label kind="guard">!estop</label><label kind="assignment">retries = 0, human_in_zone = false, holding = false, at_target = false, timed_out = false, t_task = 0</label></transition>
+    <transition><source ref="id11"/><target ref="id11"/><label kind="comments">terminal_hold</label></transition>
+    <transition><source ref="id9"/><target ref="id9"/><label kind="comments">terminal_hold</label></transition>
+    <transition><source ref="id1"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id3"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id4"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id5"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id6"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id7"/><target ref="id8"/><label kind="comments">env_human_intrudes</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">human_in_zone = true</label></transition>
+    <transition><source ref="id8"/><target ref="id8"/><label kind="comments">human_pause_wait</label><label kind="guard">!estop &amp;&amp; human_in_zone</label></transition>
+    <transition><source ref="id8"/><target ref="id8"/><label kind="comments">env_human_leaves</label><label kind="guard">!estop &amp;&amp; human_in_zone</label><label kind="assignment">human_in_zone = false</label></transition>
+    <transition><source ref="id8"/><target ref="id1"/><label kind="comments">human_pause_resume</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id8"/><target ref="id9"/><label kind="comments">human_pause_timeout</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">timed_out = true</label></transition>
+    <transition><source ref="id1"/><target ref="id9"/><label kind="comments">timeout_safe_stop</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label><label kind="assignment">timed_out = true</label></transition>
+    <transition><source ref="id4"/><target ref="id9"/><label kind="comments">timeout_safe_stop</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label><label kind="assignment">timed_out = true</label></transition>
+    <transition><source ref="id7"/><target ref="id9"/><label kind="comments">timeout_safe_stop</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label><label kind="assignment">timed_out = true</label></transition>
+    <transition><source ref="id0"/><target ref="id1"/><label kind="comments">start_task</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label><label kind="assignment">retries = 0, timed_out = false, at_target = false, t_task = 0</label></transition>
+    <transition><source ref="id1"/><target ref="id2"/><label kind="comments">obs_ambiguous_clarify</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id1"/><target ref="id3"/><label kind="comments">obs_confident_plan</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id1"/><target ref="id9"/><label kind="comments">obs_missing_target_stop</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id2"/><target ref="id3"/><label kind="comments">clarify_resolved_plan</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id2"/><target ref="id9"/><label kind="comments">clarify_abort_stop</label><label kind="guard">!estop</label></transition>
+    <transition><source ref="id3"/><target ref="id4"/><label kind="comments">plan_ready_execute</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id3"/><target ref="id9"/><label kind="comments">plan_infeasible_stop</label><label kind="guard">!estop</label></transition>
+    <transition><source ref="id4"/><target ref="id4"/><label kind="comments">exec_grasp_object</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !holding</label><label kind="assignment">holding = true, at_target = false</label></transition>
+    <transition><source ref="id4"/><target ref="id4"/><label kind="comments">exec_arrive_target</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; holding &amp;&amp; !at_target</label><label kind="assignment">at_target = true</label></transition>
+    <transition><source ref="id4"/><target ref="id5"/><label kind="comments">exec_release_at_target</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; holding &amp;&amp; at_target</label><label kind="assignment">holding = false</label></transition>
+    <transition><source ref="id4"/><target ref="id5"/><label kind="comments">exec_complete_holding</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; holding</label></transition>
+    <transition><source ref="id4"/><target ref="id6"/><label kind="comments">exec_fault_detected</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label></transition>
+    <transition><source ref="id5"/><target ref="id11"/><label kind="comments">verify_success</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !holding &amp;&amp; at_target</label></transition>
+    <transition><source ref="id5"/><target ref="id6"/><label kind="comments">verify_fail</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label></transition>
+    <transition><source ref="id6"/><target ref="id7"/><label kind="comments">schedule_recovery</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; retries &lt; MAX_RETRIES</label><label kind="assignment">retries++</label></transition>
+    <transition><source ref="id6"/><target ref="id9"/><label kind="comments">retries_exhausted</label><label kind="guard">!estop &amp;&amp; retries &gt;= MAX_RETRIES</label></transition>
+    <transition><source ref="id7"/><target ref="id1"/><label kind="comments">recovery_plan_ready</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id7"/><target ref="id9"/><label kind="comments">recovery_abort</label><label kind="guard">!estop</label></transition>
+  </template>
+  <system>Supervisor = VMimicSupervisor(); system Supervisor;</system>
+</nta>

@@ -1,16 +1,29 @@
-[CẬP NHẬT V-MIMIC STUDIO v9.0 — AI TỰ SỬA SAI BẰNG LỜI NÓI, EXPERIENCE VAULT & LIVE RECALL < 2ms]
-Chào cả team, dự án V-Mimic Studio vừa nâng cấp hoàn thiện và đồng bộ toàn bộ hồ sơ Vòng 1 lên phiên bản v9.0:
+[CẬP NHẬT V-MIMIC STUDIO v10.1 - ĐÃ ĐỒNG BỘ TRỌN BỘ team_docs/ (01..05)]
+Chào cả team, bộ tài liệu team_docs/ (01..05, thuần trắng đen) và Cẩm nang A-Z vừa được cập nhật từ v9.0 lên phiên bản v10.1 theo nhánh feat/v10.1-audit-driven-upgrade (tách từ baseline v10.0 đóng băng 8eb66bfc):
 
-1. Kiến trúc 2 Vòng lặp Tự Học & Tự Sửa Sai (Talk · Show · Heal · Remember · Recall):
-   - Nói tiếng Việt trực tiếp lúc quay (Web Speech vi-VN + VNPT SmartVoice STT) -> VNPT V Swift (120B) hiểu mục đích thật -> AI tự sửa sai bảo toàn phong cách (kể cả gắp 5 ngón vượt thành rổ 4,6 cm) -> nhân bản song song piecewise MimicGen -> VNPT V Flash (35B) 5-Axis AI Critic chọn Best-of-N!
-   - Tự lưu Quỹ Đạo Vàng 48-DOF + chữ ký CV 16 chiều + độ lệch webcam (EMA) vào Kho Kinh Nghiệm (Experience Vault) -> lần sau giơ tay làm lại cử chỉ đã học tự bật RECALL ĐÃ HỌC trong < 2 ms!
+1. Những nâng cấp cốt lõi v10.0 -> v10.1 (xử lý/ghi nhận 17 phát hiện kiểm toán I1-I17):
+   - Trạm chuẩn bị thiết bị Internet VNPT (vnpt_modem, power_adapter, cable_pack, sim_kit) dưới quy tắc phân loại thay đổi.
+   - SafeExecutionBoundary thống nhất + E-stop không khóa (lock-free): 400/400 thử nghiệm ngẫu nhiên dừng tại ESTOP (0 lệnh sau latch, 0 tick).
+   - Verified Skill Vault bất biến (SHA-256 bundle): chặn HTTP 409 với kỹ năng REJECTED/DEPRECATED/EXPERIMENTAL hoặc bị sửa quy tắc.
+   - Không tự đổi khay đích (zero silent substitution): 40/40 bố cục đối nghịch suy luận đúng, 24/24 ca xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ dừng an toàn (0 lệnh).
+   - Gắn nhãn nguồn VNPT AI theo từng request (LIVE_VNPT / LOCAL_HEURISTIC / MOCK_CONTRACT).
+   - Kiểm chứng hình thức Python BFS P1-P7 đạt (32 quy tắc, 325 trạng thái, 814 chuyển tiếp; xuất UPPAAL XML).
 
-2. Kết quả thực nghiệm thật v9.0 (21/21 pytest PASS):
-   - Say Hi (CV lỗi cụp ngón 57° & lật cổ tay 54°): Thô 0/12 (0%) -> AI sửa 20/20 PASS (100% · 94,3/100), sai số 57°->8°, Live Recall 94,0% (0 nhận nhầm!).
-   - Gắp bóng đỏ bỏ rổ đỏ (lệch độ sâu 5,5 cm): Thô 0/12 (0% · 12,3 cm) -> AI sửa 13/20 PASS (65,0% DR · 86,1/100), thả cách tâm rổ 1,1 cm!
-   - Giữ trọn thành tích: Bimanual 48-DOF (±180° Tay Ngửa↔Úp) 22/30 PASS (98,4đ), Shadow-24 18/20 (OOD 91,7%), DexArm-22 20/20, Ablation vòng kín 0% -> 91,7%.
+2. Kết quả kiểm chứng & công bố trung thực:
+   - pytest: 48/48 PASS (257,57s, gồm 33 test cũ + 15 test âm v10.1).
+   - Benchmark v10_1_27e9317779: đối soát 480/480 dòng JSONL (0 sai lệch).
+   - Exp A (n=40): ordinary_success 97,5%-100,0% (priv) và 92,5%-95,0% (camera RGB-D 1,42 mm).
+   - Exp D (n=50, 200/200 tiêm lỗi xác thực): phục hồi nâng ordinary_success từ 0,0% lên 62,0%.
+   - ACT-mini (190.373 tham số): tách nguyên episode (6 train / 2 val, 0% rò rỉ), val_loss 0,4119 -> 0,1785.
+   - KẾT QUẢ ÂM CẦN LƯU Ý: clean_completion chỉ đạt 2,5%-5,0% do xung lực va chạm tức thời (> 38 N) của tiếp xúc cứng MuJoCo; ACT và Failure Memory chưa vượt trội baseline cố định (McNemar p = 1,000); Exp C có 14 cảnh báo QACC trên stderr.
+   - CHƯA KIỂM CHỨNG (UNVERIFIED): API VNPT live (chưa có key BTC), nghiên cứu nhân công 5 người x 8 đổi quy tắc (không tuyên bố tiết kiệm nhân công), UPPAAL verifyta chính thức, build Docker sạch, robot thật.
 
-3. Hồ sơ & Truyền thông đã đồng bộ 100% sang v9.0:
-   - Video PoC Full HD 1080p 8 Hồi có thuyết minh giọng Việt Neural TTS (95,3s) + 4 Video Đồ họa 3D trên Website Showcase Obsidian (Vercel).
-   - Proposal Word trắng đen (~3.700 từ, 7 hình 300 DPI), 12 Slide Keynote v9.0, trọn bộ team_docs/01..05 (gồm Thư mời GVHD 1 trang A4 & Cẩm nang A-Z cho Lead).
-   - Việc còn lại: xác nhận đủ 18 tuổi, điền tên đội + MSSV, chạy src/finalize_submission.py gắn QR link Vercel, kiểm tra Tab Ẩn danh và nộp sớm trước hạn 26/12!
+3. Trạng thái thư mục & việc cần chốt ngay trước hạn 26/12:
+   - Đã cập nhật v10.1: team_docs/01..05_*.docx, zalo_update_message.txt, HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md.
+   - Giữ nguyên đóng băng: proposal_round1/ (v9.0) và outputs/v10_benchmarks/ (v10.0).
+   - Việc cả đội cần làm:
+     (a) Xác nhận đủ 18 tuổi, điền tên đội/họ tên/MSSV/GVHD vào dấu [...] trong tệp 01 và 03.
+     (b) Rà soát giấy phép/IP (I12) với BTC: chưa có LICENSE gốc, kiểm tra quadprog (GPLv2+), qpsolvers/pynput (LGPLv3).
+     (c) Chạy thử DEMO_GUIDE.md 5 phút tại cổng 7860, tab "Trạm VNPT (v10 Autonomous)".
+     (d) Chốt việc có đồng bộ proposal_round1/ lên v10.1 và commit/push/merge nhánh feat/v10.1-audit-driven-upgrade lên main hay không.
+     (e) Kiểm tra link nộp bằng Tab Ẩn danh và nộp sớm trước hạn 26/12 ít nhất 4-6 tiếng!

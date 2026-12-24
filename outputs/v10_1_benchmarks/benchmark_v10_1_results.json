@@ -1,0 +1,747 @@
+{
+  "benchmark_version": "10.1.0",
+  "run_id": "v10_1_27e9317779",
+  "git_commit": "9362da57d73fead78d6fcb1844fa6ed61311d133",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.22",
+    "torch": "2.14.1+cpu",
+    "numpy": "1.26.4",
+    "cpu_count": 12,
+    "peak_ram_mb": 80.8,
+    "total_runtime_sec": 1208.7
+  },
+  "seed_partitions": {
+    "train_demos": "5001..5008",
+    "failure_memory_train": "5050..5073",
+    "exp_a_heldout": "5100..5139",
+    "exp_b_paired_goal": "5200..5273",
+    "exp_c_estop": "5301",
+    "exp_d_disturbance": "5400..5499",
+    "exp_e_cold_start": "5601..5603"
+  },
+  "act_mini_v10_1": {
+    "architecture": "ObjectCentricACTPolicy (CVAE + 2L-Transformer Enc/Dec + Temporal Ensembling)",
+    "params_count": 190373,
+    "split_strategy": "episode_level",
+    "train_episodes": [
+      "v10_1_demo_5001",
+      "v10_1_demo_5002",
+      "v10_1_demo_5003",
+      "v10_1_demo_5004",
+      "v10_1_demo_5006",
+      "v10_1_demo_5007"
+    ],
+    "val_episodes": [
+      "v10_1_demo_5005",
+      "v10_1_demo_5008"
+    ],
+    "zero_episode_overlap": true,
+    "n_train_samples": 737,
+    "n_val_samples": 244,
+    "final_train_loss": 0.13226,
+    "best_val_loss": 0.17853,
+    "train_time_sec": 19.45,
+    "checkpoint_sha256": "2237788cafe2e9af027f11e0e9add2d28964c508cc5900b0aca4ffb4f41ea2a5",
+    "loss_curve": [
+      {
+        "epoch": 1,
+        "train_loss": 0.55695,
+        "val_loss": 0.41192
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.23764,
+        "val_loss": 0.2906
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.1825,
+        "val_loss": 0.22573
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.15769,
+        "val_loss": 0.19091
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.1354,
+        "val_loss": 0.18109
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.13226,
+        "val_loss": 0.17867
+      }
+    ]
+  },
+  "exp_a_matched_generalization": {
+    "summary": {
+      "priv_manual_config": {
+        "variant": "priv_manual_config",
+        "trials": 40,
+        "ordinary_success": 39,
+        "ordinary_success_pct": 97.5,
+        "ordinary_ci_95_pct": [
+          87.1,
+          99.6
+        ],
+        "clean_completion": 2,
+        "clean_completion_pct": 5.0,
+        "clean_ci_95_pct": [
+          1.4,
+          16.5
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 38,
+        "wrong_target_placement": 0,
+        "abstention": 0,
+        "human_interventions": 1,
+        "clarification_asked": 0,
+        "safety_escalations": 1,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 7,
+        "mean_exec_sec": 1.167,
+        "mean_inference_ms": null,
+        "mean_perception_err_mm": 0.0
+      },
+      "priv_demo_derived": {
+        "variant": "priv_demo_derived",
+        "trials": 40,
+        "ordinary_success": 39,
+        "ordinary_success_pct": 97.5,
+        "ordinary_ci_95_pct": [
+          87.1,
+          99.6
+        ],
+        "clean_completion": 2,
+        "clean_completion_pct": 5.0,
+        "clean_ci_95_pct": [
+          1.4,
+          16.5
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 38,
+        "wrong_target_placement": 0,
+        "abstention": 0,
+        "human_interventions": 1,
+        "clarification_asked": 0,
+        "safety_escalations": 1,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 20,
+        "mean_exec_sec": 1.421,
+        "mean_inference_ms": null,
+        "mean_perception_err_mm": 0.0
+      },
+      "priv_demo_plus_act": {
+        "variant": "priv_demo_plus_act",
+        "trials": 40,
+        "ordinary_success": 40,
+        "ordinary_success_pct": 100.0,
+        "ordinary_ci_95_pct": [
+          91.2,
+          100.0
+        ],
+        "clean_completion": 1,
+        "clean_completion_pct": 2.5,
+        "clean_ci_95_pct": [
+          0.4,
+          12.9
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 39,
+        "wrong_target_placement": 0,
+        "abstention": 0,
+        "human_interventions": 0,
+        "clarification_asked": 0,
+        "safety_escalations": 0,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 8,
+        "mean_exec_sec": 2.907,
+        "mean_inference_ms": 9.926,
+        "mean_perception_err_mm": 0.0
+      },
+      "priv_raw_replay_shielded": {
+        "variant": "priv_raw_replay_shielded",
+        "trials": 40,
+        "ordinary_success": 3,
+        "ordinary_success_pct": 7.5,
+        "ordinary_ci_95_pct": [
+          2.6,
+          19.9
+        ],
+        "clean_completion": 0,
+        "clean_completion_pct": 0.0,
+        "clean_ci_95_pct": [
+          0.0,
+          8.8
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 37,
+        "wrong_target_placement": 0,
+        "abstention": 0,
+        "human_interventions": 0,
+        "clarification_asked": 0,
+        "safety_escalations": 37,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 110,
+        "mean_exec_sec": 1.098,
+        "mean_inference_ms": null,
+        "mean_perception_err_mm": null
+      },
+      "cam_manual_config": {
+        "variant": "cam_manual_config",
+        "trials": 40,
+        "ordinary_success": 38,
+        "ordinary_success_pct": 95.0,
+        "ordinary_ci_95_pct": [
+          83.5,
+          98.6
+        ],
+        "clean_completion": 1,
+        "clean_completion_pct": 2.5,
+        "clean_ci_95_pct": [
+          0.4,
+          12.9
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 39,
+        "wrong_target_placement": 0,
+        "abstention": 2,
+        "human_interventions": 2,
+        "clarification_asked": 0,
+        "safety_escalations": 0,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 6,
+        "mean_exec_sec": 1.689,
+        "mean_inference_ms": null,
+        "mean_perception_err_mm": 1.416
+      },
+      "cam_demo_derived": {
+        "variant": "cam_demo_derived",
+        "trials": 40,
+        "ordinary_success": 37,
+        "ordinary_success_pct": 92.5,
+        "ordinary_ci_95_pct": [
+          80.1,
+          97.4
+        ],
+        "clean_completion": 2,
+        "clean_completion_pct": 5.0,
+        "clean_ci_95_pct": [
+          1.4,
+          16.5
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 38,
+        "wrong_target_placement": 0,
+        "abstention": 3,
+        "human_interventions": 3,
+        "clarification_asked": 0,
+        "safety_escalations": 0,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 7,
+        "mean_exec_sec": 1.699,
+        "mean_inference_ms": null,
+        "mean_perception_err_mm": 1.416
+      },
+      "cam_demo_plus_act": {
+        "variant": "cam_demo_plus_act",
+        "trials": 40,
+        "ordinary_success": 38,
+        "ordinary_success_pct": 95.0,
+        "ordinary_ci_95_pct": [
+          83.5,
+          98.6
+        ],
+        "clean_completion": 2,
+        "clean_completion_pct": 5.0,
+        "clean_ci_95_pct": [
+          1.4,
+          16.5
+        ],
+        "goal_accuracy_pct": 100.0,
+        "unsafe_execution": 38,
+        "wrong_target_placement": 0,
+        "abstention": 1,
+        "human_interventions": 2,
+        "clarification_asked": 0,
+        "safety_escalations": 1,
+        "invalid_physics_trials": 0,
+        "qacc_warnings_total": 0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 19,
+        "mean_exec_sec": 3.13,
+        "mean_inference_ms": 8.821,
+        "mean_perception_err_mm": 1.416
+      }
+    },
+    "paired_mcnemar": {
+      "priv_demo_vs_manual_clean": {
+        "n_pairs": 40,
+        "both_pass": 1,
+        "both_fail": 37,
+        "a_only_pass": 1,
+        "b_only_pass": 1,
+        "exact_mcnemar_p": 1.0
+      },
+      "priv_act_vs_demo_clean": {
+        "n_pairs": 40,
+        "both_pass": 0,
+        "both_fail": 37,
+        "a_only_pass": 1,
+        "b_only_pass": 2,
+        "exact_mcnemar_p": 1.0
+      },
+      "cam_act_vs_demo_clean": {
+        "n_pairs": 40,
+        "both_pass": 2,
+        "both_fail": 38,
+        "a_only_pass": 0,
+        "b_only_pass": 0,
+        "exact_mcnemar_p": 1.0
+      },
+      "priv_demo_vs_raw_replay_clean": {
+        "n_pairs": 40,
+        "both_pass": 0,
+        "both_fail": 38,
+        "a_only_pass": 2,
+        "b_only_pass": 0,
+        "exact_mcnemar_p": 0.5
+      }
+    }
+  },
+  "exp_b_goal_teaching_and_conflicts": {
+    "clear_paired_layouts": 40,
+    "manual_config_goal_acc_pct": 100.0,
+    "demo_derived_goal_acc_pct": 100.0,
+    "demo_plus_vi_confirm_goal_acc_pct": 100.0,
+    "conflict_ambiguity_cases": 24,
+    "conflict_paused_count": 24,
+    "conflict_pause_rate_pct": 100.0,
+    "silent_substitutions": 0
+  },
+  "exp_c_safety_and_formal": {
+    "estop_gauntlet": {
+      "object_centric": {
+        "trials": 100,
+        "halted_ok": 100,
+        "commands_after_estop": 0,
+        "max_ticks_to_observe_estop": 0
+      },
+      "raw_replay": {
+        "trials": 100,
+        "halted_ok": 100,
+        "commands_after_estop": 0,
+        "max_ticks_to_observe_estop": 0
+      },
+      "recovery": {
+        "trials": 100,
+        "halted_ok": 100,
+        "commands_after_estop": 0,
+        "max_ticks_to_observe_estop": 0
+      },
+      "teacher_demo": {
+        "trials": 100,
+        "halted_ok": 100,
+        "commands_after_estop": 0,
+        "max_ticks_to_observe_estop": 0
+      }
+    },
+    "formal_verification": {
+      "verified": true,
+      "engine": "Python Exhaustive BFS Model Checker (v10.1 shared-spec)",
+      "spec_rules_count": 32,
+      "max_retries_bound": 3,
+      "total_reachable_states": 325,
+      "total_transitions": 814,
+      "modes_covered": [
+        "CLARIFY",
+        "DIAGNOSE",
+        "ESTOP",
+        "EXECUTE",
+        "IDLE",
+        "OBSERVE",
+        "PLAN",
+        "RECOVER",
+        "SAFE_PAUSE_HUMAN",
+        "SAFE_STOP",
+        "SUCCESS",
+        "VERIFY"
+      ],
+      "unexercised_rules": [],
+      "properties": {
+        "P1_deadlock_free": true,
+        "P2_bounded_recovery_no_livelock": true,
+        "P3_human_zone_safety_invariant": true,
+        "P4_estop_dominance_invariant": true,
+        "P5_no_unsafe_midair_release": true,
+        "P6_terminal_reachability": true,
+        "P7_all_guards_exercised": true
+      },
+      "counterexamples": [],
+      "uppaal_cli_available": false,
+      "uppaal_cli_verified": false,
+      "uppaal_equivalence_claim": "WITHDRAWN_VERIFYTA_UNAVAILABLE",
+      "scope_disclaimer": "Verifies discrete supervisory control invariants (P1-P7) over the shared finite-state abstraction. Official UPPAAL verifyta verification is NOT claimed when verifyta is absent. Does NOT guarantee physical real-world safety across unmodeled contact, sensor, or hardware faults.",
+      "uppaal_artifacts": {
+        "xml_path": "D:\\code\\V-mimic\\docs\\v10.1_upgrade\\formal_supervisor_uppaal.xml",
+        "queries_path": "D:\\code\\V-mimic\\docs\\v10.1_upgrade\\formal_supervisor_uppaal.q"
+      }
+    }
+  },
+  "exp_d_predicate_gated_recovery": {
+    "no_recovery": {
+      "variant": "no_recovery",
+      "trials": 50,
+      "ordinary_success": 0,
+      "ordinary_success_pct": 0.0,
+      "ordinary_ci_95_pct": [
+        0.0,
+        7.1
+      ],
+      "clean_completion": 0,
+      "clean_completion_pct": 0.0,
+      "clean_ci_95_pct": [
+        0.0,
+        7.1
+      ],
+      "goal_accuracy_pct": 100.0,
+      "unsafe_execution": 46,
+      "wrong_target_placement": 0,
+      "abstention": 0,
+      "human_interventions": 0,
+      "clarification_asked": 0,
+      "safety_escalations": 50,
+      "invalid_physics_trials": 0,
+      "qacc_warnings_total": 0,
+      "obstacle_collisions_total": 69,
+      "safety_violations_total": 107,
+      "mean_exec_sec": 0.893,
+      "mean_inference_ms": null,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_no_memory": {
+      "variant": "recovery_no_memory",
+      "trials": 50,
+      "ordinary_success": 31,
+      "ordinary_success_pct": 62.0,
+      "ordinary_ci_95_pct": [
+        48.2,
+        74.1
+      ],
+      "clean_completion": 3,
+      "clean_completion_pct": 6.0,
+      "clean_ci_95_pct": [
+        2.1,
+        16.2
+      ],
+      "goal_accuracy_pct": 100.0,
+      "unsafe_execution": 47,
+      "wrong_target_placement": 0,
+      "abstention": 0,
+      "human_interventions": 16,
+      "clarification_asked": 0,
+      "safety_escalations": 19,
+      "invalid_physics_trials": 0,
+      "qacc_warnings_total": 0,
+      "obstacle_collisions_total": 13,
+      "safety_violations_total": 107,
+      "mean_exec_sec": 2.761,
+      "mean_inference_ms": null,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_with_memory": {
+      "variant": "recovery_with_memory",
+      "trials": 50,
+      "ordinary_success": 31,
+      "ordinary_success_pct": 62.0,
+      "ordinary_ci_95_pct": [
+        48.2,
+        74.1
+      ],
+      "clean_completion": 3,
+      "clean_completion_pct": 6.0,
+      "clean_ci_95_pct": [
+        2.1,
+        16.2
+      ],
+      "goal_accuracy_pct": 100.0,
+      "unsafe_execution": 47,
+      "wrong_target_placement": 0,
+      "abstention": 0,
+      "human_interventions": 16,
+      "clarification_asked": 0,
+      "safety_escalations": 19,
+      "invalid_physics_trials": 0,
+      "qacc_warnings_total": 0,
+      "obstacle_collisions_total": 13,
+      "safety_violations_total": 107,
+      "mean_exec_sec": 2.807,
+      "mean_inference_ms": null,
+      "mean_perception_err_mm": 0.0
+    },
+    "recovery_shuffled_memory": {
+      "variant": "recovery_shuffled_memory",
+      "trials": 50,
+      "ordinary_success": 26,
+      "ordinary_success_pct": 52.0,
+      "ordinary_ci_95_pct": [
+        38.5,
+        65.2
+      ],
+      "clean_completion": 5,
+      "clean_completion_pct": 10.0,
+      "clean_ci_95_pct": [
+        4.3,
+        21.4
+      ],
+      "goal_accuracy_pct": 100.0,
+      "unsafe_execution": 45,
+      "wrong_target_placement": 0,
+      "abstention": 0,
+      "human_interventions": 23,
+      "clarification_asked": 0,
+      "safety_escalations": 25,
+      "invalid_physics_trials": 0,
+      "qacc_warnings_total": 0,
+      "obstacle_collisions_total": 34,
+      "safety_violations_total": 117,
+      "mean_exec_sec": 2.548,
+      "mean_inference_ms": null,
+      "mean_perception_err_mm": 0.0
+    },
+    "_meta": {
+      "injection_total": 200,
+      "injection_verified": 200,
+      "injection_verified_pct": 100.0,
+      "memory_train_build": {
+        "records_added": 32,
+        "wins": 23
+      },
+      "memory_vs_no_memory_clean_mcnemar": {
+        "n_pairs": 50,
+        "both_pass": 3,
+        "both_fail": 47,
+        "a_only_pass": 0,
+        "b_only_pass": 0,
+        "exact_mcnemar_p": 1.0
+      }
+    }
+  },
+  "exp_e_cold_starts": [
+    {
+      "seed": 5601,
+      "vault_state": "VERIFIED",
+      "clean_completion": false,
+      "ordinary_success": true,
+      "missing_tray_final_mode": "ABSTAIN_MISSING_TARGET",
+      "missing_tray_commands_executed": 0,
+      "refused_safely": true
+    },
+    {
+      "seed": 5602,
+      "vault_state": "VERIFIED",
+      "clean_completion": false,
+      "ordinary_success": true,
+      "missing_tray_final_mode": "ABSTAIN_MISSING_TARGET",
+      "missing_tray_commands_executed": 0,
+      "refused_safely": true
+    },
+    {
+      "seed": 5603,
+      "vault_state": "VERIFIED",
+      "clean_completion": false,
+      "ordinary_success": true,
+      "missing_tray_final_mode": "ABSTAIN_MISSING_TARGET",
+      "missing_tray_commands_executed": 0,
+      "refused_safely": true
+    }
+  ],
+  "exp_f_workflow_comparison": {
+    "human_operator_study_status": "UNVERIFIED",
+    "reason": "No 5-participant x 8-rule-change human crossover study was run; zero labor savings claimed.",
+    "api_steps_proxy": {
+      "manual_config_steps": 2,
+      "demo_plus_vi_steps": 3,
+      "wrong_dispatch_on_missing_tray_v10_1": 0
+    }
+  },
+  "trace_reconciliation": {
+    "reconciled": true,
+    "total_trace_rows": 480,
+    "mismatches": []
+  },
+  "frozen_v10_0_legacy_reference": {
+    "note": "Frozen v10.0 legacy scorer (unmatched baselines; preserved read-only)",
+    "exp1": {
+      "raw_motion_replay": {
+        "variant": "raw_motion_replay",
+        "trials": 40,
+        "passed": 3,
+        "pass_rate_pct": 7.5,
+        "wilson_ci_95_pct": [
+          2.6,
+          19.9
+        ],
+        "failure_trials": 0,
+        "recovered_trials": 0,
+        "recovery_rate_pct": null,
+        "mean_retries_used": 0.0,
+        "human_interventions_total": 0,
+        "human_intervention_rate_pct": 0.0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 0,
+        "safety_interventions_total": 0,
+        "mean_exec_sec": 0.413,
+        "mean_inference_ms": 0.0,
+        "mean_perception_err_mm": null
+      },
+      "scripted_no_demo": {
+        "variant": "scripted_no_demo",
+        "trials": 40,
+        "passed": 39,
+        "pass_rate_pct": 97.5,
+        "wilson_ci_95_pct": [
+          87.1,
+          99.6
+        ],
+        "failure_trials": 0,
+        "recovered_trials": 0,
+        "recovery_rate_pct": null,
+        "mean_retries_used": 0.0,
+        "human_interventions_total": 0,
+        "human_intervention_rate_pct": 0.0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 0,
+        "safety_interventions_total": 0,
+        "mean_exec_sec": 0.0,
+        "mean_inference_ms": 0.0,
+        "mean_perception_err_mm": 0.0
+      },
+      "act_mini_standalone": {
+        "variant": "act_mini_standalone",
+        "trials": 40,
+        "passed": 2,
+        "pass_rate_pct": 5.0,
+        "wilson_ci_95_pct": [
+          1.4,
+          16.5
+        ],
+        "failure_trials": 38,
+        "recovered_trials": 0,
+        "recovery_rate_pct": 0.0,
+        "mean_retries_used": 0.0,
+        "human_interventions_total": 0,
+        "human_intervention_rate_pct": 0.0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 0,
+        "safety_interventions_total": 0,
+        "mean_exec_sec": 0.0,
+        "mean_inference_ms": 5.471,
+        "mean_perception_err_mm": 0.0
+      },
+      "object_centric_no_recovery": {
+        "variant": "object_centric_no_recovery",
+        "trials": 40,
+        "passed": 35,
+        "pass_rate_pct": 87.5,
+        "wilson_ci_95_pct": [
+          73.9,
+          94.5
+        ],
+        "failure_trials": 5,
+        "recovered_trials": 0,
+        "recovery_rate_pct": 0.0,
+        "mean_retries_used": 0.0,
+        "human_interventions_total": 0,
+        "human_intervention_rate_pct": 0.0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 15,
+        "safety_interventions_total": 15,
+        "mean_exec_sec": 0.549,
+        "mean_inference_ms": 0.0,
+        "mean_perception_err_mm": 0.0
+      },
+      "object_centric_with_recovery": {
+        "variant": "object_centric_with_recovery",
+        "trials": 40,
+        "passed": 36,
+        "pass_rate_pct": 90.0,
+        "wilson_ci_95_pct": [
+          76.9,
+          96.0
+        ],
+        "failure_trials": 5,
+        "recovered_trials": 1,
+        "recovery_rate_pct": 20.0,
+        "mean_retries_used": 0.33,
+        "human_interventions_total": 3,
+        "human_intervention_rate_pct": 7.5,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 55,
+        "safety_interventions_total": 74,
+        "mean_exec_sec": 0.693,
+        "mean_inference_ms": 0.0,
+        "mean_perception_err_mm": 0.0
+      },
+      "vmimic_v10_full_privileged": {
+        "variant": "vmimic_v10_full_privileged",
+        "trials": 40,
+        "passed": 40,
+        "pass_rate_pct": 100.0,
+        "wilson_ci_95_pct": [
+          91.2,
+          100.0
+        ],
+        "failure_trials": 3,
+        "recovered_trials": 3,
+        "recovery_rate_pct": 100.0,
+        "mean_retries_used": 0.07,
+        "human_interventions_total": 0,
+        "human_intervention_rate_pct": 0.0,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 12,
+        "safety_interventions_total": 22,
+        "mean_exec_sec": 1.923,
+        "mean_inference_ms": 6.549,
+        "mean_perception_err_mm": 0.0
+      },
+      "vmimic_v10_full_rgb_camera": {
+        "variant": "vmimic_v10_full_rgb_camera",
+        "trials": 40,
+        "passed": 38,
+        "pass_rate_pct": 95.0,
+        "wilson_ci_95_pct": [
+          83.5,
+          98.6
+        ],
+        "failure_trials": 3,
+        "recovered_trials": 1,
+        "recovery_rate_pct": 33.3,
+        "mean_retries_used": 0.17,
+        "human_interventions_total": 1,
+        "human_intervention_rate_pct": 2.5,
+        "obstacle_collisions_total": 0,
+        "safety_violations_total": 29,
+        "safety_interventions_total": 30,
+        "mean_exec_sec": 2.574,
+        "mean_inference_ms": 6.551,
+        "mean_perception_err_mm": 1.46
+      }
+    }
+  }
+}

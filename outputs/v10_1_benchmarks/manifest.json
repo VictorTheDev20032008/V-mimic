@@ -1,0 +1,29 @@
+{
+  "run_id": "v10_1_27e9317779",
+  "git_commit": "9362da57d73fead78d6fcb1844fa6ed61311d133",
+  "environment": {
+    "os": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.22",
+    "torch": "2.14.1+cpu",
+    "numpy": "1.26.4",
+    "cpu_count": 12,
+    "peak_ram_mb": 80.8,
+    "total_runtime_sec": 1208.7
+  },
+  "seed_partitions": {
+    "train_demos": "5001..5008",
+    "failure_memory_train": "5050..5073",
+    "exp_a_heldout": "5100..5139",
+    "exp_b_paired_goal": "5200..5273",
+    "exp_c_estop": "5301",
+    "exp_d_disturbance": "5400..5499",
+    "exp_e_cold_start": "5601..5603"
+  },
+  "act_checkpoint_sha256": "2237788cafe2e9af027f11e0e9add2d28964c508cc5900b0aca4ffb4f41ea2a5",
+  "trace_file": "traces.jsonl",
+  "trace_reconciliation": {
+    "reconciled": true,
+    "total_trace_rows": 480,
+    "mismatches": []
+  }
+}

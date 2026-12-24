@@ -12,6 +12,27 @@
 
 ---
 
+## 📦 Parcel Sorting: ra lệnh bằng tiếng Việt cho Franka Panda (25/12/2026)
+
+Bạn nói "đưa K3 qua khay B trước, rồi chuyển sang khay A". LLM tự chọn từng bước, một lớp kiểm tra vật lý chặn bước nguy hiểm, và phép đo trong MuJoCo quyết định đã xong hay chưa. Không có mạng thì trạm chạy bằng bộ luật offline.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000
+# rồi mở http://127.0.0.1:8000/static/parcel.html
+```
+
+| Bạn muốn | Mở |
+| :--- | :--- |
+| Chạy và thuyết trình trong 2 phút | [V_MIMIC_DEMO_GUIDE.md](./V_MIMIC_DEMO_GUIDE.md) |
+| Hiểu cách hệ thống hoạt động | [V_MIMIC_STUDIO_REPORT.md](./V_MIMIC_STUDIO_REPORT.md) |
+| Xem số đo và các kết quả âm | [V_MIMIC_PARCEL_BENCHMARK.md](./V_MIMIC_PARCEL_BENCHMARK.md) |
+| Đổi kiện, khay, camera, bộ não | [EDITABLE_CONFIG_GUIDE.md](./docs/parcel_sorting/EDITABLE_CONFIG_GUIDE.md) |
+| Biết việc còn dở | [HANDOFF.md](./docs/parcel_sorting/HANDOFF.md) |
+
+Chế độ này tách khỏi Studio v9.0 và trạm thiết bị VNPT v10.1. Số liệu của ba phần không so sánh trực tiếp với nhau được.
+
+---
+
 ## 📂 Cấu trúc Bộ Dữ Liệu Làm Việc (Knowledge Base)
 
 | # | Tài liệu | Mục đích sử dụng trong cuộc thi | Khi nào dùng? |

@@ -1,0 +1,75 @@
+{
+ "generated_utc": "2026-12-24T20:40:24+00:00",
+ "duration_s": 764.1,
+ "workers": 4,
+ "git_commit": "621e090529a1befbad26b02711fed03676c56ee8",
+ "git_branch": "feat/parcel-sorting-pipeline",
+ "git_dirty": true,
+ "source_sha256": "e7bcd18647f9c0d36ea366e686a0e3eea0b6a41c92643be5987ed2b80d4d4873",
+ "physics_fingerprint": "f0e797d3d62d35d16cd5717e90d7cf38bff4a31cef4f714fe89a9208737d2972",
+ "python": "3.12.10",
+ "platform": "Windows",
+ "packages": {
+  "mujoco": "3.3.7",
+  "robosuite": "1.5.2",
+  "numpy": "1.26.4",
+  "pydantic": "2.14.4"
+ },
+ "seeds": {
+  "validation": [
+   2001,
+   2002,
+   2003,
+   2004,
+   2005,
+   2006,
+   2007,
+   2008
+  ],
+  "held_out": [
+   9101,
+   9102,
+   9103,
+   9104,
+   9105,
+   9106,
+   9107,
+   9108,
+   9109,
+   9110,
+   9111,
+   9112,
+   9113,
+   9114,
+   9115,
+   9116,
+   9117,
+   9118,
+   9119,
+   9120,
+   9121,
+   9122,
+   9123,
+   9124,
+   9125,
+   9126,
+   9127,
+   9128,
+   9129,
+   9130
+  ]
+ },
+ "vault_validation_seeds": [
+  7101,
+  7102,
+  7103,
+  7104,
+  7105,
+  7106
+ ],
+ "files_sha256": {
+  "results.json": "b160e8ba1329b3f424dc0adb932446e539c4030cec2d110addf2843b1fce50f6",
+  "summary.csv": "25c0a77c5de882e1c38474cba01f34added380ec206be4f09f0277b39385c316",
+  "traces.jsonl": "2b7d125c372b7f3e1b1bca52e000cbfbc6f8d6198dcd9cd1a50251fe43221cf5"
+ }
+}

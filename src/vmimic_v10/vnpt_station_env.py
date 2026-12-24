@@ -647,16 +647,18 @@ class VNPTStationEnv:
         obj_samples: list[float] = []
         tab_samples: list[float] = []
         obs_max = 0.0
+        peak_trans = 0.0
         for s_i in range(substeps):
             mujoco.mj_step(self.model, self.data)
             f_now = self.get_contact_forces()
             obs_max = max(obs_max, float(f_now["hand_obstacle_n"]))
+            peak_trans = max(peak_trans, float(f_now["peak_n"]))
             if s_i >= max(0, substeps - 3):
                 obj_samples.append(float(f_now["finger_object_n"]))
                 tab_samples.append(float(f_now["hand_table_n"]))
         self.step_count += 1
 
-        # Realistic 100Hz wrist F/T smoothing for finger/table contact; never smooth away obstacle collision peaks!
+        # Realistic 100Hz wrist F/T smoothing for finger/table contact; ALSO expose un-averaged peak_transient_n!
         obj_avg = float(np.mean(obj_samples)) if obj_samples else 0.0
         tab_avg = float(np.mean(tab_samples)) if tab_samples else 0.0
         forces = {
@@ -664,6 +666,7 @@ class VNPTStationEnv:
             "hand_table_n": round(tab_avg, 2),
             "hand_obstacle_n": round(obs_max, 2),
             "peak_n": round(max(obj_avg, tab_avg, obs_max), 2),
+            "peak_transient_n": round(peak_trans, 2),
         }
         return {
             "step": self.step_count,
@@ -825,11 +828,52 @@ class VNPTStationEnv:
         mujoco.mj_forward(self.model, self.data)
         return {"disturbance": "clear_obstacle"}
 
-    def disturb_move_tray(self, tray_id: str, new_xy: tuple[float, float]) -> dict[str, Any]:
+    def detect_sim_instability(self) -> dict[str, Any]:
+        """Checks finite state & QACC bounds to attribute simulation instability per trial (fixes I17)."""
+        bad_qpos = not bool(np.all(np.isfinite(self.data.qpos)))
+        bad_qvel = not bool(np.all(np.isfinite(self.data.qvel)))
+        bad_qacc = not bool(np.all(np.isfinite(self.data.qacc)))
+        max_qacc = float(np.max(np.abs(self.data.qacc))) if (self.data.qacc.size and not bad_qacc) else 0.0
+        unstable = bad_qpos or bad_qvel or bad_qacc or max_qacc > 1e6
+        reasons = []
+        if bad_qpos:
+            reasons.append("non_finite_qpos")
+        if bad_qvel:
+            reasons.append("non_finite_qvel")
+        if bad_qacc:
+            reasons.append("non_finite_qacc")
+        if max_qacc > 1e6:
+            reasons.append(f"huge_qacc:{max_qacc:.1e}")
+        return {"unstable": unstable, "max_qacc": round(max_qacc, 2), "reason": ",".join(reasons)}
+
+    def check_trays_non_overlapping(self, min_clearance_m: float = 0.012) -> bool:
+        """Verifies all trays have non-overlapping outer wall footprints (fixes I16)."""
+        min_axis_sep = 2.0 * (TRAY_INNER_HALF + 2.0 * TRAY_WALL_T) + float(min_clearance_m)
+        items = list(self.trays_meta.items())
+        for i in range(len(items)):
+            p1 = items[i][1]["pos"]
+            for j in range(i + 1, len(items)):
+                p2 = items[j][1]["pos"]
+                if max(abs(float(p1[0]) - float(p2[0])), abs(float(p1[1]) - float(p2[1]))) < min_axis_sep:
+                    return False
+        return True
+
+    def disturb_move_tray(self, tray_id: str, new_xy: tuple[float, float], reject_overlap: bool = True) -> dict[str, Any]:
         bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, tray_id)
         mid = int(self.model.body_mocapid[bid])
         nx = float(np.clip(new_xy[0], 0.14, 0.30))
         ny = float(np.clip(new_xy[1], -0.24, 0.24))
+        if reject_overlap:
+            min_axis_sep = 2.0 * (TRAY_INNER_HALF + 2.0 * TRAY_WALL_T) + 0.012
+            for other_id, meta in self.trays_meta.items():
+                if other_id == tray_id:
+                    continue
+                op = meta["pos"]
+                if max(abs(nx - float(op[0])), abs(ny - float(op[1]))) < min_axis_sep:
+                    raise ValueError(
+                        f"Requested tray position ({nx:.3f}, {ny:.3f}) for {tray_id} overlaps {other_id} "
+                        f"at ({float(op[0]):.3f}, {float(op[1]):.3f}); min axis separation is {min_axis_sep:.3f}m"
+                    )
         self.data.mocap_pos[mid] = [nx, ny, 0.0]
         self.trays_meta[tray_id]["pos"] = [nx, ny, 0.005]
         mujoco.mj_forward(self.model, self.data)
@@ -838,8 +882,10 @@ class VNPTStationEnv:
     def disturb_swap_trays(self) -> dict[str, Any]:
         p_red = list(self.trays_meta["tray_red"]["pos"][:2])
         p_blue = list(self.trays_meta["tray_blue"]["pos"][:2])
-        self.disturb_move_tray("tray_red", (p_blue[0], p_blue[1]))
-        self.disturb_move_tray("tray_blue", (p_red[0], p_red[1]))
+        self.disturb_move_tray("tray_red", (p_blue[0], p_blue[1]), reject_overlap=False)
+        self.disturb_move_tray("tray_blue", (p_red[0], p_red[1]), reject_overlap=False)
+        if not self.check_trays_non_overlapping():
+            raise ValueError("Swapped tray positions overlap!")
         return {"disturbance": "swap_trays", "tray_red": p_blue, "tray_blue": p_red}
 
     def disturb_human_intrusion(self, present: bool = True) -> dict[str, Any]:
@@ -874,29 +920,91 @@ class VNPTStationEnv:
         ren.update_scene(self.data, camera=camera)
         return ren.render().copy()
 
+    def _footprint_contained_in_tray(self, opos: np.ndarray, oyaw: float, half_xy: tuple[float, float], tpos: np.ndarray, tol: float = 0.002) -> bool:
+        """Checks ALL 4 rotated horizontal corners of the object lie inside the tray inner wall."""
+        hx, hy = float(half_xy[0]), float(half_xy[1])
+        c, s = math.cos(oyaw), math.sin(oyaw)
+        limit = TRAY_INNER_HALF + tol
+        for sx in (-hx, hx):
+            for sy in (-hy, hy):
+                cx = float(opos[0]) + c * sx - s * sy
+                cy = float(opos[1]) + s * sx + c * sy
+                if abs(cx - float(tpos[0])) > limit or abs(cy - float(tpos[1])) > limit:
+                    return False
+        return True
+
     def verify_task_success(self, obj_id: str, target_tray_id: str, settle_steps: int = 40) -> dict[str, Any]:
-        """Strictly checks task completion AFTER gripper is open and object settles physically."""
+        """
+        Strict physical verification (v10.1 — fixes I4):
+          1. Full rotated 4-corner footprint containment inside tray inner walls.
+          2. Resting height inside tray cavity.
+          3. Physical detachment (commanded open + NOT grasped + low finger force + open width).
+          4. Settled stability (low linear & angular freejoint velocity).
+          5. Identifies which tray (if any) actually contains the object (`placed_in_tray_id`).
+        """
         if settle_steps > 0:
             self.settle(settle_steps)
-        opos, _ = self.get_object_pose(obj_id)
+        opos, oyaw = self.get_object_pose(obj_id)
+        hx, hy, _hz = self.items_meta[obj_id]["half_size"]
         tpos = np.asarray(self.trays_meta[target_tray_id]["pos"], dtype=np.float64)
         dx = abs(float(opos[0] - tpos[0]))
         dy = abs(float(opos[1] - tpos[1]))
-        inside_tray_xy = (dx <= TRAY_INNER_HALF - 0.004) and (dy <= TRAY_INNER_HALF - 0.004)
+        center_inside_xy = (dx <= TRAY_INNER_HALF - 0.004) and (dy <= TRAY_INNER_HALF - 0.004)
+        full_footprint_contained = self._footprint_contained_in_tray(opos, oyaw, (hx, hy), tpos)
         resting_in_tray = bool(0.005 <= float(opos[2]) <= 0.060)
-        gripper_released = bool(self.grip_cmd_norm < 0.0)
+
+        # Check actual physical detachment (not merely grip_cmd_norm < 0.0!)
+        forces_now = self.get_contact_forces()
+        grip_w = self.get_gripper_width()
+        min_obj_w = min(float(hx), float(hy)) * 2.0
+        gripper_cmd_open = bool(self.grip_cmd_norm < 0.0)
+        physically_detached = bool(
+            gripper_cmd_open
+            and (not self.is_object_grasped(obj_id))
+            and float(forces_now["finger_object_n"]) < 0.25
+            and grip_w > (min_obj_w + 0.004)
+        )
+
+        # Check settled velocity
+        jid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_JOINT, f"fj_{obj_id}")
+        if jid >= 0:
+            dadr = int(self.model.jnt_dofadr[jid])
+            lin_speed = float(np.linalg.norm(self.data.qvel[dadr : dadr + 3]))
+            ang_speed = float(np.linalg.norm(self.data.qvel[dadr + 3 : dadr + 6]))
+        else:
+            lin_speed, ang_speed = 0.0, 0.0
+        settled_stable = bool(lin_speed < 0.025 and ang_speed < 0.40)
+
+        # Detect which tray actually contains the object (enables wrong_target_placement check!)
+        placed_in_tray_id: str | None = None
+        if resting_in_tray:
+            for tid, tmeta in self.trays_meta.items():
+                tp_check = np.asarray(tmeta["pos"], dtype=np.float64)
+                if self._footprint_contained_in_tray(opos, oyaw, (hx, hy), tp_check):
+                    placed_in_tray_id = tid
+                    break
+
         dist_xy_cm = float(math.hypot(dx, dy) * 100.0)
-        passed = bool(inside_tray_xy and resting_in_tray and gripper_released)
+        passed = bool(full_footprint_contained and resting_in_tray and physically_detached and settled_stable)
         return {
             "passed": passed,
             "obj_id": obj_id,
             "target_tray_id": target_tray_id,
+            "placed_in_tray_id": placed_in_tray_id,
             "obj_pos": [round(float(v), 4) for v in opos],
+            "obj_yaw_rad": round(float(oyaw), 4),
             "tray_pos": [round(float(v), 4) for v in tpos],
             "dist_to_center_cm": round(dist_xy_cm, 2),
-            "inside_tray_xy": bool(inside_tray_xy),
+            "inside_tray_xy": bool(center_inside_xy),
+            "full_footprint_contained": bool(full_footprint_contained),
             "resting_in_tray": bool(resting_in_tray),
-            "gripper_released": bool(gripper_released),
+            "gripper_released": bool(gripper_cmd_open),
+            "physically_detached": bool(physically_detached),
+            "settled_stable": bool(settled_stable),
+            "lin_speed_ms": round(lin_speed, 4),
+            "ang_speed_rads": round(ang_speed, 4),
+            "finger_object_n": round(float(forces_now["finger_object_n"]), 2),
+            "gripper_width_m": round(float(grip_w), 4),
         }
 
     def close(self) -> None:

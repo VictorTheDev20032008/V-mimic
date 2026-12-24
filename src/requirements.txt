@@ -25,3 +25,8 @@ python-multipart>=0.0.9
 # Testing & Proposal Export
 pytest>=8.2.0
 python-docx>=1.1.2
+
+# Optional v10.1 ACT-mini CPU policy training:
+# Install reproducible CPU-only environment via:
+#   pip install -r src/requirements-v10-cpu.txt
+# (uses https://download.pytorch.org/whl/cpu for torch>=2.1.0,<3.0.0)

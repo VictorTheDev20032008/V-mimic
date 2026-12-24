@@ -563,7 +563,7 @@ def collect_teacher_demo(
         ("GRASP", np.array([op[0], op[1], grasp_z]), grasp_yaw, 0.92, 14),
         ("LIFT", np.array([op[0], op[1], lift_z]), grasp_yaw, 0.92, 16),
         ("TRANSPORT", np.array([tp[0], tp[1], lift_z]), grasp_yaw, 0.92, 22),
-        ("PLACE", np.array([tp[0], tp[1], place_z]), grasp_yaw, 0.92, 14),
+        ("PLACE", np.array([tp[0], tp[1], place_z]), grasp_yaw, 0.92, 22),
         ("PLACE", np.array([tp[0], tp[1], place_z]), grasp_yaw, -1.0, 9),
         ("RETREAT", np.array([tp[0], tp[1], lift_z]), grasp_yaw, -1.0, 10),
     ]
@@ -582,6 +582,8 @@ def collect_teacher_demo(
         cur_p = env.get_eef_pos()
         cur_y = env.get_eef_yaw()
         for k in range(1, n_steps + 1):
+            if stage_name == "PLACE" and grip_cmd > 0.0 and env.get_gripper_width() < 0.015:
+                break
             if mid_step_disturbance is not None:
                 mid_step_disturbance(step_idx, env)
             u = k / n_steps

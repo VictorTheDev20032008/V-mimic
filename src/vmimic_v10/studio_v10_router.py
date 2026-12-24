@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -96,6 +97,7 @@ class _StationState:
         self.frame_timestamp: float = 0.0
         self.frame_stale: bool = True
         self.last_render_error: str | None = None
+        self._render_exec = ThreadPoolExecutor(max_workers=1, thread_name_prefix="vmimic_gl")
         self.pending_mid_disturbance: dict[str, Any] | None = None
         self.pending_human_visual: bool | None = None
         self.vnpt_adapter_getter = None
@@ -141,6 +143,11 @@ class _StationState:
         if self.env is None:
             self.env = VNPTStationEnv(cfg)
         else:
+            # Close existing renderer on the dedicated GL thread before rebuilding
+            try:
+                self._render_exec.submit(self.env.close).result(timeout=5.0)
+            except Exception:
+                pass
             self.env.build(cfg)
         if scenario == "obstacle":
             self.env.disturb_place_obstacle((0.13, 0.08, 0.055))
@@ -152,42 +159,48 @@ class _StationState:
         self.refresh_frame()
         return self.env.get_privileged_state()
 
+    def _refresh_frame_on_gl_thread(self) -> bytes:
+        assert self.env is not None
+        hero = self.env.render_rgb(camera="hero_cam")
+        det = self.detector.detect_scene(self.env, pixel_noise_std=self.pixel_noise_std)
+        ov = det["annotated_rgb"]
+        if hero.shape[:2] != ov.shape[:2]:
+            ov = cv2.resize(ov, (hero.shape[1], hero.shape[0]))
+        cv2.putText(hero, "3/4 SIM VIEW (MuJoCo)", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (240, 248, 255), 1, cv2.LINE_AA)
+        cv2.putText(ov, "OVERHEAD RGB-D PERCEPTION", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (94, 242, 182), 1, cv2.LINE_AA)
+        combo = np.hstack([hero, ov])
+        bgr = cv2.cvtColor(combo, cv2.COLOR_RGB2BGR)
+        ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+        if not ok:
+            raise RuntimeError("cv2.imencode returned False")
+        with self._meta_lock:
+            self.last_frame_jpeg = buf.tobytes()
+            self.frame_seq += 1
+            self.frame_timestamp = time.time()
+            self.frame_stale = False
+            self.last_render_error = None
+            self.last_overlay_info = {
+                "source": "RGB_CAMERA_PERCEPTION",
+                "detected_objects": list(det["objects"].keys()),
+                "detected_trays": list(det["trays"].keys()),
+                "mean_confidence": det["mean_confidence"],
+                "obstacle_detected": det["obstacle_xyz"] is not None,
+                "human_detected": bool(det["human_hand_in_zone"]),
+            }
+        return self.last_frame_jpeg
+
     def refresh_frame(self) -> bytes:
         if self.env is None:
             return self.last_frame_jpeg
         try:
-            hero = self.env.render_rgb(camera="hero_cam")
-            det = self.detector.detect_scene(self.env, pixel_noise_std=self.pixel_noise_std)
-            ov = det["annotated_rgb"]
-            if hero.shape[:2] != ov.shape[:2]:
-                ov = cv2.resize(ov, (hero.shape[1], hero.shape[0]))
-            cv2.putText(hero, "3/4 SIM VIEW (MuJoCo)", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (240, 248, 255), 1, cv2.LINE_AA)
-            cv2.putText(ov, "OVERHEAD RGB-D PERCEPTION", (8, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.44, (94, 242, 182), 1, cv2.LINE_AA)
-            combo = np.hstack([hero, ov])
-            bgr = cv2.cvtColor(combo, cv2.COLOR_RGB2BGR)
-            ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
-            if not ok:
-                raise RuntimeError("cv2.imencode returned False")
-            with self._meta_lock:
-                self.last_frame_jpeg = buf.tobytes()
-                self.frame_seq += 1
-                self.frame_timestamp = time.time()
-                self.frame_stale = False
-                self.last_render_error = None
-                self.last_overlay_info = {
-                    "source": "RGB_CAMERA_PERCEPTION",
-                    "detected_objects": list(det["objects"].keys()),
-                    "detected_trays": list(det["trays"].keys()),
-                    "mean_confidence": det["mean_confidence"],
-                    "obstacle_detected": det["obstacle_xyz"] is not None,
-                    "human_detected": bool(det["human_hand_in_zone"]),
-                }
+            # Always run MuJoCo/GLFW rendering on the dedicated single GL thread (fixes Windows WGL crashes!)
+            return self._render_exec.submit(self._refresh_frame_on_gl_thread).result(timeout=10.0)
         except Exception as exc:
             # Never silently hide render failures (fixes I17!)
             with self._meta_lock:
                 self.frame_stale = True
                 self.last_render_error = f"{type(exc).__name__}: {exc}"
-        return self.last_frame_jpeg
+            return self.last_frame_jpeg
 
 
 STATE_V10 = _StationState()

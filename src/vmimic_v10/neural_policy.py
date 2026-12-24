@@ -3,7 +3,7 @@ V-Mimic v10.0 — Genuine Lightweight ACT-mini Policy (PyTorch CVAE + Transforme
 --------------------------------------------------------------------------------
 Replaces the MLP-only `ActionChunkingMLP` found in Audit Finding D with a genuine
 miniature Action Chunking with Transformers (ACT, Zhao et al., RSS 2023) running
-efficiently on CPU (~140K parameters, trains in ~10–25s on i7-1255U!):
+efficiently on CPU (190,373 parameters, trains in ~10–25s on i7-1255U!):
 
 Architecture:
   - Input observation `s_t` (26-D translation/yaw-invariant object-centric state):
@@ -96,10 +96,12 @@ def demos_to_chunk_dataset(
     obj_id: str,
     tray_id: str,
     chunk_size: int = CHUNK_SIZE,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Converts demonstrations into `(obs_seq, action_chunk)` arrays for ACT-mini training."""
+    return_episode_ids: bool = False,
+) -> tuple[np.ndarray, np.ndarray] | tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Converts demonstrations into `(obs_seq, action_chunk)` (optionally with `episode_ids`)."""
     xs: list[np.ndarray] = []
     ys: list[np.ndarray] = []
+    eids: list[str] = []
 
     for demo in demos:
         n = len(demo.steps)
@@ -146,10 +148,37 @@ def demos_to_chunk_dataset(
                 chunk = np.concatenate([chunk, pad], axis=0)
             xs.append(step_obs[i])
             ys.append(chunk)
+            eids.append(demo.demo_id)
 
     if not xs:
-        return np.zeros((0, OBS_DIM), dtype=np.float32), np.zeros((0, chunk_size, ACT_DIM), dtype=np.float32)
-    return np.asarray(xs, dtype=np.float32), np.asarray(ys, dtype=np.float32)
+        empty_x = np.zeros((0, OBS_DIM), dtype=np.float32)
+        empty_y = np.zeros((0, chunk_size, ACT_DIM), dtype=np.float32)
+        if return_episode_ids:
+            return empty_x, empty_y, np.zeros((0,), dtype=object)
+        return empty_x, empty_y
+    x_arr = np.asarray(xs, dtype=np.float32)
+    y_arr = np.asarray(ys, dtype=np.float32)
+    if return_episode_ids:
+        return x_arr, y_arr, np.asarray(eids, dtype=object)
+    return x_arr, y_arr
+
+
+def split_demos_by_episode(
+    demos: list[Demonstration],
+    val_fraction: float = 0.25,
+    seed: int = 42,
+) -> tuple[list[Demonstration], list[Demonstration]]:
+    """Splits WHOLE source episodes BEFORE generating overlapping action windows (fixes I6!)."""
+    if len(demos) < 2:
+        return list(demos), []
+    rng = np.random.default_rng(seed)
+    idx = rng.permutation(len(demos))
+    n_val = max(1, min(len(demos) - 1, int(round(len(demos) * float(val_fraction)))))
+    val_set = {int(i) for i in idx[:n_val]}
+    tr = [demos[i] for i in range(len(demos)) if i not in val_set]
+    va = [demos[i] for i in range(len(demos)) if i in val_set]
+    assert set(d.demo_id for d in tr).isdisjoint(d.demo_id for d in va), "Episode ID overlap detected!"
+    return tr, va
 
 
 class ObjectCentricACTPolicy(nn.Module):
@@ -220,7 +249,7 @@ class ObjectCentricACTPolicy(nn.Module):
         obs: torch.Tensor,
         target_actions: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor | None, torch.Tensor | None]:
-        obs_norm = (obs - self.obs_mean) / (self.obs_std + 1e-5)
+        obs_norm = torch.clamp((obs - self.obs_mean) / (self.obs_std + 1e-5), -5.0, 5.0)
         bsz = obs_norm.size(0)
 
         if target_actions is not None:
@@ -295,6 +324,99 @@ class TrainReport:
     checkpoint_path: str
     device: str
     loss_curve: list[dict[str, float]]
+    split_strategy: str = "episode_level"
+    train_episodes: list[str] = None  # type: ignore[assignment]
+    val_episodes: list[str] = None  # type: ignore[assignment]
+    zero_episode_overlap: bool = True
+    checkpoint_sha256: str = ""
+
+
+def _infer_episode_ids_from_obs(obs_arr: np.ndarray) -> np.ndarray:
+    """Infers episode boundaries from stage_progress (index 19) resets when episode_ids omitted."""
+    ep = 0
+    out = np.empty(len(obs_arr), dtype=object)
+    for i in range(len(obs_arr)):
+        if i > 0 and float(obs_arr[i, 19]) < float(obs_arr[i - 1, 19]) - 0.5:
+            ep += 1
+        out[i] = f"inferred_ep_{ep}"
+    return out
+
+
+def _compute_file_sha256_local(path: Path) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for ch in iter(lambda: f.read(65536), b""):
+            h.update(ch)
+    return h.hexdigest()
+
+
+def _collect_env_provenance() -> dict[str, Any]:
+    import platform
+    import subprocess
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()
+    except Exception:
+        commit = "unknown"
+    return {
+        "git_commit": commit,
+        "python_version": platform.python_version(),
+        "torch_version": str(torch.__version__),
+        "numpy_version": str(np.__version__),
+    }
+
+
+def train_act_policy_from_demos(
+    demos: list[Demonstration],
+    obj_id: str,
+    tray_id: str,
+    *,
+    epochs: int = 35,
+    batch_size: int = 64,
+    lr: float = 2e-3,
+    kl_beta: float = 0.05,
+    seed: int = 42,
+    val_fraction: float = 0.25,
+    save_path: str | Path | None = None,
+) -> tuple[ObjectCentricACTPolicy, TrainReport]:
+    """Splits WHOLE demonstrations BEFORE chunking, guaranteeing ZERO val episode leakage (I6)."""
+    import hashlib
+
+    valid_demos = [d for d in demos if len(d.steps) >= 3]
+    tr_demos, va_demos = split_demos_by_episode(valid_demos, val_fraction=val_fraction, seed=seed)
+    x_tr, y_tr = demos_to_chunk_dataset(tr_demos, obj_id, tray_id)
+    x_va, y_va = demos_to_chunk_dataset(va_demos, obj_id, tray_id) if va_demos else (None, None)
+
+    dh = hashlib.sha256()
+    for d in sorted(valid_demos, key=lambda item: item.demo_id):
+        dh.update(d.demo_id.encode("utf-8"))
+        for s in d.steps:
+            dh.update(np.asarray(s.eef_pos, dtype=np.float32).tobytes())
+
+    prov = {
+        **_collect_env_provenance(),
+        "split_strategy": "episode_level" if va_demos else "purged_contiguous_single_episode",
+        "train_demo_ids": [d.demo_id for d in tr_demos],
+        "val_demo_ids": [d.demo_id for d in va_demos],
+        "demo_provenance_sha256": dh.hexdigest(),
+        "zero_episode_overlap": set(d.demo_id for d in tr_demos).isdisjoint(d.demo_id for d in va_demos),
+        "obj_id": obj_id,
+        "tray_id": tray_id,
+        "seed": seed,
+    }
+    return train_act_policy(
+        x_tr,
+        y_tr,
+        epochs=epochs,
+        batch_size=batch_size,
+        lr=lr,
+        kl_beta=kl_beta,
+        seed=seed,
+        save_path=save_path,
+        val_obs_arr=x_va,
+        val_act_chunks=y_va,
+        provenance=prov,
+    )
 
 
 def train_act_policy(
@@ -306,8 +428,15 @@ def train_act_policy(
     kl_beta: float = 0.05,
     seed: int = 42,
     save_path: str | Path | None = None,
+    episode_ids: np.ndarray | list[str] | None = None,
+    val_obs_arr: np.ndarray | None = None,
+    val_act_chunks: np.ndarray | None = None,
+    provenance: dict[str, Any] | None = None,
 ) -> tuple[ObjectCentricACTPolicy, TrainReport]:
-    """Trains ObjectCentricACTPolicy cleanly on CPU with train/val split & checkpointing."""
+    """
+    Trains ObjectCentricACTPolicy cleanly on CPU with LEAK-FREE episode-level train/val split
+    and full checkpoint provenance (fixes I6!).
+    """
     t0 = time.monotonic()
     torch.manual_seed(seed)
     np.random.seed(seed)
@@ -316,24 +445,57 @@ def train_act_policy(
     if n < 8:
         raise ValueError(f"Insufficient training samples for ACT-mini: {n}")
 
-    # Deterministic 85/15 train/val split
-    perm = np.random.permutation(n)
-    n_val = max(1, int(0.15 * n))
-    val_idx = perm[:n_val]
-    tr_idx = perm[n_val:]
+    chunk_sz = int(act_chunks.shape[1])
+    train_eps: list[str] = []
+    val_eps: list[str] = []
+    split_strategy = "episode_level"
 
-    x_tr, y_tr = obs_arr[tr_idx], act_chunks[tr_idx]
-    x_va, y_va = obs_arr[val_idx], act_chunks[val_idx]
+    if val_obs_arr is not None and val_act_chunks is not None and len(val_obs_arr) > 0:
+        x_tr, y_tr = obs_arr, act_chunks
+        x_va, y_va = val_obs_arr, val_act_chunks
+        split_strategy = str((provenance or {}).get("split_strategy", "episode_level"))
+        train_eps = list((provenance or {}).get("train_demo_ids", []))
+        val_eps = list((provenance or {}).get("val_demo_ids", []))
+        zero_overlap = bool((provenance or {}).get("zero_episode_overlap", set(train_eps).isdisjoint(val_eps)))
+    else:
+        ep_arr = np.asarray(episode_ids, dtype=object) if episode_ids is not None else _infer_episode_ids_from_obs(obs_arr)
+        unique_eps = list(dict.fromkeys(str(e) for e in ep_arr))
+        if len(unique_eps) >= 2:
+            rng = np.random.default_rng(seed)
+            perm_eps = [unique_eps[int(i)] for i in rng.permutation(len(unique_eps))]
+            n_val_ep = max(1, min(len(unique_eps) - 1, int(round(0.2 * len(unique_eps)))))
+            val_ep_set = set(perm_eps[:n_val_ep])
+            val_mask = np.array([str(e) in val_ep_set for e in ep_arr], dtype=bool)
+            tr_mask = ~val_mask
+            x_tr, y_tr = obs_arr[tr_mask], act_chunks[tr_mask]
+            x_va, y_va = obs_arr[val_mask], act_chunks[val_mask]
+            train_eps = sorted(set(unique_eps) - val_ep_set)
+            val_eps = sorted(val_ep_set)
+            split_strategy = "episode_ids" if episode_ids is not None else "inferred_episode_level"
+            zero_overlap = set(train_eps).isdisjoint(set(val_eps))
+        else:
+            # Single-episode fallback: contiguous tail split with chunk_size purge gap (NEVER random permutation!)
+            n_val = max(1, int(0.15 * n))
+            purge = min(chunk_sz, max(1, n - n_val - 4))
+            tr_end = max(4, n - n_val - purge)
+            x_tr, y_tr = obs_arr[:tr_end], act_chunks[:tr_end]
+            x_va, y_va = obs_arr[n - n_val :], act_chunks[n - n_val :]
+            split_strategy = "purged_contiguous_single_episode"
+            train_eps = [f"{unique_eps[0]}:0..{tr_end}"]
+            val_eps = [f"{unique_eps[0]}:{n - n_val}..{n}"]
+            zero_overlap = True
 
     model = ObjectCentricACTPolicy(obs_dim=obs_arr.shape[1], act_dim=act_chunks.shape[2], chunk_size=act_chunks.shape[1])
     with torch.no_grad():
         model.obs_mean.copy_(torch.from_numpy(x_tr.mean(axis=0)))
-        model.obs_std.copy_(torch.from_numpy(np.maximum(x_tr.std(axis=0), 1e-4)))
+        # Physically meaningful std floor (0.05) prevents 1e-4 blow-up on features constant within 1-2 demos!
+        model.obs_std.copy_(torch.from_numpy(np.maximum(x_tr.std(axis=0), 0.05)))
         flat_y = y_tr.reshape(-1, y_tr.shape[-1])
         model.act_mean.copy_(torch.from_numpy(flat_y.mean(axis=0)))
-        model.act_std.copy_(torch.from_numpy(np.maximum(flat_y.std(axis=0), 1e-4)))
+        model.act_std.copy_(torch.from_numpy(np.maximum(flat_y.std(axis=0), 1e-3)))
 
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    eff_wd = 2e-2 if len(x_tr) < 250 else 1e-3
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=eff_wd)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs))
     tr_loader = DataLoader(
         TensorDataset(torch.from_numpy(x_tr), torch.from_numpy(y_tr)),
@@ -387,6 +549,17 @@ def train_act_policy(
         model.load_state_dict(best_state)
 
     ckpt_str = ""
+    ckpt_sha = ""
+    full_prov = {
+        **_collect_env_provenance(),
+        **(provenance or {}),
+        "split_strategy": split_strategy,
+        "train_demo_ids": train_eps,
+        "val_demo_ids": val_eps,
+        "zero_episode_overlap": zero_overlap,
+        "params_count": model.count_parameters(),
+        "seed": seed,
+    }
     if save_path is not None:
         sp = Path(save_path)
         sp.parent.mkdir(parents=True, exist_ok=True)
@@ -398,10 +571,12 @@ def train_act_policy(
                 "chunk_size": model.chunk_size,
                 "d_model": model.d_model,
                 "latent_dim": model.latent_dim,
+                "provenance": full_prov,
             },
             str(sp),
         )
         ckpt_str = str(sp)
+        ckpt_sha = _compute_file_sha256_local(sp)
 
     elapsed = round(time.monotonic() - t0, 2)
     return model, TrainReport(
@@ -417,6 +592,11 @@ def train_act_policy(
         checkpoint_path=ckpt_str,
         device="cpu",
         loss_curve=curve,
+        split_strategy=split_strategy,
+        train_episodes=train_eps,
+        val_episodes=val_eps,
+        zero_episode_overlap=zero_overlap,
+        checkpoint_sha256=ckpt_sha,
     )
 
 

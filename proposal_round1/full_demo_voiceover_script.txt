@@ -36,6 +36,7 @@ Món chưa dạy thì robot từ chối và nói lý do. Nghe chữ dừng, robo
 
 [16 đến 20. Phần nghiên cứu nền]
 Studio còn có hai bàn tay robot năm ngón. Ghi lại một thao tác, mô tả bằng một câu, phần mềm sửa rồi chạy thử ba mươi lượt. Kết quả được lưu vào thư viện và đóng gói theo chuẩn LeRobot.
+(Không đọc số lượt đạt trên hình: con số này thay đổi mạnh giữa các lần quay, có lần 14/30, có lần 30/30.)
 
 [21, 22. Bản thử gói thiết bị]
 Đây là bản thử cho Vòng 2, mới chạy trong mô phỏng bằng lệnh có sẵn. Robot xếp modem, hộp cáp và nguồn vào một hộp. Khách hủy gói, robot trả từng món về chỗ cũ. Tạo gói bằng lời nói và chỉ tay thì chưa làm.

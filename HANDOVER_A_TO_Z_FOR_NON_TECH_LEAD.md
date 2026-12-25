@@ -4,7 +4,7 @@
 > **Cuộc thi:** **VNPT AI Hackathon 2026 - "Sovereign Intelligence, NOW!"**
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) - Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
 > **Phiên bản tài liệu:** `v10.1` (Cập nhật ngày 24/12/2026 - nhánh `feat/v10.1-audit-driven-upgrade`, tách từ baseline đóng băng `v10.0` tại commit `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`)
-> **Bằng chứng kiểm thử:** **`84/122` bài đã đạt trên bản này**, 38 bài còn lại đang chạy lại (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
+> **Bằng chứng kiểm thử:** **`122/122 pytest PASS`** (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
 > **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn 26/12/2026.
 
 ---
@@ -108,7 +108,7 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 
 | Hạng mục / Thí nghiệm | Kết quả chính (`VERIFIED`) | Chi tiết kỹ thuật & ý nghĩa |
 | :--- | :--- | :--- |
-| **Toàn bộ kiểm thử `pytest`** | **`84/122` đã đạt trên bản này**, 38 bài đang chạy lại (25/12/2026) | `48` test có từ 24/12 + `28` test cho các lỗi sửa ngày 25/12 + `46` test cho phần nói và chỉ tay. |
+| **Toàn bộ kiểm thử `pytest`** | **`122/122 PASS`** (25/12/2026) | `48` test có từ 24/12 + `28` test cho các lỗi sửa ngày 25/12 + `46` test cho phần nói và chỉ tay. |
 | **Nói và chỉ tay ở trạm** (bàn tay dựng 3D, 20 bố cục mới) | Trúng `92/120`, không đọc được tay `28`, nhầm `0` | Chỉ món `70/80`, chỉ khay `22/40`. Chưa thử với bàn tay, webcam và giọng nói thật. |
 | **ACT-mini (`190.373` tham số)** | `val_loss`: **`0,4119 -> 0,1785`** (`19,45s` CPU) | Tách nguyên episode: `6` train (`737` windows) / `2` val (`244` windows), **`zero_episode_overlap = true`**, SHA-256 checkpoint lưu trong `.pt` (`weights_only=True`). |
 | **Exp A: Tổng quát hóa (`n=40`, `5100..5139`)** | Privileged `ordinary_success`: **`97,5%` (manual), `97,5%` (demo), `100,0%` (demo+ACT)**; Camera RGB-D (`1,42 mm`): **`92,5%-95,0%`**; `raw_replay_shielded`: **`7,5%`**. | `clean_completion` giảm còn **`2,5%-5,0%`** do xung lực va chạm tức thời (xem mục 4.2). McNemar so sánh `clean` với `manual_config`: `p = 1,000`. |

@@ -22,8 +22,8 @@ Nên nộp trước hạn vài tiếng. Các mục đánh dấu **[ĐỘI]** ch�
 - [ ] **[ĐỘI]** Bật micro và webcam ở trạm, tự thử nói và chỉ tay. Phần này mới thử bằng bàn tay và câu nói giả lập, chưa ai thử thật.
 - [ ] Không có câu nào nói đã chạy robot thật, đã dùng API VNPT thật hoặc đã khảo sát, trừ khi đội đã làm.
 - [ ] **[ĐỘI]** Xem và nộp video mới `V-Mimic_Station_Demo.mp4` (có phụ đề, chưa có tiếng; lời đọc gợi ý trong `video_voiceover_script.txt`). Không nộp `V-Mimic_PoC_Highlight.mp4`: đó là câu chuyện nhà máy của bản v9.0.
-- [ ] **[ĐỘI]** Xem `V-Mimic_Full_Demo.mp4` (gần 4 phút, có phụ đề, chưa có tiếng; lời đọc trong `full_demo_voiceover_script.txt`): đủ mọi tính năng, để cho giám khảo xem. Vòng 1 khuyên video 2–3 phút, nên nếu cổng nộp giới hạn thời lượng thì dùng bản ngắn 36 giây ở trên hoặc cắt bớt phần 11–15.
-- [ ] Chạy kiểm thử (mất vài phút, nên chạy từng tệp nếu máy chậm):
+- [ ] **[ĐỘI]** Xem `V-Mimic_Full_Demo.mp4` (gần 5 phút rưỡi, có phụ đề, chưa có tiếng; lời đọc trong `full_demo_voiceover_script.txt`): đủ mọi tính năng, để cho giám khảo xem. Vòng 1 khuyên video 2–3 phút, nên nếu cổng nộp giới hạn thời lượng thì dùng bản ngắn 36 giây ở trên hoặc cắt bớt phần 16–22.
+- [ ] Chạy kiểm thử (nên tắt chương trình nặng khác: máy quá tải làm 2 bài có giới hạn thời gian báo lỗi):
 
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests -q

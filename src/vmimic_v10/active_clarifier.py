@@ -23,6 +23,7 @@ v10.1 Upgrades (I7, I9):
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -37,6 +38,12 @@ HYPOTHESES = (
     "CATEGORY_FIBER_HOME",
     "CATEGORY_EXPRESS",
 )
+
+_SOURCE = r"\b(?:từ|khỏi)\s+(?:trong\s+|cái\s+)?(?:khay|hộp|rổ|thùng|bên|màu)\b"
+_SOURCE_THEN_DEST = re.compile(
+    _SOURCE + r".{0,30}?\s(?P<dst>(?:(?:bỏ|để|đặt|chuyển|đưa|cho|xếp|cất)\s+)?(?:sang|qua|vào|về|đến|tới)\b)"
+)
+_SOURCE_ONLY = re.compile(_SOURCE)
 
 HYPOTHESIS_LABELS_VI: dict[str, str] = {
     "ALWAYS_COLOR_RED": "Luôn đặt vào khay MÀU ĐỎ (bất kể trái/phải)",
@@ -192,6 +199,12 @@ class ActiveSkillClarifier:
         if any(k in txt for k in ("tùy ý", "tuy y", "để đại", "de dai", "khay nào cũng được", "sao cũng được", "đâu cũng được")):
             return None, True, "vague_noncommittal_instruction"
 
+        # "từ khay đỏ sang khay xanh": the tray after "từ" is the source, not a competing destination.
+        negation_txt = txt
+        txt, n_src = _SOURCE_THEN_DEST.subn(r"\g<dst>", txt)
+        if n_src == 0 and _SOURCE_ONLY.search(txt):
+            return None, True, "source_given_without_destination"
+
         has_red = any(k in txt for k in ("khay đỏ", "màu đỏ", "hộp đỏ", "rổ đỏ", "red"))
         has_blue = any(k in txt for k in ("khay xanh", "màu xanh", "hộp xanh", "rổ xanh", "blue"))
         has_left = any(k in txt for k in ("bên trái", "khay trái", "hộp trái", "left"))
@@ -199,7 +212,7 @@ class ActiveSkillClarifier:
         has_nearest = any(k in txt for k in ("gần nhất", "nearest", "closest"))
         has_fiber = any(k in txt for k in ("fiber", "gia đình", "home", "nhóm", "loại", "category", "phân loại"))
         has_express = any(k in txt for k in ("doanh nghiệp", "business", "express", "nhanh"))
-        has_neg = any(k in txt for k in ("không phải", "đừng đặt", "đừng để", "khong phai", "dung dat", "trừ khay", "avoid "))
+        has_neg = any(k in negation_txt for k in ("không phải", "đừng đặt", "đừng để", "khong phai", "dung dat", "trừ khay", "avoid "))
 
         if has_neg:
             return None, True, "negated_instruction_requires_confirmation"
@@ -236,6 +249,16 @@ class ActiveSkillClarifier:
         if len(candidates) > 1:
             return None, True, f"multiple_competing_rules:{','.join(candidates)}"
         return None, False, ""
+
+    def describes_taught_tray(
+        self, text_vi: str, tray_id: str, obj_pos_xy: tuple[float, float] | np.ndarray, trays: dict[str, dict[str, Any]]
+    ) -> bool:
+        """True when the sentence names the taught tray in several ways that agree, e.g. "khay đỏ bên trái"."""
+        _, _, reason = self.detect_language_rule_and_contradiction(text_vi)
+        kind, _, rules = reason.partition(":")
+        return kind == "multiple_competing_rules" and all(
+            predict_tray_for_hypothesis(h, obj_pos_xy, trays) == tray_id for h in rules.split(",")
+        )
 
     def update_from_language(
         self,
@@ -329,7 +352,7 @@ class ActiveSkillClarifier:
                 "prediction_set": sorted(trays.keys()),
                 "tray_probabilities": {},
                 "competing": [],
-                "question_vi": f"Có mâu thuẫn trong quy tắc chọn khay ({state.conflict_reason}). Anh/chị vui lòng xác nhận rõ 1 khay duy nhất.",
+                "question_vi": "Quy tắc chọn khay đang mâu thuẫn hoặc chưa rõ. Anh/chị vui lòng nói rõ một khay đích duy nhất.",
                 "options_vi": [
                     {"hypothesis": "ALWAYS_COLOR_RED", "tray_id": "tray_red", "label_vi": HYPOTHESIS_LABELS_VI["ALWAYS_COLOR_RED"]},
                     {"hypothesis": "ALWAYS_COLOR_BLUE", "tray_id": "tray_blue", "label_vi": HYPOTHESIS_LABELS_VI["ALWAYS_COLOR_BLUE"]},

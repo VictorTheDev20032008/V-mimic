@@ -669,11 +669,20 @@
 
   $("btnRecord").addEventListener("click", async () => {
     setError("");
-    const r = await fetch("/api/record/start", { method: "POST" });
-    if (r.ok) {
+    $("btnRecord").disabled = true;
+    try {
+      const r = await fetch("/api/record/start", { method: "POST" });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.detail || "Không bắt đầu ghi được");
+      }
       startVoiceCapture();
       $("btnRecord").classList.add("hidden");
       $("btnStopRecord").classList.remove("hidden");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      $("btnRecord").disabled = false;
     }
   });
 
@@ -1219,7 +1228,9 @@
         body: JSON.stringify({ robot_filter: $("expRobotFilter").value }),
       });
       const data = await r.json();
-      $("exportJsonBox").textContent = JSON.stringify(data, null, 2);
+      // Chỉ hiện tên tệp, không hiện đường dẫn thư mục của máy chủ.
+      const nameOnly = (k, v) => (["dataset_dir", "zip_path"].includes(k) ? String(v).split(/[\\/]/).pop() : v);
+      $("exportJsonBox").textContent = JSON.stringify(data, nameOnly, 2);
       $("exportJsonBox").classList.remove("hidden");
       if (data.zip_url) {
         $("btnDownloadZip").href = data.zip_url;

@@ -1,47 +1,48 @@
-# Bộ 8 Câu Hỏi Khảo Sát Xác Thực Vấn Đề (Dùng Tạo Google Form Trong 3 Phút)
+# Khảo sát nhân viên quầy dịch vụ và cửa hàng (8 câu, khoảng 2 phút)
 
-> **Mục đích:** Thu thập nhanh **3 đến 5 phản hồi thực tế** (từ giảng viên tự động hóa/AI, kỹ sư tích hợp hệ thống, quản lý xưởng hoặc sinh viên năm cuối ngành Cơ điện tử/Robotics) trong ngày **23–24/12/2026** để bổ sung trích dẫn xác thực thực địa vào **Mục 1.3 (10 điểm)** trước hạn nộp 26/12.
+**Mục đích:** kiểm tra ba giả định trong hồ sơ: quy tắc chia bộ thiết bị đổi thường xuyên, việc chuẩn bị tốn thời gian, và nhân viên muốn tự đổi việc cho robot.
 
----
+**Người trả lời:** nhân viên quầy, nhân viên kho hoặc quản lý tại điểm giao dịch viễn thông, cửa hàng điện thoại, cửa hàng bán lẻ. Cần ít nhất 3 đến 5 người.
 
-## Thông tin đầu form
-* **Tiêu đề Form:** Khảo sát nhanh về Nút cổ chai Dữ liệu & Chi phí Tự động hóa bằng Robot AI tại Việt Nam (VNPT AI Hackathon 2026)
-* **Thời gian trả lời:** Khoảng 2 phút (8 câu trắc nghiệm + 1 câu góp ý mở).
+**Quy tắc sử dụng:** chỉ đưa câu trả lời thật vào hồ sơ, ghi rõ số người trả lời, không ghi tên khi chưa có đồng ý.
 
-## Danh sách 8 câu hỏi
+## Lời mở đầu của biểu mẫu
 
-1. **Vai trò hiện tại của Anh/Chị?**
-   * ( ) Kỹ sư tự động hóa / Tích hợp hệ thống (SI) / Vận hành nhà máy
-   * ( ) Giảng viên / Nhà nghiên cứu AI, Robotics, Cơ điện tử
-   * ( ) Chủ doanh nghiệp / Quản lý sản xuất, kho vận, bán lẻ
-   * ( ) Sinh viên năm 3–4 / Học viên cao học chuyên ngành liên quan
+> Nhóm sinh viên đang tìm hiểu việc chuẩn bị bộ thiết bị tại quầy cho cuộc thi VNPT AI Hackathon 2026. Khảo sát không thu tên, số điện thoại hay email. Câu trả lời chỉ dùng cho hồ sơ dự thi và được xóa sau cuộc thi. Bạn có thể dừng bất cứ lúc nào.
+>
+> ( ) Tôi đồng ý tham gia
 
-2. **Theo Anh/Chị, tại sao nhiều công đoạn lặp đi lặp lại trong sản xuất & đóng gói tại Việt Nam (lắp đầu nối, xếp khay kitting, chia chọn hàng hóa) vẫn phải làm thủ công dù cánh tay robot ngày càng rẻ?** *(Chọn nhiều đáp án)*
-   * [ ] Mẫu mã sản phẩm thay đổi thường xuyên, chi phí lập trình lại kịch bản cứng quá cao
-   * [ ] Thiếu kỹ sư chuyên sâu để cấu hình và tinh chỉnh thao tác khéo léo
-   * [ ] Chi phí thu thập dữ liệu dạy Robot AI (teleop, phần cứng cảm biến) quá đắt
-   * [ ] Lo ngại dừng dây chuyền ảnh hưởng tiến độ đơn hàng
+## Câu hỏi
 
-3. **Mức độ nghiêm trọng của bài toán thiếu hụt & nhảy việc lao động phổ thông (hoặc chi phí đào tạo lại công nhân mới) tại các khu công nghiệp/kho vận hiện nay?**
-   * Thang 1 (Không nghiêm trọng) → 5 (Rất nghiêm trọng)
+1. **Công việc của bạn?**
+   ( ) Nhân viên quầy ( ) Nhân viên kho ( ) Quản lý ( ) Khác
 
-4. **Khi ứng dụng Camera AI / Video công nhân thao tác để huấn luyện Robot AI, mối lo ngại lớn nhất của doanh nghiệp là gì?** *(Chọn tối đa 2)*
-   * [ ] Rò rỉ bí mật công nghệ dây chuyền ra máy chủ nước ngoài
-   * [ ] Vi phạm quyền riêng tư / hình ảnh cá nhân công nhân (Nghị định 13/2023/NĐ-CP)
-   * [ ] Quỹ đạo robot học từ video bị sai vật lý, gây va chạm hỏng hàng
-   * [ ] Công nhân không biết sử dụng thiết bị đeo phức tạp (kính VR, găng tay cảm biến)
+2. **Mỗi ngày nơi bạn làm chuẩn bị khoảng bao nhiêu bộ thiết bị hoặc đơn hàng nhiều món?**
+   ( ) Dưới 10 ( ) 10–50 ( ) 51–150 ( ) Trên 150
 
-5. **Nếu có phần mềm chỉ cần quay video bằng điện thoại/camera sẵn có + công nhân nói tiếng Việt hướng dẫn, tự làm mờ khuôn mặt, tự nhân bản thành 100+ bài tập trong mô phỏng vật lý (không cần mua phần cứng thu dữ liệu), Anh/Chị đánh giá mức độ hữu ích thế nào?**
-   * Thang 1 (Không hữu ích) → 5 (Rất hữu ích)
+3. **Chuẩn bị xong một bộ mất khoảng bao lâu?**
+   ( ) Dưới 1 phút ( ) 1–3 phút ( ) 3–5 phút ( ) Trên 5 phút
 
-6. **Việc giữ toàn bộ dữ liệu trên hạ tầng nội địa (VNPT Cloud / On-Premise) và tự động ẩn danh khuôn mặt theo Nghị định 13/2023 có phải là yếu tố bắt buộc để doanh nghiệp Việt Nam/FDI chấp nhận thử nghiệm không?**
-   * ( ) Rất bắt buộc
-   * ( ) Quan trọng, tạo lợi thế cạnh tranh lớn
-   * ( ) Không quá quan trọng
+4. **Cách chia hoặc thành phần của bộ thay đổi thường xuyên đến mức nào?**
+   ( ) Hằng ngày ( ) Hằng tuần ( ) Hằng tháng ( ) Hiếm khi
 
-7. **Với một giải pháp giúp rút ngắn thời gian dạy kỹ năng mới cho trạm robot từ vài tuần xuống còn 1–2 ngày, mức ngân sách/mô hình chi trả nào hợp lý nhất cho doanh nghiệp SME/SI tại Việt Nam?**
-   * ( ) Trả phí thuê bao SaaS theo tháng (30–100 triệu VNĐ/tháng tùy quy mô)
-   * ( ) Trả theo từng gói dự án/tác vụ triển khai
-   * ( ) Mua bản quyền triển khai nội bộ (On-Premise License) theo năm
+5. **Trong tháng vừa qua, bạn gặp trường hợp thiếu hoặc nhầm món bao nhiêu lần?**
+   ( ) Không có ( ) 1–3 lần ( ) 4–10 lần ( ) Trên 10 lần
 
-8. **Câu hỏi mở (lấy trích dẫn trực tiếp đưa vào Proposal):** *Theo Anh/Chị, công đoạn lặp lại nào trong sản xuất hoặc bán lẻ/kho vận tại Việt Nam nên được ưu tiên thử nghiệm nền tảng này đầu tiên?*
+6. **Nếu có robot hỗ trợ, bạn muốn đổi việc cho nó bằng cách nào?** (chọn tối đa 2)
+   [ ] Nói [ ] Vừa nói vừa chỉ tay [ ] Bấm trên màn hình [ ] Để kỹ thuật viên làm
+
+7. **Điều gì làm bạn lo nhất khi làm việc cạnh robot?** (chọn tối đa 2)
+   [ ] Va vào người [ ] Làm hỏng thiết bị [ ] Hiểu sai lời nói [ ] Camera ghi hình [ ] Mất thêm thời gian
+
+8. **Công việc lặp lại nào ở chỗ bạn nên thử với robot đầu tiên?** (câu trả lời mở)
+
+## Đưa kết quả vào hồ sơ
+
+| Câu | Dùng để thay giả định nào |
+| :---: | :--- |
+| 2, 3 | Số bộ mỗi ngày và thời gian mỗi bộ trong bảng hòa vốn (mục 7) |
+| 4 | Lý do cần đổi quy tắc nhanh (mục 2.1) |
+| 5 | Chi phí nhầm món, hiện chưa tính vào bảng hòa vốn |
+| 6 | Mức ưu tiên của tính năng vừa nói vừa chỉ (mục 6) |
+| 7 | Danh sách rủi ro (mục 8) |

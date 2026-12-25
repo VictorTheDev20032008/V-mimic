@@ -1,0 +1,1578 @@
+{
+ "simulation_only": true,
+ "git_commit": "2e07cd599cb0d16d96250d9c46a7555fd89d239d",
+ "summary": {
+  "privileged": {
+   "placed": {
+    "ok": 44,
+    "n": 50,
+    "ci95": [
+     76.2,
+     94.4
+    ]
+   },
+   "clean": {
+    "ok": 23,
+    "n": 50,
+    "ci95": [
+     33.0,
+     59.6
+    ]
+   },
+   "disturbance_happened": 50,
+   "not_placed_stopped_safely_or_asked": 6,
+   "not_placed": 6,
+   "by_mode": {
+    "object_moved": {
+     "ok": 9,
+     "n": 10,
+     "ci95": [
+      59.6,
+      98.2
+     ]
+    },
+    "grasp_missed": {
+     "ok": 9,
+     "n": 10,
+     "ci95": [
+      59.6,
+      98.2
+     ]
+    },
+    "object_dropped": {
+     "ok": 7,
+     "n": 10,
+     "ci95": [
+      39.7,
+      89.2
+     ]
+    },
+    "obstacle": {
+     "ok": 9,
+     "n": 10,
+     "ci95": [
+      59.6,
+      98.2
+     ]
+    },
+    "target_moved": {
+     "ok": 10,
+     "n": 10,
+     "ci95": [
+      72.2,
+      100.0
+     ]
+    }
+   }
+  },
+  "camera": {
+   "placed": {
+    "ok": 42,
+    "n": 50,
+    "ci95": [
+     71.5,
+     91.7
+    ]
+   },
+   "clean": {
+    "ok": 16,
+    "n": 50,
+    "ci95": [
+     20.8,
+     45.8
+    ]
+   },
+   "disturbance_happened": 50,
+   "not_placed_stopped_safely_or_asked": 8,
+   "not_placed": 8,
+   "by_mode": {
+    "object_moved": {
+     "ok": 7,
+     "n": 10,
+     "ci95": [
+      39.7,
+      89.2
+     ]
+    },
+    "grasp_missed": {
+     "ok": 8,
+     "n": 10,
+     "ci95": [
+      49.0,
+      94.3
+     ]
+    },
+    "object_dropped": {
+     "ok": 8,
+     "n": 10,
+     "ci95": [
+      49.0,
+      94.3
+     ]
+    },
+    "obstacle": {
+     "ok": 9,
+     "n": 10,
+     "ci95": [
+      59.6,
+      98.2
+     ]
+    },
+    "target_moved": {
+     "ok": 10,
+     "n": 10,
+     "ci95": [
+      72.2,
+      100.0
+     ]
+    }
+   }
+  }
+ },
+ "trials": [
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5400,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "OBJECT_MOVED",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 695.3
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5401,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 483.3
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5402,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 29.4
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5403,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 48.4
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5404,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 32.5
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5405,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 522.2
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5406,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 305.5
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5407,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 47.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5408,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 36.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_moved",
+   "seed": 5409,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 58.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5420,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 37.2
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5421,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 28.4
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5422,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 21.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5423,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 34.4
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5424,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 42.7
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5425,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 35.6
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5426,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 931.7
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5427,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 29.3
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5428,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 540.1
+  },
+  {
+   "setup": "privileged",
+   "mode": "grasp_missed",
+   "seed": 5429,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 701.3
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5440,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 54.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5441,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 41.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5442,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "FORCE_LIMIT",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 506.1
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5443,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "GRASP_MISSED",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 697.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5444,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED",
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 1418.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5445,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 873.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5446,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 1052.5
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5447,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 42.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5448,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 51.7
+  },
+  {
+   "setup": "privileged",
+   "mode": "object_dropped",
+   "seed": 5449,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 549.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5460,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 27.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5461,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "OBSTACLE_DETECTED",
+    "OBJECT_MOVED",
+    "OBJECT_MOVED",
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 908.3
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5462,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 32.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5463,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 43.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5464,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 45.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5465,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 35.2
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5466,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 30.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5467,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 37.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5468,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 33.8
+  },
+  {
+   "setup": "privileged",
+   "mode": "obstacle",
+   "seed": 5469,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 45.5
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5480,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 29.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5481,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 27.4
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5482,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 38.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5483,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 35.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5484,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 44.6
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5485,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 21.2
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5486,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 33.2
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5487,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 19.9
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5488,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 35.0
+  },
+  {
+   "setup": "privileged",
+   "mode": "target_moved",
+   "seed": 5489,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 29.1
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5500,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 755.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5501,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 417.9
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5502,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "OBJECT_MOVED",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 879.5
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5503,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "OBJECT_MOVED",
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 567.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5504,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "OBJECT_MOVED",
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 391.7
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5505,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 48.0
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5506,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 26.2
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5507,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "GRASP_MISSED",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 1204.0
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5508,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBJECT_MOVED"
+   ],
+   "peak_transient_n": 49.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_moved",
+   "seed": 5509,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBJECT_MOVED",
+    "FORCE_LIMIT",
+    "OBJECT_DROPPED"
+   ],
+   "peak_transient_n": 643.2
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5520,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 1387.7
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5521,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 841.9
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5522,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 0,
+   "failures": [],
+   "peak_transient_n": 669.6
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5523,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 618.0
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5524,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 1512.8
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5525,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "FORCE_LIMIT",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 1045.2
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5526,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 0,
+   "failures": [],
+   "peak_transient_n": 605.4
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5527,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 1461.7
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5528,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 1571.6
+  },
+  {
+   "setup": "camera",
+   "mode": "grasp_missed",
+   "seed": 5529,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 1015.9
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5540,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 33.1
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5541,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 977.3
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5542,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 37.0
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5543,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 45.2
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5544,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 39.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5545,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 37.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5546,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 38.4
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5547,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "GRASP_MISSED"
+   ],
+   "peak_transient_n": 55.2
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5548,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 3,
+   "failures": [
+    "GRASP_MISSED",
+    "FORCE_LIMIT",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 614.3
+  },
+  {
+   "setup": "camera",
+   "mode": "object_dropped",
+   "seed": 5549,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 2,
+   "failures": [
+    "GRASP_MISSED",
+    "OBJECT_DROPPED"
+   ],
+   "peak_transient_n": 335.7
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5560,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 26.8
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5561,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 26.6
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5562,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 37.2
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5563,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 38.9
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5564,
+   "disturbed": true,
+   "placed": false,
+   "clean": false,
+   "final_mode": "SAFE_STOP",
+   "retries": 3,
+   "failures": [
+    "OBSTACLE_DETECTED",
+    "OBJECT_DROPPED",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 108.4
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5565,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 144.5
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5566,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 31.1
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5567,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 2,
+   "failures": [
+    "OBSTACLE_DETECTED",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "peak_transient_n": 432.5
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5568,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 42.7
+  },
+  {
+   "setup": "camera",
+   "mode": "obstacle",
+   "seed": 5569,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "OBSTACLE_DETECTED"
+   ],
+   "peak_transient_n": 35.9
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5580,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 49.1
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5581,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 40.2
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5582,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 30.4
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5583,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 36.0
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5584,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 24.1
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5585,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 33.3
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5586,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 20.1
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5587,
+   "disturbed": true,
+   "placed": true,
+   "clean": false,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "FORCE_LIMIT"
+   ],
+   "peak_transient_n": 1630.9
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5588,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 35.0
+  },
+  {
+   "setup": "camera",
+   "mode": "target_moved",
+   "seed": 5589,
+   "disturbed": true,
+   "placed": true,
+   "clean": true,
+   "final_mode": "SUCCESS",
+   "retries": 1,
+   "failures": [
+    "TARGET_MOVED"
+   ],
+   "peak_transient_n": 26.2
+  }
+ ]
+}

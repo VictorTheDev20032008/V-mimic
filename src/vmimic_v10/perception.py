@@ -55,6 +55,10 @@ class DetectedEntity:
         }
 
 
+# Below this length/width ratio an item counts as square (the closest rectangular item is 1.3).
+SQUARE_ASPECT = 1.15
+
+
 class CameraObjectDetector:
     """Projects overhead RGB-D MuJoCo frames into metric 3D object & tray detections."""
 
@@ -89,7 +93,7 @@ class CameraObjectDetector:
         return pts_cam @ cam_rot.T + cam_pos[None, :]
 
     @staticmethod
-    def _estimate_pca_yaw(pts_xy: np.ndarray) -> tuple[float, float, float]:
+    def _estimate_yaw(pts_xy: np.ndarray) -> tuple[float, float, float]:
         if len(pts_xy) < 6:
             return 0.0, 0.04, 0.04
         c = pts_xy.mean(axis=0)
@@ -108,6 +112,11 @@ class CameraObjectDetector:
         proj_min = d @ vecs[:, order[1]]
         len_maj = float(np.percentile(proj_maj, 97) - np.percentile(proj_maj, 3))
         len_min = float(np.percentile(proj_min, 97) - np.percentile(proj_min, 3))
+        if len_maj < SQUARE_ASPECT * len_min:
+            # A square top (cable pack) has no major axis, so PCA returns an arbitrary angle and the jaws
+            # close on a corner. Use the edges instead; either pair of faces is a valid grasp.
+            edge_deg = cv2.minAreaRect((pts_xy * 1000.0).astype(np.float32))[2]
+            yaw = math.radians((edge_deg + 45.0) % 90.0 - 45.0)
         return yaw, max(len_maj, 0.02), max(len_min, 0.02)
 
     @staticmethod
@@ -186,7 +195,7 @@ class CameraObjectDetector:
             cy = float(np.median(pts[:, 1]))
             z_top = float(np.percentile(pts[:, 2], 88))
             cz = max(0.008, 0.5 * z_top)
-            yaw, lmaj, lmin = self._estimate_pca_yaw(pts[:, :2])
+            yaw, lmaj, lmin = self._estimate_yaw(pts[:, :2])
 
             bx = int(stats[best_i, cv2.CC_STAT_LEFT])
             by = int(stats[best_i, cv2.CC_STAT_TOP])

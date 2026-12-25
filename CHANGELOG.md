@@ -5,6 +5,27 @@
 
 ---
 
+## Bản v10.1, cập nhật 25/12/2026 — Chạy hai chiều, hỏi lại trước khi đổi quy tắc
+* **Sửa lỗi đánh rơi đồ:** giới hạn tốc độ mang ở 0,35 m/s.
+* **Sửa hai lỗi nhìn:** tay robot dời khỏi khung hình trước khi nhìn; góc xoay của hộp cáp gần vuông tính theo cạnh hộp.
+* **Studio hỏi lại:** câu lệnh trái bài đã dạy phải được xác nhận, trong lúc chờ robot không chạy. Kiểm định lại dùng đúng quy tắc mới.
+* **Sửa nút dạy mặc định:** câu mẫu "khay đỏ bên trái" từng bị coi là mâu thuẫn, làm kỹ năng bị loại 0/5. Giờ hai cách tả cùng một khay được chấp nhận.
+* **Studio ổn định hơn:** sửa lỗi sập khi vẽ hình và lỗi ghi hình trước khi cảnh sẵn sàng.
+* **Hiểu câu "từ khay A sang khay B":** khay sau chữ "từ" là nguồn, không phải đích.
+* **Sửa lỗi ném rơi đồ khi bị chặn đường hoặc khay bị dời:** tay lùi lại quá nhanh nên văng món đang cầm; giờ nhấc lên chậm và giữ nguyên góc. Khi bị quấy giữa chừng, robot hoàn thành 44/50 lượt (trước là 31/50), nhìn bằng camera 42/50.
+* **Đo lại hai chiều:** 112/115 (tay 7 bậc), 109/113 (tay 6 bậc), 109/115 (camera mô phỏng).
+* **Ra lệnh bằng lời nói ở trạm robot:** bật micro rồi nói "chuyển modem sang khay xanh", "chuyển nó sang khay đỏ", "làm ngược lại". Robot nhắc lại điều nó hiểu và chỉ chạy khi được đồng ý. Nói "dừng" thì dừng khẩn cấp ngay, kể cả khi robot đang chạy. Micro tạm dùng dịch vụ nhận giọng nói của trình duyệt.
+* **Chỉ tay để chọn món và khay:** webcam nhìn từ trước mặt hoặc nhìn xuống tấm lót A3 in từ Studio. Giữ yên ngón trỏ để chọn, rồi nói "bỏ cái này vào đây". Hai món sát nhau thì robot hỏi lại. Ảnh webcam xử lý trên máy chạy Studio, không lưu.
+* **Robot nhớ nhiều món:** dạy món mới không làm mất món cũ; món chưa dạy thì robot từ chối. Chạy xong, tay robot dời ra để camera nhìn rõ bàn.
+* **Đo phần chỉ tay bằng bàn tay dựng 3D:** 92/120 lần trúng món hoặc khay, 28 lần không đọc được tay, không lần nào nhầm. Chưa thử với người thật, webcam thật và giọng nói thật. Ở trạm robot chưa trả được món về mặt bàn, chỉ chuyển giữa hai khay.
+* **Bản thử gói thiết bị (chưa có trong Studio):** xếp modem, hộp cáp và nguồn vào một hộp rồi trả về chỗ cũ. Nhìn bằng camera mô phỏng: đủ gói 24/25, trả đủ 18/24. Đây là phần nền cho MVP Vòng 2 "tạo gói bằng cách nói và chỉ tay".
+* **Studio cho xem robot chuyển động** trong lúc chạy, thay vì chỉ hiện hình cuối.
+* **Sửa giao diện Studio:** dòng nhật ký dài không còn đẩy rộng trang, thông báo không còn hiện ký tự lạ `&quot;`, ô xuất dữ liệu không còn lộ đường dẫn thư mục của máy.
+* **Video đủ tính năng** `proposal_round1/V-Mimic_Full_Demo.mp4`, quay bằng `src/record_feature_demo.py`: bấm Studio thật, chỗ nào tua nhanh đều có ghi trên hình.
+* **Hồ sơ Vòng 1 viết lại** theo điểm giao dịch, song ngữ; trang giới thiệu và video mô phỏng mới.
+
+---
+
 ## Phiên bản v9.0 (23/12/2026) — Sửa Sai Quỹ Đạo Bằng Lời Nói, Kho Kinh Nghiệm Tự Học (`Experience Vault`) & Tự Nhận Diện Live Recall (`< 2 ms`)
 * **Hoàn thiện kiến trúc 2 vòng lặp khép kín *Talk · Show · Heal · Remember · Recall*:**
   * **Vòng lặp 1 (Dạy + Lời nói → Tự sửa sai → Nhân bản → Ghi nhớ):** Thu lời nói tiếng Việt song song lúc quay (`Web Speech API vi-VN` + cổng **`VNPT SmartVoice STT`**) → **`VNPT V Swift (120B)`** phân giải mục đích thật (`VoiceIntentSpec`, hỗ trợ cả *Emote 5 ngón* lẫn *thao tác vật lý công nghiệp*) → Chạy lại bản gốc trong MuJoCo để chẩn đoán lỗi CV/độ sâu webcam → **`14_voice_intent_repair.py`** tự sửa quỹ đạo bảo toàn phong cách người (Sim-in-the-Loop + render video **`before_raw.mp4`** đối chiếu Trước/Sau) → Nhân bản song song `30–300` lượt với **piecewise MimicGen** → **`VNPT V Flash (35B)` AI Critic 5 Trục** chọn Best-of-N & xuất gói **`LeRobotDataset v2.1`** kèm `meta/voice_intent.json`.

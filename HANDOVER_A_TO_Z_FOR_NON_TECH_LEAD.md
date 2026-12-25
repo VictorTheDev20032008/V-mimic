@@ -4,7 +4,7 @@
 > **Cuộc thi:** **VNPT AI Hackathon 2026 - "Sovereign Intelligence, NOW!"**
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) - Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
 > **Phiên bản tài liệu:** `v10.1` (Cập nhật ngày 24/12/2026 - nhánh `feat/v10.1-audit-driven-upgrade`, tách từ baseline đóng băng `v10.0` tại commit `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`)
-> **Bằng chứng kiểm thử:** **`48/48 pytest PASS`** (`257,57s`) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
+> **Bằng chứng kiểm thử:** **`122/122 pytest PASS`** (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
 > **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn 26/12/2026.
 
 ---
@@ -42,7 +42,7 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 
 1. **Áp lực nhân lực & chi phí lương:** Theo nghiên cứu nền (`03_market_and_sota_research.md`), Bắc Ninh thiếu vượt **330.000 lao động** và nhiều nhà máy phải chi thưởng tuyển dụng **3-8 triệu VNĐ/người**. **Nghị định 293/2025/NĐ-CP** tăng lương tối thiểu vùng **+7,2%** từ 01/01/2026.
 2. **Khoảng trống mật độ robot (IFR World Robotics 2025/2026):** Mật độ trung bình toàn cầu đạt **152 robot/10.000 công nhân** (Hàn Quốc **1.066**, Singapore **873**, Trung Quốc **193**, Malaysia **101**, Thái Lan **84**); Việt Nam mới ở mức **23-58 robot/10.000 công nhân**.
-3. **Yêu cầu chủ quyền dữ liệu (Nghị định 13/2023/NĐ-CP):** Hình ảnh nhân viên và quy trình tại điểm giao dịch/nhà máy phải được ẩn danh khuôn mặt và ưu tiên lưu trữ nội địa trên hạ tầng VNPT AI / VNPT Cloud.
+3. **Yêu cầu chủ quyền dữ liệu (Luật số 91/2025/QH15, Nghị định 356/2025/NĐ-CP):** Hình ảnh nhân viên và quy trình tại điểm giao dịch/nhà máy phải được ẩn danh khuôn mặt và ưu tiên lưu trữ nội địa trên hạ tầng VNPT AI / VNPT Cloud.
 
 ### 2.2. Hai miền ứng dụng cùng một lõi công nghệ
 
@@ -90,13 +90,26 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 
 ## PHẦN 4: KẾT QUẢ THỰC NGHIỆM `v10.1` & GIỚI HẠN TRUNG THỰC
 
-### 4.1. Bảng kết quả đã kiểm chứng (`VERIFIED` - `outputs/v10_1_benchmarks/`)
+### 4.0. Kết quả mới nhất (25/12/2026): dạy một chiều, chạy cả hai chiều
+
+Đây là bộ số dùng trong hồ sơ dự thi. Mỗi món được dạy một lần từ bàn vào khay đỏ, rồi chạy bàn → đỏ → xanh → đỏ ở 10 bố cục mới.
+
+| Cấu hình | Đặt đúng khay | Khoảng tin cậy 95% | Đúng và không va chạm mạnh |
+| :--- | :--- | :--- | :--- |
+| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
+| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% | 85/115 |
+
+Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nhanh, tay robot che camera, và nhìn sai góc xoay của hộp cáp. Studio cũng đã biết hỏi lại khi câu lệnh trái bài đã dạy.
+
+### 4.1. Lần đo trước đó (24/12/2026, một chiều, trước khi sửa ba lỗi trên)
 
 *Mã lần chạy:* `run_id = v10_1_27e9317779` (`git_commit = 9362da57d73fead78d6fcb1844fa6ed61311d133`), `1208,7s` trên CPU, RAM đỉnh `80,8 MB`, **đối soát `480/480` dòng `traces.jsonl` (`0` sai lệch)**. Bộ seed mới tách biệt hoàn toàn với `v10.0` (`1000..3899`) và Codex (`4000..4399`).
 
 | Hạng mục / Thí nghiệm | Kết quả chính (`VERIFIED`) | Chi tiết kỹ thuật & ý nghĩa |
 | :--- | :--- | :--- |
-| **Toàn bộ kiểm thử `pytest`** | **`48/48 PASS`** (`257,57s`) | `33/33` test cũ (`v9.0`/`v10.0` không sửa) + `15/15` test âm/an toàn/đánh giá/dạy mục tiêu mới của `v10.1`. |
+| **Toàn bộ kiểm thử `pytest`** | **`122/122 PASS`** (25/12/2026) | `48` test có từ 24/12 + `28` test cho các lỗi sửa ngày 25/12 + `46` test cho phần nói và chỉ tay. |
+| **Nói và chỉ tay ở trạm** (bàn tay dựng 3D, 20 bố cục mới) | Trúng `92/120`, không đọc được tay `28`, nhầm `0` | Chỉ món `70/80`, chỉ khay `22/40`. Chưa thử với bàn tay, webcam và giọng nói thật. |
 | **ACT-mini (`190.373` tham số)** | `val_loss`: **`0,4119 -> 0,1785`** (`19,45s` CPU) | Tách nguyên episode: `6` train (`737` windows) / `2` val (`244` windows), **`zero_episode_overlap = true`**, SHA-256 checkpoint lưu trong `.pt` (`weights_only=True`). |
 | **Exp A: Tổng quát hóa (`n=40`, `5100..5139`)** | Privileged `ordinary_success`: **`97,5%` (manual), `97,5%` (demo), `100,0%` (demo+ACT)**; Camera RGB-D (`1,42 mm`): **`92,5%-95,0%`**; `raw_replay_shielded`: **`7,5%`**. | `clean_completion` giảm còn **`2,5%-5,0%`** do xung lực va chạm tức thời (xem mục 4.2). McNemar so sánh `clean` với `manual_config`: `p = 1,000`. |
 | **Exp B: Mục tiêu đối nghịch & xung đột** | Rõ ràng: **`40/40 (100,0%)`**; Xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ: **`24/24 (100,0%)` dừng an toàn** | **`0`** lần tự ý đổi khay đích (khắc phục triệt để `I7`, `I9`). |
@@ -127,7 +140,7 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 | Tên tệp | Vai trò | Ghi chú |
 | :--- | :--- | :--- |
 | `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md` | Cẩm nang bàn giao A-Z (`v10.1`) | Nguồn Markdown sinh ra `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx`. |
-| `README.md`, `CHANGELOG.md` | Trang bìa kho code & nhật ký phiên bản | Hiện vẫn mô tả mốc `v9.0` (chờ quyết định đồng bộ nếu cần). |
+| `README.md`, `CHANGELOG.md` | Trang bìa kho code & nhật ký phiên bản | `README.md` đã theo `v10.1`; `CHANGELOG.md` ghi lịch sử từng bản. |
 | `01`..`06_*.md` | Tài liệu nghiên cứu nền | Thể lệ, benchmark quốc tế, thị trường TAM-SAM-SOM, kiến trúc gốc, lộ trình & mã nguồn mở. |
 | `Dockerfile`, `render.yaml`, `vercel.json` | Đóng gói triển khai | `Dockerfile` đã cập nhật cài `src/requirements-v10-cpu.txt` (chưa build Docker sạch cục bộ). |
 | `start_public_studio.bat`, `launch_public_studio.ps1`, `deploy_colab_live_studio.ipynb`, `DEPLOY_FREE_CLOUD.md` | Tiện ích mở rộng & Cloud 0 USD | Dùng cho trình diễn live Studio qua Cloudflare Tunnel / Colab / Render. |
@@ -146,7 +159,7 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 | `docs/v10.1_upgrade/MASTER_PLAN.md`, `PROGRESS.md`, `formal_supervisor_uppaal.xml`, `formal_supervisor_uppaal.q` | Kế hoạch, tiến độ và tệp mô hình hình thức UPPAAL xuất từ cùng đặc tả 32 quy tắc. |
 | `docs/overnight_upgrade/` (13 tệp) | Lưu trữ đầy đủ hồ sơ kiểm toán nền `v9.0` và kết quả nâng cấp `v10.0`. |
 
-### 5.3. `team_docs/` (đã cập nhật `v10.1`), `proposal_round1/` (đóng băng `v9.0`) & `web_showcase/`
+### 5.3. `team_docs/`, `proposal_round1/` & `web_showcase/` (đều theo `v10.1`)
 
 | Thư mục / Tệp | Trạng thái & cách sử dụng |
 | :--- | :--- |
@@ -156,19 +169,19 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 | `team_docs/04_Nhat_Ky_Cap_Nhat_Du_An.docx` | **`v10.1` (thuần trắng đen)** - Nhật ký phiên bản `v0.1` -> `v10.1` và 5 việc cần chốt trước 26/12. |
 | `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx` | **`v10.1` (thuần trắng đen)** - Bản Word của chính Cẩm nang A-Z này. |
 | `team_docs/zalo_update_message.txt` | **`v10.1`** - Tin nhắn ngắn gọn copy-paste thẳng vào nhóm Zalo đội. |
-| `proposal_round1/` (đóng băng `v9.0`) | Chứa `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx`, `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`, `V-Mimic_PoC_Highlight.mp4`, `CHECKLIST_NOP_BAI_VONG_1.md`... **Giữ nguyên chưa chỉnh sửa** để bảo toàn mốc đối chiếu `v9.0`. |
-| `web_showcase/` | Website Showcase Obsidian tĩnh (mốc `v9.0`) dùng cho Vercel/Netlify Drop. |
+| `proposal_round1/` | Hồ sơ dự thi `v10.1`: `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx` (song ngữ), `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`, `V-Mimic_Station_Demo.mp4`, `CHECKLIST_NOP_BAI_VONG_1.md`. Video cũ `V-Mimic_PoC_Highlight.mp4` thuộc `v9.0`, không nộp kèm. Bản `v9.0` của hồ sơ còn trong lịch sử Git. |
+| `web_showcase/` | Trang giới thiệu `v10.1` (`index.html`); trang cũ `v9.0` giữ ở `research_v9.html`. Dùng được với Vercel/Netlify Drop. |
 
-### 5.4. `src/` (mã nguồn), `tests/` (9 tệp, `48/48 PASS`) & `outputs/`
+### 5.4. `src/` (mã nguồn), `tests/` (11 tệp, 122 bài) & `outputs/`
 
 | Nhóm thư mục / mô-đun | Chức năng chính |
 | :--- | :--- |
 | `src/01`..`15_*.py` | Pipeline nền `v9.0` (Privacy/VNPT Adapter `01` đã nâng cấp per-call audit, Skill Factory `13` có quarantine gate, Shadow Hand `10-12`, Voice Repair `14`, Experience Vault `15`). |
-| `src/vmimic_v10/` (15 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. |
+| `src/vmimic_v10/` (22 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. Thêm ngày 25/12: `pointing.py` (nhận tay chỉ), `station_commands.py` và `station_command_routes.py` (hiểu và chạy lệnh nói, chỉ tay), cùng các tệp đo `benchmark_two_way.py`, `benchmark_disturbed.py`, `benchmark_kit_prototype.py`, `benchmark_talk_point.py`. |
 | `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10 Autonomous)`**); `/health` trả thật `v10_ready` và `v10_engine_version: "10.1.0"`. |
 | `src/export_team_and_advisor_docs.py` & `src/export_proposal_docx.py` | Công cụ xuất Word thuần trắng đen (tách riêng: chạy `export_team_and_advisor_docs.py` xuất đúng `team_docs/01..05` mà **không** chạm `proposal_round1/`). |
 | `src/requirements-v10-cpu.txt` | Danh sách phụ thuộc chạy `v10.1` trên CPU (gồm chỉ mục PyTorch CPU). |
-| `tests/` (9 tệp kiểm thử) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt mới) -> tổng **`48/48 PASS`**. |
+| `tests/` (11 tệp kiểm thử) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (28 test cho lỗi sửa ngày 25/12), **`test_v10_1_talk_and_point.py`** (46 test cho phần nói và chỉ tay) -> tổng **122 bài**. |
 | `outputs/v10_1_benchmarks/` | Dữ liệu kiểm chứng `v10.1` (`benchmark_v10_1_results.json`, `benchmark_v10_1_summary.csv`, `traces.jsonl` 480 dòng, `manifest.json`, `vnpt_modem_act_mini_v10_1.pt`). |
 | `outputs/v10_benchmarks/` | **Thư mục đóng băng `v10.0`** - tuyệt đối giữ nguyên để đối chiếu. |
 
@@ -216,7 +229,7 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 ### 7.1. Quy tắc làm việc với 3 vai trò kỹ thuật
 
 1. **Kỹ sư AI & VNPT API:** Giữ trung thực nhãn `LOCAL_HEURISTIC` khi chưa có khóa BTC; ngay khi nhận khóa ngày 29/12 thì cấu hình `.env` (không commit) và đo thực tế độ trễ/độ chính xác.
-2. **Kỹ sư Mô phỏng & Robotics:** Duy trì `48/48 pytest PASS`, đối soát `traces.jsonl`; ưu tiên `v10.2` (đệm mềm ngàm kẹp hạ xung lực dưới `38 N`) và cài UPPAAL `verifyta`.
+2. **Kỹ sư Mô phỏng & Robotics:** Giữ cho cả 122 bài `pytest` đều đạt, đối soát `traces.jsonl`; ưu tiên `v10.2` (đệm mềm ngàm kẹp hạ xung lực dưới `38 N`) và cài UPPAAL `verifyta`.
 3. **Phụ trách UI/UX & Hồ sơ:** Thuần thục kịch bản demo 5 phút bên dưới; không tự ý chèn số liệu chưa kiểm chứng hay sửa thư mục đóng băng khi chưa có quyết định của Lead.
 
 ### 7.2. Kịch bản trình diễn 5 phút cho Ban Giám khảo (`docs/v10.1_upgrade/DEMO_GUIDE.md`)
@@ -242,8 +255,8 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
    **Cách trả lời:** Vì nghiên cứu thao tác người dùng (`5 người x 8 đổi quy tắc`) vẫn đang ở trạng thái `UNVERIFIED`. Đội chỉ báo cáo bước gọi API giả lập (`manual=2`, `demo+vi=3`) và để các ước tính ROI trong phần kinh doanh ở mức giả định định hướng.
 6. **Giám khảo hỏi:** *"Mã nguồn có vấn đề gì về bản quyền thư viện mở hay phần code làm trước cuộc thi?"*
    **Cách trả lời:** Đội đã lập bảng kiểm kê minh bạch (`I12`): hiện chưa có file `LICENSE` ở thư mục gốc; `shadow_hand` là Apache-2.0; `.venv` có chứa `quadprog` (GPLv2+), `qpsolvers`/`pynput` (LGPLv3) cần rà soát pháp lý nếu đóng gói thương mại; và lịch sử Git tách bạch hoàn toàn nền `v9.0` với đóng góp `v10/v10.1` để BTC đối chiếu quy chế.
-7. **Giám khảo hỏi:** *"Tại sao một số tài liệu trong `proposal_round1/` vẫn ghi số liệu `v9.0`?"*
-   **Cách trả lời:** Trong quá trình kiểm toán `v10.1`, đội chủ động **đóng băng** hai thư mục `proposal_round1/` (`v9.0`) và `outputs/v10_benchmarks/` (`v10.0`) để giữ nguyên bằng chứng lịch sử không bị ghi đè. Việc có đồng bộ `proposal_round1/` lên `v10.1` trước hạn nộp 26/12 hay không sẽ do đội chốt rõ trước khi gửi bản cuối.
+7. **Giám khảo hỏi:** *"Tại sao trong kho mã vẫn còn số liệu `v9.0`?"*
+   **Cách trả lời:** `v9.0` là nghiên cứu nền về bàn tay robot 5 ngón, đội giữ lại để đối chiếu. Sản phẩm dự thi là trạm chuẩn bị thiết bị `v10.1`, và mọi số trong hồ sơ đều lấy từ `outputs/v10_1_benchmarks/`.
 8. **Giám khảo hỏi:** *"Bước tiếp theo ngay sau Vòng 1 là gì?"*
    **Cách trả lời:** 5 ưu tiên theo đúng thứ tự: (1) đệm mềm ngàm kẹp `v10.2` hạ xung lực `< 38 N`; (2) cắm API Key VNPT AI thật ngày 29/12; (3) cài UPPAAL `verifyta` chính thức; (4) thực hiện nghiên cứu `5 người x 8 đổi quy tắc`; (5) build Docker sạch từ `src/requirements-v10-cpu.txt` và thử nghiệm độ bền ánh sáng/vật gây nhiễu `B2`.
 

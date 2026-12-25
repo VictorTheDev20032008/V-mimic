@@ -564,7 +564,7 @@ def test_v60_studio_workstation_api_record_and_library() -> None:
         )
         assert r_proc.status_code == 200
         job_id = r_proc.json()["job_id"]
-        for _ in range(80):
+        for _ in range(260):
             jb = client.get(f"/api/jobs/{job_id}").json()
             if jb["status"] in ("done", "error"):
                 break

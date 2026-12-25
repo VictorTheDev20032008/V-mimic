@@ -3,6 +3,7 @@
 This document preserves **failed hypotheses, negative ablations, and unverified areas** verbatim instead of hiding or tuning them away.
 
 ## 1. Rigid-Body Transient Contact Impulse Spikes (`VERIFIED`)
+- **Update 25/12/2026**: with the carry-speed cap, clean runs rose to 89/115 (7-DOF, ground-truth poses). Peaks above 38 N remain in 22/40 picks from the table, against 4/75 moves between trays. The finding below describes the earlier run.
 - **Finding**: While 3-substep smoothed wrist F/T stayed around `p50 = 19.7–20.3 N`, un-averaged substep `peak_transient_force_n` exceeded the `38.0 N` hard threshold in **38–39 / 40** trials of Exp A (`p50 = 65.7–68.1 N`, `p95 = 130.5–494.6 N`, `max = 1386.6 N`). Consequently, strict `clean_completion` dropped to **`2.5%–5.0%`** (vs `92.5%–100.0%` `ordinary_success`).
 - **Interpretation**: MuJoCo stiff parallel-jaw contact (`solref=0.008`, `solimp=0.95 0.99`) generates single-substep numerical impact spikes when pads snap closed onto a rigid box or corner. A real cobot demo or future v10.2 sim needs softer pad compliance + velocity-ramped grip closure before claiming transient peak compliance.
 

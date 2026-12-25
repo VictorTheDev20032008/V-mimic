@@ -2,6 +2,8 @@
 
 Vì **V-Mimic Studio v9.0** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 Tay Shadow Hand · ±180° Tay Ngửa↔Úp)** + **MediaPipe 2-Hand** + **Browser Webcam WebSocket (`/ws/camera`)** + **Mic Tiếng Việt (`Web Speech API vi-VN`)** + **AI Tự Sửa Sai & Experience Vault Live Recall (`< 2 ms`)** (endpoint `/health` trả về `version: "9.0"`), trong khi Vercel không hỗ trợ thư viện C++ nặng và Hugging Face đã khóa Docker Spaces cho tài khoản PRO, dự án cung cấp sẵn **3 cách triển khai MIỄN PHÍ 100% (không cần thẻ tín dụng)**:
 
+**Trạm Parcel Sorting** (`/static/parcel.html`) hiện nên chạy bằng Cách 1. Lý do nằm ở [bảng cuối trang](#parcel-sorting-chạy-được-ở-cách-nào).
+
 ---
 
 ## Cách 1 (Nhanh nhất & Mượt nhất · 30 FPS · 10 giây): 1-Click Cloudflare Tunnel từ máy bạn
@@ -42,3 +44,17 @@ Vì **V-Mimic Studio v9.0** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 
 5. Dán link đó vào dòng `window.VMIMIC_STUDIO_URL = "https://...";` trong file **[`web_showcase/studio_config.js`](./web_showcase/studio_config.js)** rồi `git push origin main` — nút **⚡ Mở Live Studio 3D (48-DOF)** trên trang Vercel của bạn sẽ mở thẳng Live Studio!
 
 > **Lưu ý về Mic lời nói tiếng Việt (`v9.0`) & gói Free của Render:** Tính năng nhận giọng nói trực tiếp (`Web Speech API vi-VN`) hoạt động ngay trên **Chrome / Edge** qua kết nối HTTPS (`trycloudflare.com`, `onrender.com`) hoặc `http://127.0.0.1:8000` (máy cục bộ). Với Render Free, container tự ngủ sau 15 phút không có người truy cập (lần bấm mở lại chờ ~45–60 giây để đánh thức) và có CPU 0.1 vCPU nên tốc độ khung hình ở mức preview (~4–6 FPS). Khi demo trực tiếp trước BGK, hãy dùng **Cách 1 (30 FPS)** hoặc **Cách 2 (12,7 GB RAM)** để đạt trải nghiệm mượt nhất!
+
+---
+
+## Parcel Sorting chạy được ở cách nào
+
+| Cách | Trạng thái | Cần làm |
+| :--- | :--- | :--- |
+| 1. Cloudflare Tunnel | Nên dùng: server chạy trên chính máy bạn. Hình trực tiếp qua tunnel chưa thử | Thêm `/static/parcel.html` vào sau link `trycloudflare.com`. Mở thử từ điện thoại trước buổi demo |
+| 2. Google Colab | Chưa thử | Notebook tải mã từ `main` trên GitHub, nên phải đưa nhánh mới lên `main` trước. Thêm `'robosuite>=1.4.1,<1.6.0'` vào lệnh cài gói ở ô 1. Thiếu gói này thì API trả 503 kèm lý do |
+| 3. Render Free (512 MB) | Không nên | Server dùng tới 1.355 MB RAM khi đo trên Windows ngày 25/12/2026. Hãy chọn gói từ 2 GB. Chưa thử trên Render |
+
+- Ai có link công khai cũng điều khiển được trạm và tiêu quota Gemini của bạn. Tắt tunnel ngay sau buổi demo.
+- Trên cloud, đặt `GEMINI_API_KEY` trong phần biến môi trường của dịch vụ. Đừng đưa vào mã nguồn hay notebook.
+- Cách chạy và kịch bản: [V_MIMIC_DEMO_GUIDE.md](./V_MIMIC_DEMO_GUIDE.md).

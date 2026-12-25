@@ -2049,6 +2049,15 @@ except Exception as _v10_exc:
     V10_ROUTER_ERROR = f"{type(_v10_exc).__name__}: {_v10_exc}"
     print(f"[V-Mimic v10.1] Router load warning: {V10_ROUTER_ERROR}")
 
+PARCEL_ROUTER_ERROR: str | None = None
+try:
+    from src.parcel_sorting.panda_env import panda_available
+    from src.parcel_sorting.router import create_parcel_router
+    app.include_router(create_parcel_router(adapter))
+except Exception as _parcel_exc:
+    PARCEL_ROUTER_ERROR = f"{type(_parcel_exc).__name__}: {_parcel_exc}"
+    print(f"[Parcel Sorting] Router load warning: {PARCEL_ROUTER_ERROR}")
+
 
 def _collect_shadow_demos() -> dict[str, Any]:
     bench_path = OUTPUT_ROOT / "shadow_dexterous" / "shadow_benchmark.json"
@@ -2165,6 +2174,7 @@ def health_check():
         "capabilities": V10_CAPABILITIES,
         "robot_ready": ready,
         "cloud_lite": _is_cloud_lite(),
+        "parcel_ready": PARCEL_ROUTER_ERROR is None and panda_available(),
     }
 
 

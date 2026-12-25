@@ -5,6 +5,7 @@
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) - Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
 > **Phiên bản tài liệu:** `v10.1` (Cập nhật ngày 24/12/2026 - nhánh `feat/v10.1-audit-driven-upgrade`, tách từ baseline đóng băng `v10.0` tại commit `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`)
 > **Bằng chứng kiểm thử:** **`122/122 pytest PASS`** (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
+> **Bổ sung 25/12/2026:** Thêm chế độ **Parcel Sorting** (mục 1.3, 5.1, 5.4, 7.4; **`145/145` test riêng đạt**, benchmark held-out **`420/420`**). Số liệu `v10.1` trong tài liệu này giữ nguyên.
 > **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn 26/12/2026.
 
 ---
@@ -33,6 +34,22 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 
 **Tóm tắt 1 câu khi đi thuyết trình:**
 **V-Mimic Studio v10.1 là nguyên mẫu mô phỏng Physical AI có chủ quyền cho trạm chuẩn bị thiết bị Internet VNPT - ưu tiên độ tin cậy có thể kiểm chứng (E-stop không khóa, không tự đổi khay đích, kiểm định bất biến, minh bạch nguồn VNPT AI và báo cáo trung thực mọi giới hạn).**
+
+### 1.3. Chế độ mới: Parcel Sorting (25/12/2026)
+
+Trang này là một trạm giao nhận nhỏ trong mô phỏng: sáu kiện hàng, bốn khay, một cánh tay Franka Panda. Người dùng nói tiếng Việt, ví dụ "đưa K3 qua khay B trước, rồi chuyển sang khay A".
+
+Điểm khác với trạm `v10.1`: ở đây **LLM (Gemini) trực tiếp quyết định từng bước**, không theo luật phân loại viết sẵn. Có ba điều LLM không làm được:
+
+1. **Không vượt được giới hạn vật lý.** Đòi ném ly thủy tinh thật mạnh thì hệ thống tự giảm lực kẹp và độ cao thả.
+2. **Không tự gỡ được nút dừng khẩn cấp.** Gỡ xong, robot vẫn đứng yên chờ người ra lệnh mới.
+3. **Không tự nhận là đã xong.** Phép đo trong mô phỏng quyết định. LLM khai sai thì phiên bị ghi là khai sai.
+
+Trạm vẫn chạy khi mất mạng, bằng một bộ luật đơn giản, và màn hình luôn ghi rõ ai đang quyết định.
+
+- Cách mở và lời thoại 2 phút: [V_MIMIC_DEMO_GUIDE.md](./V_MIMIC_DEMO_GUIDE.md)
+- Số đo thật và kết quả âm: [V_MIMIC_PARCEL_BENCHMARK.md](./V_MIMIC_PARCEL_BENCHMARK.md)
+- Tự đổi tên hàng, màu, khay, camera: [EDITABLE_CONFIG_GUIDE.md](./docs/parcel_sorting/EDITABLE_CONFIG_GUIDE.md)
 
 ---
 
@@ -140,7 +157,8 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 | Tên tệp | Vai trò | Ghi chú |
 | :--- | :--- | :--- |
 | `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md` | Cẩm nang bàn giao A-Z (`v10.1`) | Nguồn Markdown sinh ra `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx`. |
-| `README.md`, `CHANGELOG.md` | Trang bìa kho code & nhật ký phiên bản | `README.md` đã theo `v10.1`; `CHANGELOG.md` ghi lịch sử từng bản. |
+| `README.md`, `CHANGELOG.md` | Trang bìa kho code & nhật ký phiên bản | `README.md` và `CHANGELOG.md` đã gộp cả `v10.1` lẫn mục **Parcel Sorting** (25/12/2026). |
+| `V_MIMIC_DEMO_GUIDE.md`, `V_MIMIC_STUDIO_REPORT.md`, `V_MIMIC_PARCEL_BENCHMARK.md` | Ba tài liệu của Parcel Sorting | Cách demo, cách hoạt động, số đo. Hồ sơ kỹ thuật và bàn giao nằm ở `docs/parcel_sorting/`. |
 | `01`..`06_*.md` | Tài liệu nghiên cứu nền | Thể lệ, benchmark quốc tế, thị trường TAM-SAM-SOM, kiến trúc gốc, lộ trình & mã nguồn mở. |
 | `Dockerfile`, `render.yaml`, `vercel.json` | Đóng gói triển khai | `Dockerfile` đã cập nhật cài `src/requirements-v10-cpu.txt` (chưa build Docker sạch cục bộ). |
 | `start_public_studio.bat`, `launch_public_studio.ps1`, `deploy_colab_live_studio.ipynb`, `DEPLOY_FREE_CLOUD.md` | Tiện ích mở rộng & Cloud 0 USD | Dùng cho trình diễn live Studio qua Cloudflare Tunnel / Colab / Render. |
@@ -178,10 +196,12 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 | :--- | :--- |
 | `src/01`..`15_*.py` | Pipeline nền `v9.0` (Privacy/VNPT Adapter `01` đã nâng cấp per-call audit, Skill Factory `13` có quarantine gate, Shadow Hand `10-12`, Voice Repair `14`, Experience Vault `15`). |
 | `src/vmimic_v10/` (22 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. Thêm ngày 25/12: `pointing.py` (nhận tay chỉ), `station_commands.py` và `station_command_routes.py` (hiểu và chạy lệnh nói, chỉ tay), cùng các tệp đo `benchmark_two_way.py`, `benchmark_disturbed.py`, `benchmark_kit_prototype.py`, `benchmark_talk_point.py`. |
-| `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10 Autonomous)`**); `/health` trả thật `v10_ready` và `v10_engine_version: "10.1.0"`. |
+| `src/parcel_sorting/` (16 tệp) | Toàn bộ chế độ Parcel Sorting (25/12/2026). Tham số tự chỉnh được gom trong `config.py`. Giao diện: `src/studio_ui/parcel.html`, `parcel.js`. |
+| `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10 Autonomous)`**) + link **`Parcel Sorting`** (`/static/parcel.html`); `/health` trả thật `v10_ready`, `v10_engine_version: "10.1.0"` và `parcel_ready`. |
 | `src/export_team_and_advisor_docs.py` & `src/export_proposal_docx.py` | Công cụ xuất Word thuần trắng đen (tách riêng: chạy `export_team_and_advisor_docs.py` xuất đúng `team_docs/01..05` mà **không** chạm `proposal_round1/`). |
 | `src/requirements-v10-cpu.txt` | Danh sách phụ thuộc chạy `v10.1` trên CPU (gồm chỉ mục PyTorch CPU). |
-| `tests/` (11 tệp kiểm thử) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (28 test cho lỗi sửa ngày 25/12), **`test_v10_1_talk_and_point.py`** (46 test cho phần nói và chỉ tay) -> tổng **122 bài**. |
+| `tests/` (11 tệp `v10.1` = 122 bài) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (28 test cho lỗi sửa ngày 25/12), **`test_v10_1_talk_and_point.py`** (46 test cho phần nói và chỉ tay) -> tổng **122 bài**. |
+| `tests/test_parcel_pipeline.py`, `outputs/parcel_benchmarks/` | Kiểm thử (**145/145 đạt**) và dữ liệu đo của Parcel Sorting (532 lượt, held-out 420/420 đúng kỳ vọng), tính riêng ngoài 122 bài ở trên. |
 | `outputs/v10_1_benchmarks/` | Dữ liệu kiểm chứng `v10.1` (`benchmark_v10_1_results.json`, `benchmark_v10_1_summary.csv`, `traces.jsonl` 480 dòng, `manifest.json`, `vnpt_modem_act_mini_v10_1.pt`). |
 | `outputs/v10_benchmarks/` | **Thư mục đóng băng `v10.0`** - tuyệt đối giữ nguyên để đối chiếu. |
 
@@ -192,6 +212,7 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 | Thư mục gốc kho mã | **Chưa có file `LICENSE`** | Chủ sở hữu dự án quyết định giấy phép trước khi phân phối lại. |
 | `assets/shadow_hand/LICENSE` | Apache-2.0 | Ghi công theo điều khoản Apache-2.0. |
 | `mujoco 3.3.7`, `mediapipe 0.10.21`, `opencv-python`, `torch 2.14.1+cpu` | Apache-2.0 (torch kèm BSD/BSL thành phần) | Tuân thủ thông báo bản quyền khi đóng gói. |
+| `robosuite 1.5.2` (model Franka Panda cho Parcel Sorting) | MIT | Kèm thông báo bản quyền khi đóng gói. |
 | `fastapi`, `pydantic`, `pytest` | MIT | Phù hợp cho cả nghiên cứu lẫn thương mại. |
 | `quadprog 0.1.13` (trong `.venv`) | **GPLv2+** | **Rà soát pháp lý bắt buộc** trước khi đóng gói thương mại / phân phối nhị phân. |
 | `qpsolvers 4.14.0`, `pynput 1.8.2` (trong `.venv`) | **LGPLv3** | **Rà soát pháp lý bắt buộc** nếu liên kết tĩnh hoặc phân phối lại. |
@@ -259,6 +280,15 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
    **Cách trả lời:** `v9.0` là nghiên cứu nền về bàn tay robot 5 ngón, đội giữ lại để đối chiếu. Sản phẩm dự thi là trạm chuẩn bị thiết bị `v10.1`, và mọi số trong hồ sơ đều lấy từ `outputs/v10_1_benchmarks/`.
 8. **Giám khảo hỏi:** *"Bước tiếp theo ngay sau Vòng 1 là gì?"*
    **Cách trả lời:** 5 ưu tiên theo đúng thứ tự: (1) đệm mềm ngàm kẹp `v10.2` hạ xung lực `< 38 N`; (2) cắm API Key VNPT AI thật ngày 29/12; (3) cài UPPAAL `verifyta` chính thức; (4) thực hiện nghiên cứu `5 người x 8 đổi quy tắc`; (5) build Docker sạch từ `src/requirements-v10-cpu.txt` và thử nghiệm độ bền ánh sáng/vật gây nhiễu `B2`.
+
+### 7.4. Ba câu hỏi dễ gặp về Parcel Sorting
+
+1. **Giám khảo hỏi:** *"Để LLM điều khiển robot thì có nguy hiểm không?"*
+   **Cách trả lời:** LLM chỉ được đề nghị. Mỗi bước phải qua lớp kiểm tra vật lý trước khi robot nhúc nhích, và nút dừng khẩn không đi qua LLM. Đây là an toàn phần mềm trong mô phỏng, chưa phải chứng nhận cho robot thật.
+2. **Giám khảo hỏi:** *"Đây là Gemini thật hay kịch bản dựng sẵn?"*
+   **Cách trả lời:** Huy hiệu góc phải ghi tên bộ não đang quyết định, nhật ký ghi từng lần gọi. Benchmark chạy bằng bộ luật offline để lặp lại được. Gemini thật mới chạy thử vài lệnh, xem mục Gemini trong tài liệu benchmark.
+3. **Giám khảo hỏi:** *"Robot nhìn thấy hàng bằng camera à?"*
+   **Cách trả lời:** Chưa. Ở chế độ này robot đọc vị trí hàng từ mô phỏng. Phần nhận dạng bằng camera RGB-D nằm ở trạm `v10.1` và chưa nối sang.
 
 ---
 

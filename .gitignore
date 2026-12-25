@@ -27,3 +27,7 @@ MUJOCO_LOG.TXT
 outputs/experience_vault/
 outputs/v10_vault/
 
+
+# Parcel Sorting: texture sinh tự động & kho kinh nghiệm cục bộ
+outputs/parcel_assets/
+outputs/parcel_vault/

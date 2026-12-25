@@ -414,6 +414,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
     _add_heading(doc, "1. Thông tin cuộc thi và mục tiêu của đội")
     _add_para(doc, "Cuộc thi: ", 'VNPT AI Hackathon 2026 với chủ đề "Sovereign Intelligence, NOW!" (Trí tuệ nhân tạo có chủ quyền do người Việt làm chủ).', indent_cm=0.7)
     _add_para(doc, "Đường đua và đề bài: ", "Track 1 - The Dreamer (xây dựng sản phẩm ứng dụng MVP dựa trên hệ sinh thái VNPT AI), chọn Đề bài 05: Physical AI (ứng dụng Robot AI và Camera AI tại điểm giao dịch VNPT, cửa hàng bán lẻ và không gian dịch vụ, mở rộng sang nhà xưởng SME).", indent_cm=0.7)
+    _add_para(doc, "Chế độ mới Parcel Sorting (25/12/2026): ", "Một trạm thứ hai trong Studio, nơi người dùng nói tiếng Việt và LLM tự chọn từng bước cho tay Franka Panda phân loại kiện hàng. Chế độ này tách khỏi v10.1: các mục dưới đây, kể cả câu về việc LLM không điều khiển động cơ, chỉ nói về trạm v10.1. Xem V_MIMIC_DEMO_GUIDE.md.", indent_cm=0.7)
     _add_para(doc, "Cơ cấu giải thưởng Track 1: ", "Giải Nhất gồm 150 triệu đồng tiền mặt và 210 triệu đồng voucher VNPT AI/Cloud; Giải Nhì gồm 100 triệu đồng tiền mặt và 140 triệu đồng voucher; Giải Ba gồm 50 triệu đồng tiền mặt và 80 triệu đồng voucher.", indent_cm=0.7)
     _add_para(doc, "Nguyên tắc khoa học của đội (v10.1): ", "Mọi con số đều gắn nhãn VERIFIED (đã chạy kiểm chứng), INFERRED (suy ra từ bằng chứng), UNVERIFIED (chưa kiểm chứng ngoài môi trường thực) hoặc PROPOSED (định hướng tương lai). Không tuyên bố tiết kiệm nhân công hay chứng nhận an toàn vật lý khi chưa có dữ liệu thực.", indent_cm=0.7)
 
@@ -686,13 +687,14 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 24/12/2026 - Phiên bản v10.1)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 25/12/2026 - v10.1 và chế độ Parcel Sorting)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
+            ("Mới ngày 25/12, chế độ Parcel Sorting (chưa merge vào main): ", "Ra lệnh bằng tiếng Việt, LLM tự chọn từng bước cho tay Franka Panda phân loại kiện hàng trong mô phỏng. 145/145 test đạt; benchmark held-out 420/420 lượt đúng kỳ vọng, 0 lượt nguy hiểm, chạy bằng bộ luật offline và kịch bản cố định. Gemini thật mới thử 2 câu lệnh. Cách mở: V_MIMIC_DEMO_GUIDE.md."),
             ("Trạng thái kỹ thuật v10.1 (nhánh feat/v10.1-audit-driven-upgrade): ", "Đã hoàn tất nâng cấp dựa trên kiểm toán độc lập Codex (17 phát hiện I1-I17), đạt 48/48 pytest PASS (257,57s), đối soát 480/480 dòng JSONL (0 sai lệch). E-stop không khóa đạt 400/400 (0 lệnh sau latch, 0 tick); cổng kỹ năng bất biến chặn HTTP 409; 40/40 bố cục đối nghịch suy luận đúng và 24/24 ca xung đột/thiếu khay dừng an toàn (0 tự đổi khay); Python BFS kiểm chứng P1-P7 (325 trạng thái, 814 chuyển tiếp). Hai thư mục đóng băng proposal_round1/ và outputs/v10_benchmarks/ giữ nguyên tuyệt đối."),
             ("Giới hạn trung thực và việc cần chốt trước 26/12: ", "clean_completion hiện đạt 2,5%-5,0% do xung lực va chạm tức thời (> 38 N), chưa chứng minh ACT hay Failure Memory vượt trội planner cố định (McNemar p = 1,000), chưa có API VNPT live, verifyta, nghiên cứu nhân công hay robot thật. Đội cần: xác nhận >= 18 tuổi, điền tên đội/MSSV/GVHD, rà soát giấy phép I12 với BTC, quyết định có đồng bộ proposal_round1/ + merge nhánh lên main không, và nộp sớm trước 26/12."),
         ],
@@ -730,9 +732,14 @@ def build_update_log(out_path: Path) -> None:
                 "Dựng Trạm chuẩn bị thiết bị Internet VNPT (vnpt_arm_7dof & compact_arm_6dof), RGB-D perception (1,46 mm), Object-Centric Skill, ACT-mini, BT recovery, Safety Monitor, Verified Vault và Active Clarifier (33/33 pytest PASS). Đóng băng tại outputs/v10_benchmarks/ (commit 8eb66bfc).",
             ],
             [
-                "v10.1\n(Mới nhất)",
+                "v10.1",
                 "24/12/2026\n(Kiểm toán I1-I17)",
                 "Nhánh feat/v10.1-audit-driven-upgrade: SafeExecutionBoundary thống nhất, E-stop lock-free 400/400 (0 lệnh sau latch, 0 tick), cổng bundle bất biến HTTP 409, tách ACT-mini 190.373 tham số theo nguyên episode (0% rò rỉ), không tự đổi khay (24/24 ca xung đột dừng an toàn, 40/40 đối nghịch đúng), kiểm chứng hình thức 32 quy tắc Python BFS P1-P7 (verifyta chưa cài), per-call VNPT provenance, 48/48 pytest PASS và đối soát 480/480 JSONL. Đồng bộ toàn bộ team_docs/01..05 sang v10.1.",
+            ],
+            [
+                "Parcel\n(Mới nhất)",
+                "25/12/2026\n(Franka Panda)",
+                "Chế độ Parcel Sorting tại /static/parcel.html: giọng nói tiếng Việt, LLM gọi công cụ từng bước (Gemini, LLM cục bộ, VNPT hoặc bộ luật offline), lớp kiểm tra vật lý, E-stop không qua LLM, phép đo độc lập và kho kinh nghiệm riêng. 145/145 test đạt; benchmark 532 lượt trên 14 kịch bản, held-out 420/420 đúng kỳ vọng. Robot đọc vị trí hàng từ mô phỏng, chưa dùng camera. Không đổi mã và số liệu v10/v10.1.",
             ],
         ],
         col_widths_cm=[2.1, 2.7, 11.7],
@@ -740,6 +747,7 @@ def build_update_log(out_path: Path) -> None:
     )
 
     _add_heading(doc, "2. Danh mục tệp mới nhất từng thành viên cần mở xem")
+    _add_para(doc, "0. V_MIMIC_DEMO_GUIDE.md, V_MIMIC_STUDIO_REPORT.md, V_MIMIC_PARCEL_BENCHMARK.md: ", "Cách demo 2 phút, cách hoạt động và số đo của chế độ Parcel Sorting.", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "1. docs/v10.1_upgrade/FINAL_REPORT.md & ISSUE_RESOLUTION_MATRIX.md: ", "Báo cáo tổng kết song ngữ và ma trận xử lý đủ 17 phát hiện kiểm toán I1-I17 kèm bằng chứng.", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "2. docs/v10.1_upgrade/BENCHMARK_RESULTS.md & NEGATIVE_RESULTS.md: ", "Bảng số liệu v10.1 (480/480 JSONL đối soát) và báo cáo trung thực xung lực tức thời, McNemar p = 1,000, 14 cảnh báo QACC và các mục UNVERIFIED.", indent_cm=0.7, space_after_pt=3)
     _add_para(doc, "3. docs/v10.1_upgrade/DEMO_GUIDE.md: ", "Kịch bản dẫn dắt 5 phút cho Ban Giám khảo trên cổng 7860, tab Trạm VNPT (v10 Autonomous).", indent_cm=0.7, space_after_pt=3)

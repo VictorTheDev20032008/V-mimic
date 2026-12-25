@@ -5,6 +5,16 @@
 
 ---
 
+## Parcel Sorting (25/12/2026): ra lệnh bằng tiếng Việt cho Franka Panda, LLM chọn từng bước
+* **Trang mới `/static/parcel.html`:** trạm giao nhận mô phỏng với 6 kiện, 4 khay, cánh tay Franka Panda, 4 góc camera. Mở từ link **Parcel Sorting** trong Studio.
+* **LLM tự quyết từng bước** (`src/parcel_sorting/`): Gemini, LLM cục bộ, VNPT, hoặc bộ luật offline khi không có mạng. Màn hình luôn ghi ai đang quyết định.
+* **Ba lớp LLM không vượt được:** Physics Envelope chặn hoặc siết lệnh nguy hiểm, E-Stop không đi qua LLM, Physics Gate đo để biết đã xong thật chưa.
+* **Experience Vault riêng:** chỉ nhớ phiên sạch, chỉ dùng lại sau khi chạy thử đạt trên 6 bàn khác nhau.
+* **Kiểm chứng:** 145/145 test đạt. Benchmark 532 lượt, 14 kịch bản: 420/420 lượt held-out đúng kỳ vọng, 0 lượt nguy hiểm. Chi tiết và kết quả âm: [V_MIMIC_PARCEL_BENCHMARK.md](./V_MIMIC_PARCEL_BENCHMARK.md).
+* **Không đổi** trạm v10/v10.1, Studio v9.0 và số liệu đã đóng băng. Nhật ký v10/v10.1 nằm trong [docs/overnight_upgrade/](./docs/overnight_upgrade/) và [docs/v10.1_upgrade/](./docs/v10.1_upgrade/).
+
+---
+
 ## Bản v10.1, cập nhật 25/12/2026 — Chạy hai chiều, hỏi lại trước khi đổi quy tắc
 * **Sửa lỗi đánh rơi đồ:** giới hạn tốc độ mang ở 0,35 m/s.
 * **Sửa hai lỗi nhìn:** tay robot dời khỏi khung hình trước khi nhìn; góc xoay của hộp cáp gần vuông tính theo cạnh hộp.

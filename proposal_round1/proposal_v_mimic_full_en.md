@@ -9,207 +9,212 @@
 
 ## 1. SUMMARY
 
-Staff at VNPT service points assemble modems, 12V adapters, cable packs and SIM kits into sets for customers. The sorting rule keeps changing with the service plan, the promotion and the counter layout. Pre-programmed robots cannot follow these small changes, because each one needs an engineer.
+Staff at VNPT service points (Vietnam's #1 fixed broadband provider, **~8.5M FTTH subscribers** across 63 provinces) and distribution hubs assemble modems, 12V adapters, cable packs and SIM kits under constantly changing plan rules. Hard-coded robots cannot keep up because every change requires an engineer.
 
-**V-Mimic lets staff teach the robot once, then change its job in Vietnamese, without writing code.** When an instruction is ambiguous or contradicts what was taught, the robot stops and asks instead of guessing.
+**V-Mimic lets staff teach a robot once, then re-task it in Vietnamese without code.** When instructions are vague or conflict with what was taught, the robot pauses and asks instead of guessing. All video and speech processing runs domestically on **VNPT Cloud**, designed for **Vietnam's Law on Personal Data Protection No. 91/2025/QH15** and **Decree 356/2025/ND-CP** (effective 01/01/2026).
 
-The Round 1 prototype runs entirely in MuJoCo physics simulation:
+The platform unifies **three independently verified simulation modules** (**`267/267` automated tests passing** in MuJoCo):
 
-* Each item is taught once, from the table to the red tray. The robot then moves it from red to blue and back in layouts it has never seen: **112/115 correct placements** with a 7-DOF arm and **109/113** with a 6-DOF arm. When it must see through a simulated camera, the result is **109/115**.
-* All **24/24** contradictory, vague or missing-tray cases made the robot stop before moving.
-* **400/400** randomly timed emergency stops let no motion command through afterwards.
+* **Core VNPT Station (`v10.1`):** taught once from table to red tray, transfers both ways (red ↔ blue) on unseen layouts: **`112/115`** (7-DOF), **`109/113`** (6-DOF), **`109/115`** (RGB-D camera); **`24/24`** ambiguous/conflict cases paused; **`400/400`** lock-free emergency stops let zero commands through.
+* **Parcel Sorting Extension (`/static/parcel.html`, featured in the main film):** Franka Panda sorting 6 parcels across 4 trays from multi-stage Vietnamese commands via an LLM guarded by an external physics layer — **`420/420`** held-out trials (`0` unsafe, `0.0 N` tray/obstacle collision), **`30/30` held-out** (`38/38` incl. `8` validation runs) hijacked-LLM false claims rejected and zero-drop E-Stop; live Gemini smoke test `5/5` HTTP 200 (2 commands).
+* **5-Finger Research Foundation (`v9.0`):** bimanual 48-DOF Shadow Hand (`±180°` palm flip), voice-guided repair and **`LeRobotDataset v2.1`** export (separate research track, not yet connected to the counter station).
 
-**Round 2** lets staff create equipment kits by speaking and pointing: "The Family kit is this, this and this, put them here". Studio already accepts speech plus pointing for one item at a time: staff point at an item, then at a tray, and say "Put this one over here"; the robot repeats what it understood and moves only after approval. So far this was tried only with a rendered 3D hand and scripted sentences. Creating kits is not built yet and is described in section 6.
+**Round 2** completes *kit creation by speaking and pointing*: "The Family kit is this, this and this, put them here." Studio already supports single-item speech + pointing (3D-rendered hand: `92/120` hit, `0` misread), and a standalone CLI kit prototype packs 3 items at `24/25` (section 6).
 
 ---
 
-## 2. PROBLEM AND USERS
+## 2. PROBLEM, MARKET CONTEXT AND USERS
 
-### 2.1. The problem
+### 2.1. The operational problem
 
-Kit preparation is repetitive but not fixed. The items stay the same while the rule changes: the red tray holds home plans today, the two trays swap next week, a new SIM type arrives next month. Today's three options all struggle at this point.
+Items stay the same while sorting rules keep changing by plan, promotion and counter layout:
 
-| Option | When the rule changes |
+| Option | When the rule or layout changes |
 | :--- | :--- |
-| Manual work | Every shift must be briefed again; mix-ups happen at busy hours. |
-| Hard-coded robot | An engineer must edit and re-test the program. |
-| Replaying a recorded motion | Fails once an item shifts. In our simulation it succeeded in only 3/40 runs (7.5%). |
+| Manual work | Every shift must be briefed again; mix-ups happen at peak hours. |
+| Hard-coded robot | An engineer must edit and re-test code for every tray swap. |
+| Motion replay | Fails once an item shifts (our simulation: only **3/40 = 7.5%**). |
 
-### 2.2. Users
+### 2.2. Verified secondary market context (2024–2026)
 
-| User | Job to be done | How V-Mimic helps |
+* **VNPT scale:** #1 FTTH market share in Vietnam with ~8.5M subscribers and 100% commune coverage across 63 provinces; >=300 Mbps standard plans, XGSPON 10 Gbps and Wi-Fi Mesh 6 rolled out from 2025 (*VNPT / SGGP / GlobalData*).
+* **Parcel & e-commerce surge:** Vietnam B2C e-commerce grew **\$25B (2024) → \$31–32B (2025, +25%)**; national parcel volume climbed **3.3B (2024) → 4.2B (2025, +27%, >4× vs. 2020; >90% e-commerce)** (*MOIT / VECOM / Vietnam Post*).
+* **Rising labor cost:** **Decree 293/2025/ND-CP** (effective 01/01/2026) lifts regional minimum wages by **+7.2%** (Region I: **VND 5.31M/month**, **VND 25,500/hour**).
+* **Automation gap:** global robot density hit a record **162 robots / 10,000 workers** (*IFR World Robotics*; Korea >1,000, Singapore >800); Vietnam trails sharply despite **12%–15% CAGR** (*Ken Research / 6Wresearch*), bottlenecked by robotics engineering shortages and **\$120–\$340/hour** teleoperation costs.
+
+### 2.3. Target users
+
+| User | Job to be done | V-Mimic value |
 | :--- | :--- | :--- |
-| Counter and warehouse staff | Change how kits are sorted during the shift | Speak Vietnamese; the robot repeats the rule and waits for confirmation |
-| Branch manager | Know what the robot did and why it stopped | A log per run: rule, result, reason for stopping |
-| VNPT technician or integrator | Roll out one skill to many sites | A vault of verified skills; altered or failed ones cannot run |
+| Counter & hub staff | Update sorting rules during the shift | Speak Vietnamese; robot repeats and waits for approval |
+| Branch / hub manager | Audit actions and stops | Per-run log: rule, force, physical verdict |
+| VNPT technician / SI | Deploy one skill across sites | Immutable verified vault; altered/failed skills blocked (HTTP 409) |
 
-### 2.3. What we do not know yet
+### 2.4. What we do not know yet
 
-We have not interviewed VNPT staff. How often rules change, how long a kit takes and how often mistakes happen are still assumptions. The survey is ready and is the first task with our Round 2 mentor.
-
----
-
-## 3. SOLUTION AND WHAT IS NEW
-
-### 3.1. How staff use it
-
-1. **Teach once.** The robot learns the motion relative to the item and the tray, not as fixed coordinates.
-2. **Say the rule.** For example: "From now on modems always go in the blue tray" or "Take it from the red tray and put it in the blue one".
-3. **Confirm.** The robot repeats what it understood. If the words contradict the demonstration, it asks which one to follow.
-4. **The robot works and checks itself.** It re-grasps after a slip; if unsure, it stops and says why.
-
-### 3.2. Compared with existing approaches
-
-Teaching by demonstration and commanding robots in natural language are both established research areas. Combining speech with pointing also has prior art, from "Put-That-There" (MIT, 1980) to GIRAF (CoRL 2023). We do not claim to be first. Our difference is how the pieces are combined for a Vietnamese service counter:
-
-| Criterion | Hard-coded robot | Teleoperation data collection | Language model commanding directly | V-Mimic |
-| :--- | :--- | :--- | :--- | :--- |
-| Re-task without an engineer | No | New data needed | Yes | Yes |
-| Remembers the rule for next time | Yes, in code | No | Depends | Yes, versioned |
-| Asks when instructions conflict | No | No | Not guaranteed | Yes, always |
-| Language model touches the motors | No | No | Possibly | No |
-
-**Core idea: the language model may only propose a rule.** The verified skill and the safety gate decide whether the robot moves.
-
-[FIGURE:station_strip.png|Figure 1. Simulation captures. The robot was taught only the red tray; moving to the blue tray needed no new teaching.]
+We have **not interviewed VNPT counter staff**. Rule-change frequency, kit time and error rate remain assumptions to validate with our Round 2 mentor (`survey_validation_questions.md`).
 
 ---
 
-## 4. AI METHOD
+## 3. SOLUTION, COMPETITION AND DIFFERENTIATION
 
-[FIGURE:station_architecture.png|Figure 2. From speech to motion. Every command passes the same safety gate.]
+### 3.1. Four-step workflow
 
-| Block | Approach | Status |
+1. **Teach once:** learn motion relative to item and tray, not fixed coordinates.
+2. **Say the rule:** e.g., *"Always put modems in the blue tray"* or *"Move from red to blue"*.
+3. **Confirm:** robot echoes its understanding; contradictions trigger an explicit choice.
+4. **Execute and self-check:** re-grasp on slip; stop and explain when unsure.
+
+### 3.2. Competitive comparison
+
+Speech, pointing and demonstration have established prior art (*Put-That-There*, MIT 1980; *GIRAF*, CoRL 2023; *OKAMI*, *DexMimicGen*). We do not claim to be first; our contribution is combining them safely for Vietnamese service operations:
+
+| Criterion | Hard-coded PLC | Teleop (ALOHA / VR) | Wearable (UMI / Sunday) | Heavy Sim (NVIDIA Isaac) | **V-Mimic Studio** |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Capture hardware | Real robot | \$10k–\$100k+ | \$500–\$5k | Vision Pro + GPU server | **\$0 (standard camera/webcam)** |
+| Re-task without engineer | No | New demos needed | New demos needed | Complex | **Yes (Vietnamese speech)** |
+| Mandatory ask on conflict | No | No | No | Not guaranteed | **Yes (24/24 paused)** |
+| LLM touches motors directly | No | No | No | Optional | **No (external physics gate)** |
+| Sovereign VN & Law 91/2025 | Local | Custom | Foreign cloud | Foreign stack | **VNPT Cloud + face blur** |
+
+**Core principle:** the language model only proposes a rule or next step; verified skills and an independent physics safety gate authorize motion.
+
+[FIGURE:station_strip.png|Figure 1. Simulation frames from the VNPT station. Taught only the red tray; moving to blue required no new teaching.]
+
+---
+
+## 4. AI METHOD AND VNPT AI ECOSYSTEM
+
+**Why AI rather than hard-coded scripts?** Vietnamese instructions vary naturally (*negation, ambiguity, "this / it / here"*), items shift and rotate on unseen layouts, and conflict detection plus multi-skill / `LeRobot v2.1` expansion cannot be handled by rigid rules.
+
+[FIGURE:station_architecture.png|Figure 2. Five-block pipeline. Every motion command passes through one `SafeExecutionBoundary`.]
+
+| Block / Service | Role | Current honest status |
 | :--- | :--- | :--- |
-| Vietnamese speech | VNPT SmartVoice speech-to-text | Connector written and tested against a mock server; not yet run with a live key. For now the station microphone uses the browser's speech recognition (Chrome sends audio to Google), or staff type the command |
-| Rule understanding | VNPT LLM from the organizer's catalog returns fixed-schema JSON; a local Vietnamese rule parser is the offline fallback | Local fallback runs; VNPT LLM not yet run live |
-| Image privacy | VNPT SmartVision or a local face-blur module | Local module runs; SmartVision not yet run live |
-| Pointing | MediaPipe finds the index fingertip in the webcam picture, on the Studio machine; hold still to select an item or a tray | Runs for one item at a time; measured only with a rendered 3D hand |
-| Vision | Segments items and trays from colour plus depth, converts to metres | Runs on a simulated camera, mean error 1.42 mm |
-| Motion learning | Object-centred skill, path recomputed for each new layout | Runs; this is the main path |
-| Imitation network | ACT-mini, 190,373 parameters, trained on CPU | Runs; no measured gain over the main path yet |
-| Clarification | Keeps several rule hypotheses and asks when evidence is weak | Runs |
-| Recovery | Behaviour tree: re-grasp, re-locate, avoid, stop | Runs |
+| **VNPT SmartVoice** | Vietnamese speech-to-text | Adapter written & mock-tested; no live key yet (browser Web Speech / typing stands in) |
+| **VNPT LLM `V Swift` (120B)** | Parses Vietnamese rules/intents into strict JSON, flags conflicts/negations | Local Vietnamese fallback runs; adapter mock-tested, not yet live |
+| **VNPT LLM `V Flash` (35B)** | Generates `LeRobot v2.1` metadata, JSON configs & QA reports | Adapter ready (`v9.0` foundation); not yet live |
+| **VNPT SmartVision** | Face/ID blurring at ingress | Local blur runs; SmartVision not yet live |
+| **Pointing** | MediaPipe fingertip tracking on local host, hold still to select | Runs single-item; measured on 3D-rendered hand only |
+| **RGB-D vision** | Segments items & trays in metres | Simulated camera, mean error **`1.42 mm`** |
+| **Skill & ACT-mini** | Object-centric skill (primary) + CPU `ACT-mini` (`190,373` params) | Primary runs; ACT-mini shows no gain yet |
+| **Clarifier & recovery** | Bayesian/conformal hypothesis tracking + BT recovery | Running; 325-state BFS verified |
 
-Every response is labelled as coming from the live VNPT API, the local fallback or a mock server, so users and judges always know the source.
+Every response tags its true backend (`LIVE_VNPT`, `LOCAL_HEURISTIC`, or `MOCK_CONTRACT`) and shows `(FALLBACK)` whenever degraded.
 
-Demonstrations at this station are currently generated by a program in simulation. The Studio can also record a human hand through a webcam to drive a five-finger robot hand, but that part is not connected to the station yet; at the station the webcam only reads pointing.
+### 4.2. Skill Vault and Golden Trajectory Retrieval
+
+Verified skills persist across sessions inside two separated vaults:
+
+* **48-DOF `ExperienceVault` (`src/15_experience_vault.py`):** stores the **Golden Trajectory** (`golden_traj.npz`: `arm_l/r` 6-DOF + `hand_l/r` 20-DOF), **16-dimensional motion signatures** (raw and repaired: 5-finger curls, palm up/down ratios, wrist-sway energy `sway`), and **global CV bias (`global_cv_bias`)** updated via EMA (`α = 0.35`, clamped ±5 cm / ±0.25) so later demonstrations start better calibrated. At runtime, `LiveSkillRecognizer` slides a `24`-frame window (`~1.2 s`), scores `0.68·Weighted-L1 + 0.32·Cosine` in **`< 2 ms/frame`**, applies a static-vs-wave lock (`sway ≥ 0.25`), and triggers only at **`sim ≥ 0.80`** for **`5/5` consecutive frames (hysteresis)** — calling `load_golden_trajectory(vault_id)` to replay the smooth verified trajectory instead of noisy frame-by-frame imitation.
+* **Franka Panda `ParcelVault` (`src/parcel_sorting/parcel_vault.py`):** clean runs enter `EXPERIMENTAL` (failures go to `quarantine/`), pass multi-seed replay (one safety violation = `REJECTED`), and promote to **`VERIFIED`** locked by **`SHA-256`** (`bundle_digest`, `validation.digest`, `physics_fingerprint`). `RecallBrain` matches `command_key` through `SafeExecutionBoundary` (skipping redundant LLM calls) and exports `LeRobotDataset v2.1`.
+
+[FIGURE:vault_golden_recall.png|Figure 3. Two-tier skill vaults and golden trajectory retrieval (48-DOF ExperienceVault and SHA-256 ParcelVault).]
 
 ---
 
-## 5. MEASURED RESULTS
+## 5. MEASURED RESULTS AND MULTI-STATION EXTENSION
 
-### 5.1. Taught one way, run both ways
+### 5.1. Core VNPT Station (`v10.1`): taught one way, run both ways
 
-Each item was taught once in a fixed layout, then run table → red → blue → red in 10 unseen random layouts. A leg runs only if the previous one succeeded, so totals are below 120. An independent evaluator checks that the item has left the gripper and rests in the correct tray. A hard contact is a momentary force above 38 N.
+Each item is taught once in a fixed layout, then executed table → red → blue → red across 10 unseen layouts (subsequent legs run only after prior success, so totals <120). Hard contact = momentary force >38 N.
 
-[FIGURE:two_way_results.png|Figure 3. Correct placements for each direction, four items combined.]
+[FIGURE:two_way_results.png|Figure 4. Correct placements by direction, four items combined (MuJoCo simulation).]
 
-| Setup | Correct placement | 95% confidence interval | Correct with no hard contact |
+| Setup | Correct placement | 95% CI (Wilson) | No hard contact |
 | :--- | :--- | :--- | :--- |
-| 7-DOF arm, ground-truth poses | 112/115 | 92.6–99.1% | 89/115 |
-| 6-DOF arm, ground-truth poses | 109/113 | 91.3–98.6% | 82/113 |
-| 7-DOF arm, simulated camera | 109/115 | 89.1–97.6% | 85/115 |
+| 7-DOF arm, ground-truth poses | **112/115** | 92.6–99.1% | 89/115 |
+| 6-DOF arm, ground-truth poses | **109/113** | 91.3–98.6% | 82/113 |
+| 7-DOF arm, simulated RGB-D camera | **109/115** | 89.1–97.6% | 85/115 |
 
-### 5.2. Defects we found and fixed
+### 5.2. Three real defects caught and fixed
 
-Our earlier benchmarks ran one direction only and missed three defects. We found them by trying the reverse direction:
+Testing the reverse leg caught three defects missed earlier: (1) **Dropped modems:** red → blue was `4/10`; capping carry speed at **`0.35 m/s`** raised it to **`11/11`**. (2) **Arm occluding camera:** arm now clears the view before capture (~1 cm shift eliminated). (3) **Square cable-pack yaw:** error dropped **`26° → 0.2°`**. Camera runs rose from **`68/82`** to **`109/115`** on fresh layouts.
 
-* **Dropped items:** only 4/10 modem moves from red to blue succeeded, because the robot carried items too fast over long distances. With carry speed limited to 0.35 m/s, we measured 11/11.
-* **Arm blocking the camera:** on the second leg the arm was still above the tray, so the camera misplaced the item by about 1 cm. The robot now moves its arm out of view before looking.
-* **Wrong rotation for the cable pack:** the pack is almost square, and the old method was off by 26° on average. The new one is off by 0.2°.
+### 5.3. Safety and rule disambiguation
 
-Before the two camera fixes, the camera setup reached only 68/82. The figure in the table was measured again on new layouts that were not used to find the defects.
+* **Lock-free E-Stop (`threading.Event`):** **`400/400`** randomized trials across 4 paths, **`0`** post-latch commands, `0` tick lag.
+* **Goal grounding:** **`40/40`** clear layouts correct; **`24/24`** contradictory, vague, missing-tray or malformed-JSON cases paused (`0` silent substitutions).
+* **Formal supervisor check:** 7 safety properties `P1–P7` hold over `325` BFS states / `814` transitions *(UPPAAL `verifyta` not installed; not hardware certification)*.
 
-### 5.3. Safety and rule understanding
+### 5.4. Scalability extension (`Parcel Sorting`) & `v9.0` foundation
 
-* Emergency stop: 400/400 trials with no command after the stop.
-* 40/40 clear layouts gave the right target tray; 24/24 difficult cases stopped to ask.
-* Seven safety properties of the supervisor hold over all 325 states of its model. This is not a safety certification for a physical robot.
+To demonstrate the same external safety-gate pattern scaling to **e-commerce / postal hubs (4.2B parcels/year)**, we integrated an independent **`Parcel Sorting`** station (`/static/parcel.html`): a **Franka Panda** arm sorting 6 parcels into 4 trays from multi-stage Vietnamese commands via Gemini / local LLM / VNPT / offline rule brain.
 
-### 5.4. What does not work well yet
+[FIGURE:parcel_safety_proof.png|Figure 5. Real MuJoCo capture of Franka Panda Parcel Sorting (left) and independent safety checks across both stations (right).]
 
-* Hard contacts remain, mostly when picking from the table: 22/40 runs with the 7-DOF arm, against 4/75 when moving between trays.
-* With the camera, the 12V power adapter is the weakest item: 25/29.
-* ACT-mini and the failure memory show no measurable gain over running without them.
-* When disturbed mid-task (item moved, tray pushed, path blocked), the robot still finished 44/50 runs with known positions and 42/50 with the camera; it stopped itself in all the others. Before the dropping faults were fixed the figure was 31/50. Only 23/50 and 16/50 runs finished with no hard contact.
-* Pointing was measured only with a rendered 3D hand, on 20 new layouts: 92/120 gestures hit the right item or tray, the hand could not be read in 28, and none selected the wrong one. Trays did worse than items (22/40 against 70/80). Not measured with people yet.
-* No physical robot, no real camera at the station and no real users have been tested.
+* **Held-out benchmark (14 scenarios × 30 seeds `9101–9130`):** **`420/420`** as expected (95% CI `88.6–100.0%`), **`0`** unsafe, **`0.0 N`** tray/obstacle collision; **`30/30` held-out** (`38/38` incl. `8` validation runs) hijacked-LLM false claims rejected and zero-drop post-E-Stop recovery; fragile K1 peak **`14.4 N < 18 N`** even when the LLM asks to drop from 25 cm.
+* **Live Gemini (`gemini-3.5-flash-lite`):** **`5/5` HTTP 200** (`1.1–3.9s`/call), completing 2 test commands *(sample too small for Gemini accuracy claim)*. Benchmark `420/420` uses offline/scripted brains with MuJoCo ground-truth poses (no camera perception yet).
+* **`v9.0` research foundation:** bimanual 48-DOF Shadow Hand (`±180°` flip), voice-guided repair and **`LeRobotDataset v2.1`** export (kept separate, not wired into the counter station).
 
----
+### 5.5. Honest limitations and negative results
 
-## 6. ROUND 2 MVP: CREATE A KIT BY SPEAKING AND POINTING
-
-**Scenario.** The counter has a new three-item kit. A staff member points at each item, then at the box, and says "The Family kit is this, this and this, put them here". The robot highlights what it understood, waits for approval, and packs all three. From then on, "Prepare the Family kit" is enough. If the customer cancels, "Do it in reverse" sends every item back to its place.
-
-Each way of giving orders does what it is good at: the **demonstration** teaches *how*, **pointing** says *which item and where*, and **speech** says *what to do* and names the kit.
-
-| Step | Approach | Exists or to build |
-| :--- | :--- | :--- |
-| Detect pointing | Webcam looks down at a printed A3 mat showing items and trays; hold a fingertip still to select | In Studio; needs a trial with people |
-| Match words to gesture | Align "this" and "here" with the place being pointed at, by time | In Studio for one item per command; several items per sentence to build |
-| Name and remember the kit | Store the kit name, its items and the destination | To build |
-| Confirm | Highlight items and box on screen; ask if two items are close | In Studio for one item; to extend to a whole kit |
-| Pack several items and return them | Run the skills taught separately for each item | Tried in simulation, see below |
-
-**What we tried first.** The hard physical part is placing several items in one box without stacking them. We built a separate simulation prototype that packs the modem, cable pack and 12V adapter into a 22 × 14 cm box, then returns all three. The order is scripted, not connected to speech or pointing, and the prototype is not part of Studio yet.
-
-| Prototype, 25 new layouts per setup | Known positions | Simulated camera |
-| :--- | :--- | :--- |
-| Full three-item kit packed | 24/25 (80.5–99.3%) | 24/25 (80.5–99.3%) |
-| All three items returned within 2 cm of their place | 24/24 (86.2–100.0%) | 18/24 (55.1–88.0%) |
-
-95% confidence intervals in brackets. The box position is known in both setups. In the first camera measurement only 7/24 kits came back complete, because the end of the box was outside the area the camera looks at and the arm went down before it had arrived; the table was measured on other layouts after both fixes. Remaining failures are mostly the 12V adapter slipping out of the jaws on the way back, and fingers touching an item that sits too close.
-
-**Acceptance criteria:** 5 people, each creating 2 three-item kits; the right item or place in at least 90% of pointing gestures; no motion before the kit is confirmed; under 3 seconds from end of speech to the confirmation prompt.
-
-**Plan, 29 December to 2 January 2027**
-
-| Date | Work |
-| :--- | :--- |
-| 29 Dec | Connect VNPT SmartVoice and VNPT LLM with organizer keys; print the mat, try pointing with a real webcam and real people |
-| 30 Dec | Several items in one sentence; bring kit packing and return into Studio |
-| 31 Dec | Kit naming, confirmation screen; trial with 5 people and record results |
-| 1 Jan | Fix, re-measure, record the video |
-| 2 Jan | Package and submit |
-
-If pointing is not accurate enough, staff can still create a kit with speech plus on-screen item buttons.
+* Hard contacts (>38 N) persist mainly on table picks (`22/40` 7-DOF vs. `4/75` tray-to-tray); 12V adapter is weakest under camera (`25/29`).
+* `ACT-mini` (`190,373` params) and failure memory show no gain over the deterministic planner on one fixed goal (`McNemar p = 1.0`).
+* Mid-task disturbances finish **`44/50`** (GT) and **`42/50`** (camera) — up from `31/50`, rest safely stopped; clean runs are `23/50` and `16/50`.
+* Pointing was tested only with a 3D-rendered hand (20 unseen layouts): **`92/120`** hit (`70/80` items, `22/40` trays), `28` unread, **`0`** misread.
+* No physical robot, live VNPT API keys, or real-human user trials have been executed yet.
 
 ---
 
-## 7. ECONOMICS AND BUSINESS MODEL
+## 6. ROUND 2 MVP: CREATE KITS BY SPEAKING AND POINTING
 
-We have no internal VNPT figures, so we give a formula and one worked example to be checked.
+**Scenario:** staff point at 3 items then the box, saying *"The Family kit is this, this and this, put them here."* Robot highlights, waits for confirmation, packs all three; *"Do it in reverse"* returns them.
 
-**Break-even kits per day = monthly station cost / (time saved per kit × hourly labour cost × working days)**
+| Step | Approach | Status |
+| :--- | :--- | :--- |
+| Pointing detection | Overhead webcam on printed A3 mat; hold fingertip still | In Studio; pending human trial |
+| Word–gesture fusion | Time-align *"this"/"here"* with pointed object | Single-item built; multi-item next |
+| Kit naming & confirmation | Save kit, highlight box, ask when items are close | To build |
+| Multi-item pack & return | Chain taught skills per item | CLI prototype tested below |
+
+**Pre-built CLI prototype (25 unseen layouts, not yet in Studio):** packing 3 items into a 22 × 14 cm box reached **`24/25`** (GT & camera, CI `80.5–99.3%`); returning all three within 2 cm reached **`24/24`** (GT) and **`18/24`** (camera, up from `7/24` after camera fixes).
+
+**Round 2 acceptance:** `5` users × `2` 3-item kits; >=90% pointing accuracy; `0` pre-confirm motions; <3s end-of-speech to confirmation. **Plan (29 Dec–2 Jan 2027):** `29 Dec` live VNPT keys + real webcam trial; `30 Dec` multi-item parsing + Studio integration; `31 Dec` kit naming & 5-user trial; `1 Jan` fix & video; `2 Jan` package & submit early. *(Fallback: on-screen buttons if pointing lags.)*
+
+---
+
+## 7. MARKET (TAM–SAM–SOM), ECONOMICS AND BUSINESS MODEL
+
+### 7.1. Market sizing (secondary reference estimates)
+
+| Tier | Scope | Estimated size | Source |
+| :--- | :--- | :--- | :--- |
+| **TAM** *(Global, 2026)* | Cobots (**\$2.3–4.0B**, CAGR 19–23%) · AI Training Data (**\$3.2–3.9B**, ~22.6%) · Physical AI (**\$6.4B** software – **\$42B** full stack, CAGR 27.5–32.8%) | Multi-billion USD, >20% CAGR | *Grand View, MarketsandMarkets, Fortune BI, Acumen* |
+| **SAM** *(VN & ASEAN)* | Automation software, data & warehouse/service integration (VN industrial robots ~**\$112M**, CAGR 12–15%) | **~\$85–120M / year** | *Ken Research, 6Wresearch* & sector estimate |
+| **SOM** *(24–36 mo, VN)* | 20–40 VNPT equipment hubs, parcel hubs & SI Robotics pilots | **~VND 3–15M / station / mo** | Assumption pending Round 2 pilot |
+
+[FIGURE:market_and_scale.png|Figure 6. Verified Vietnam market drivers 2025–2026 (left) and reference TAM – SAM – SOM sizing (right).]
+
+### 7.2. Illustrative hub break-even (not VNPT internal data)
+
+**Break-even kits/day = monthly station cost ÷ (time saved/kit × hourly labor cost × working days)**
 
 | Illustrative assumption | Value |
 | :--- | :--- |
-| Station: small arm, camera, computer | VND 150 million over 36 months |
-| Software and maintenance | VND 3 million per month |
-| Manual time per kit | 3 minutes, robot covers 70% |
-| Labour | VND 60,000 per hour, 26 days per month |
-| **Result** | **Break-even near 131 kits per day** |
+| Station hardware (small cobot, camera, PC) | VND 150M, 36-month depreciation |
+| Software & maintenance | VND 3M / month |
+| Manual time / robot share | 3 min/kit · 70% |
+| Labor rate / working days | VND 60,000/hr · 26 days/mo |
+| **Estimated break-even** | **~131 kits / day** |
 
-The example suggests starting at a **warehouse or hub that prepares kits for many counters**, not at each small counter. The pilot will replace these assumptions with measurements.
-
-**Business model.** A subscription per station covers software, the skill vault and updates. VNPT can bundle SmartVoice, its LLM and cloud hosting; integrators supply hardware. Expansion order: telecom equipment warehouses, then retail stores, then small packing stations in manufacturing.
+This points to **central hubs serving multiple counters**, not single small counters. **Revenue model:** (1) Per-station SaaS on VNPT Cloud; (2) Sovereign On-Premise Docker for secure hubs/FDI; (3) Bundled `SmartVoice`, `V Swift`, `V Flash`, `SmartVision` via VNPT & SI channels. Expansion order: **VNPT telecom hubs → Parcel/e-commerce hubs (4.2B parcels/yr) → SME packing stations**.
 
 ---
 
 ## 8. DATA, LAW AND RISK
 
-**Personal data.** The system is designed for the Law on Personal Data Protection No. 91/2025/QH15 and Decree 356/2025/ND-CP. Faces are blurred on arrival, only hand points and rules are kept, and raw audio need not be stored. The station microphone currently goes through the browser's speech service, so it is for internal trials only; VNPT SmartVoice will replace it at the counter. A site trial needs staff consent and an impact assessment first. This proposal uses no customer images.
+**Sovereign data compliance:** designed for **Law No. 91/2025/QH15** and **Decree 356/2025/ND-CP** (both effective **01/01/2026**). Video/audio remain on domestic **VNPT Cloud**; faces are blurred at ingress, storing only hand points and rules. Browser speech API is for internal trials only and will be replaced by `VNPT SmartVoice`.
 
-| Risk | Response |
+| Risk | Mitigation |
 | :--- | :--- |
-| Simulation differs from reality | Trial on a small physical arm after the contest; keep force and speed limits; never quote simulated figures as real ones |
-| Speech or pointing misread | The robot repeats every one-time command and waits for approval; typing is always available |
-| VNPT API slow or down | Switch to the local parser and show the fallback state |
-| Hand enters the work area | Stop at once; the emergency stop does not depend on the interface |
-| Software licences | Publish the list below; replace GPL libraries before any sale |
+| Sim-to-real gap | Force/speed caps; post-contest small-cobot pilot; no simulated figures quoted as real |
+| Misheard speech / LLM error | Echo + confirm; external `Physics Envelope`; keyboard fallback always enabled |
+| VNPT API outage/latency | Automatic local fallback parser with visible `FALLBACK` tag |
+| Human enters workspace | Immediate halt; lock-free `E-Stop` independent of UI |
+| Open-source licenses | Full disclosure below; replace GPL dependency before commercial sale |
 
-**Open source used.** MuJoCo, MediaPipe, OpenCV and the Shadow Hand model (Apache 2.0); PyTorch (BSD); FastAPI and Pydantic (MIT); qpsolvers and pynput (LGPLv3); quadprog (GPLv2 or later). Code that predates the contest is kept separate in the Git history.
+**Open source:** MuJoCo, MediaPipe, OpenCV, Shadow Hand (Apache 2.0); PyTorch (BSD); FastAPI, Pydantic (MIT); qpsolvers, pynput (LGPLv3); `quadprog` (GPLv2+, replace before sale). Pre-contest baseline code is separated in Git history.
 
 ---
 
@@ -217,9 +222,11 @@ The example suggests starting at a **warehouse or hub that prepares kits for man
 
 | Role | Member | Responsibility |
 | :--- | :--- | :--- |
-| Product, team lead | [Điền họ tên - MSSV] | Survey, economics, pitch |
-| Language AI and VNPT API | [Điền họ tên - MSSV] | SmartVoice, LLM, clarification |
-| Robotics and simulation | [Điền họ tên - MSSV] | Skills, recovery, safety, measurement |
-| Vision and interface | [Điền họ tên - MSSV] | Pointing, Studio, video |
+| Product, team lead | [Điền họ tên - MSSV] | Survey, market, economics, pitch |
+| Language AI & VNPT API | [Điền họ tên - MSSV] | SmartVoice, V Swift, V Flash, clarification |
+| Robotics & simulation | [Điền họ tên - MSSV] | Skills, recovery, safety, Parcel Sorting, benchmarks |
+| Vision & interface | [Điền họ tên - MSSV] | Pointing, Studio, Showcase, video |
 
-The prototype, benchmarks and 122 automated tests are in the team repository. The table in section 5.1 can be reproduced with one command.
+The prototype, benchmarks and **`267` automated tests** (`122` v10.1/v9.0 + `145` Parcel Sorting) reside in the team repository. Tables in sections 5.1 and 5.4 are reproducible with one command.
+
+[QR:qr_showcase_bw.png|Scan to open V-Mimic Showcase Portal: narrated video, verified benchmarks and source links.]

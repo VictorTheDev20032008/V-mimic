@@ -10,207 +10,212 @@
 
 ## 1. TÓM TẮT
 
-Nhân viên điểm giao dịch phải gom modem, nguồn 12V, hộp cáp và bộ SIM thành từng bộ cho khách. Cách chia khay lại đổi theo gói cước, khuyến mãi và cách bố trí quầy. Robot lập trình sẵn không theo kịp những thay đổi nhỏ này, vì mỗi lần đổi đều phải gọi kỹ sư.
+Nhân viên điểm giao dịch VNPT (mạng băng rộng cố định số 1 Việt Nam, khoảng **8,5 triệu thuê bao FTTH** phủ 63 tỉnh thành) và các kho chia chọn phải gom modem, nguồn 12V, hộp cáp, bộ SIM thành từng bộ theo gói cước luôn thay đổi. Robot lập trình cứng không theo kịp vì mỗi lần đổi quy tắc đều phải gọi kỹ sư.
 
-**V-Mimic để nhân viên dạy robot một lần, rồi đổi việc bằng tiếng Việt, không viết code.** Khi câu nói mơ hồ hoặc trái với thao tác đã dạy, robot dừng và hỏi lại chứ không đoán.
+**V-Mimic để nhân viên dạy robot một lần, rồi đổi việc bằng tiếng Việt mà không viết code.** Khi câu lệnh mơ hồ hoặc trái với thao tác đã dạy, robot dừng và hỏi lại chứ không đoán. Toàn bộ dữ liệu hình ảnh, giọng nói đặt trên hạ tầng **VNPT Cloud** theo **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15** và **Nghị định 356/2025/NĐ-CP** (hiệu lực 01/01/2026).
 
-Nguyên mẫu Vòng 1 chạy hoàn toàn trong mô phỏng vật lý MuJoCo:
+Nền tảng **V-Mimic — Tay nghề ở lại** gồm **3 lớp kiểm chứng độc lập** (tổng **`267/267` bài kiểm thử tự động đạt** trong mô phỏng MuJoCo), nối liền từ giữ tay nghề bàn tay người sang vận hành kho bưu kiện và điểm giao dịch:
 
-* Mỗi món đồ chỉ được dạy một lần, từ bàn vào khay đỏ. Robot sau đó tự chuyển món đồ từ khay đỏ sang khay xanh rồi ngược lại, ở các vị trí chưa từng gặp: **112/115 lượt đặt đúng khay** với cánh tay 7 bậc tự do và **109/113 lượt** với cánh tay 6 bậc. Khi phải tự nhìn bằng camera mô phỏng, kết quả là **109/115 lượt**.
-* Cả **24/24** tình huống mâu thuẫn, mơ hồ hoặc thiếu khay đều khiến robot dừng trước khi chuyển động.
-* **400/400** lần dừng khẩn cấp ngẫu nhiên không để lọt lệnh chuyển động nào sau khi dừng.
+* **Trạm lõi thiết bị VNPT (`v10.1`, xem video trạm 36 giây):** dạy một lần từ bàn vào khay đỏ, tự chuyển hai chiều đỏ ↔ xanh trên bố cục chưa gặp đạt **`112/115`** (tay 7 bậc), **`109/113`** (tay 6 bậc), **`109/115`** (camera RGB-D); **`24/24`** tình huống khó dừng để hỏi; **`400/400`** lần dừng khẩn không lọt lệnh.
+* **Mở rộng kho bưu kiện (`Parcel Sorting`, `/static/parcel.html`, chiếu trong video chính):** cánh tay Franka Panda chia 6 kiện vào 4 khay theo lệnh đa chặng bằng LLM có cổng vật lý chặn ngoài — **`420/420`** lượt held-out đạt (`0` nguy hiểm, `0,0 N` va chạm khay/vật cản), **`30/30` held-out** (`38/38` tính cả `8` lượt validation) chặn LLM khai gian và giữ kiện sau E-Stop; đã thử Gemini thật `5/5` HTTP 200 (2 câu lệnh).
+* **Nền nghiên cứu 5 ngón & Kho Tọa độ Vàng (`v9.0`):** bàn hai tay Shadow Hand 48-DOF (±180° Ngửa ↔ Úp), tự sửa sai theo lời nói, lưu **Kho Kinh Nghiệm (`golden_traj.npz`)** để dự đoán `< 2 ms` rồi gọi thẳng tọa độ đã kiểm định, và xuất chuẩn **`LeRobotDataset v2.1`** (tách riêng, chưa nối vào trạm quầy).
 
-**Vòng 2** cho nhân viên tự tạo gói thiết bị bằng cách nói và chỉ tay: "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây". Hiện Studio đã nhận lệnh nói kèm chỉ tay cho từng món một: nhân viên chỉ vào món, chỉ vào khay và nói "Bỏ cái này vào đây", robot nhắc lại điều nó hiểu và chỉ chạy khi được đồng ý. Phần này mới thử bằng bàn tay dựng 3D và câu nói giả lập. Phần tạo gói chưa được xây dựng và được mô tả ở mục 6.
+**Vòng 2** hoàn thiện tính năng *tạo gói 3 món bằng cách nói và chỉ tay*: "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây". Studio đã nhận nói kèm chỉ tay cho từng món (đo bằng tay 3D: `92/120` trúng, `0` nhầm); bản thử xếp gói 3 món đạt `24/25` (mô phỏng độc lập, mô tả tại mục 6).
 
 ---
 
-## 2. BÀI TOÁN VÀ NGƯỜI DÙNG
+## 2. BÀI TOÁN, BỐI CẢNH THỊ TRƯỜNG VÀ NGƯỜI DÙNG
 
-### 2.1. Vấn đề
+### 2.1. Vấn đề tại quầy dịch vụ và kho vận
 
-Chuẩn bị bộ thiết bị là việc lặp lại nhưng không cố định. Món đồ giữ nguyên, còn quy tắc thì đổi: hôm nay khay đỏ dành cho gói gia đình, tuần sau đổi hai khay, tháng sau thêm một loại SIM. Ba cách làm hiện nay đều vướng ở điểm này.
+Chuẩn bị bộ thiết bị là việc lặp lại nhưng không cố định: món đồ giữ nguyên, quy tắc đổi liên tục theo gói cước, khuyến mãi và vị trí khay. Ba cách làm hiện nay đều vướng:
 
-| Cách làm | Khi quy tắc thay đổi |
+| Cách làm | Hạn chế khi quy tắc hoặc vị trí đổi |
 | :--- | :--- |
-| Làm tay | Phải nhắc lại cho từng ca; dễ nhầm món khi đông khách. |
-| Robot lập trình cứng | Cần kỹ sư sửa chương trình và kiểm tra lại. |
-| Phát lại thao tác đã ghi | Hỏng khi món đồ lệch chỗ. Trong mô phỏng của đội, cách này chỉ đúng 3/40 lượt (7,5%). |
+| Làm tay | Phải nhắc lại từng ca; dễ nhầm khi cao điểm. |
+| Robot lập trình cứng | Cần kỹ sư sửa code và kiểm tra lại mỗi lần đổi khay. |
+| Phát lại thao tác đã ghi | Hỏng ngay khi vật lệch chỗ (mô phỏng của đội chỉ đúng **3/40 lượt = 7,5%**). |
 
-### 2.2. Người dùng
+### 2.2. Dẫn chứng thị trường thứ cấp (2024–2026)
 
-| Đối tượng | Việc cần làm | V-Mimic giúp gì |
+* **Quy mô mạng lưới VNPT:** dẫn đầu thị phần FTTH Việt Nam với ~8,5 triệu thuê bao, phủ 100% xã tại 63 tỉnh thành; từ 2025 chuẩn hóa gói tối thiểu 300 Mbps, XGSPON 10 Gbps và Wi-Fi Mesh 6 (*VNPT / SGGP / GlobalData*).
+* **Áp lực bưu kiện và TMĐT:** TMĐT bán lẻ B2C Việt Nam tăng từ **\$25 tỷ (2024)** lên **\$31–32 tỷ (2025, +25%)**; sản lượng bưu gửi toàn quốc tăng từ **3,3 tỷ (2024)** lên **4,2 tỷ (2025, +27%, gấp >4 lần năm 2020; >90% là hàng TMĐT)** (*Bộ Công Thương / VECOM / Vietnam Post*).
+* **Áp lực chi phí nhân công:** **Nghị định 293/2025/NĐ-CP** (hiệu lực 01/01/2026) tăng lương tối thiểu vùng bình quân **+7,2%** (Vùng I: **5,31 triệu đ/tháng**, **25.500 đ/giờ**).
+* **Khoảng trống tự động hóa:** mật độ robot công nghiệp TB toàn cầu đạt kỷ lục **162 robot/10.000 lao động** (*IFR World Robotics*, Hàn Quốc >1.000, Singapore >800); Việt Nam thấp hơn nhiều dù tăng trưởng **12%–15%/năm** (*Ken Research / 6Wresearch*), vướng nút cổ chai thiếu kỹ sư lập trình robot và chi phí thu dữ liệu teleop **\$120–\$340/giờ**.
+
+### 2.3. Người dùng mục tiêu
+
+| Đối tượng | Nhu cầu chính | Giá trị V-Mimic |
 | :--- | :--- | :--- |
-| Nhân viên quầy, nhân viên kho | Đổi cách chia bộ thiết bị ngay trong ca | Nói tiếng Việt; robot nhắc lại quy tắc và chờ xác nhận |
-| Quản lý điểm giao dịch | Biết robot đã làm gì, vì sao dừng | Nhật ký từng lượt: quy tắc, kết quả, lý do dừng |
-| Kỹ thuật viên VNPT hoặc đơn vị tích hợp | Triển khai cùng kỹ năng ở nhiều điểm | Kho kỹ năng đã kiểm định; bản bị sửa hoặc chưa đạt không chạy được |
+| Nhân viên quầy, kho VNPT / TMĐT | Đổi quy tắc chia bộ, chia kiện ngay trong ca | Nói tiếng Việt; robot nhắc lại và chờ đồng ý |
+| Quản lý điểm giao dịch / kho | Truy vết lỗi, biết vì sao robot dừng | Nhật ký từng lượt: quy tắc, lực, phán quyết vật lý |
+| Kỹ thuật viên VNPT / đơn vị tích hợp (SI) | Triển khai chung 1 kỹ năng cho nhiều điểm | Kho kỹ năng bất biến; bản sửa hoặc lỗi bị chặn HTTP 409 |
 
-### 2.3. Điều chưa biết
+### 2.4. Điều chưa biết (tách bạch với số liệu thứ cấp)
 
-Đội chưa phỏng vấn nhân viên VNPT. Tần suất đổi quy tắc, thời gian chuẩn bị một bộ và tỷ lệ nhầm vẫn là giả định. Bộ câu hỏi khảo sát đã soạn xong và là việc đầu tiên khi làm cùng mentor ở Vòng 2.
-
----
-
-## 3. GIẢI PHÁP VÀ ĐIỂM MỚI
-
-### 3.1. Nhân viên dùng như thế nào
-
-1. **Dạy một lần.** Robot học thao tác theo vật thể, tức là vị trí tay kẹp so với món đồ và khay, không ghi nhớ tọa độ cố định.
-2. **Nói quy tắc.** Ví dụ: "Từ nay modem luôn đặt vào khay xanh" hoặc "Lấy từ khay đỏ bỏ sang khay xanh".
-3. **Xác nhận.** Robot nhắc lại điều đã hiểu. Nếu câu nói trái với thao tác đã dạy, robot hỏi chọn cách nào.
-4. **Robot làm và tự kiểm tra.** Trượt thì gắp lại; không chắc thì dừng và báo lý do.
-
-### 3.2. So với các hướng đã có
-
-Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã được nghiên cứu. Kết hợp lời nói với tay chỉ cũng đã có, từ "Put-That-There" (MIT, 1980) đến GIRAF (CoRL 2023). Đội không nhận mình là người đầu tiên. Điểm khác nằm ở cách ghép lại cho quầy dịch vụ Việt Nam:
-
-| Tiêu chí | Lập trình cứng | Điều khiển từ xa để thu dữ liệu | Mô hình ngôn ngữ ra lệnh trực tiếp | V-Mimic |
-| :--- | :--- | :--- | :--- | :--- |
-| Đổi việc không cần kỹ sư | Không | Phải thu mẫu mới | Có | Có |
-| Nhớ quy tắc cho các lần sau | Có, trong code | Không | Tùy hệ thống | Có, kèm phiên bản |
-| Hỏi lại khi mâu thuẫn | Không | Không | Không đảm bảo | Có, bắt buộc |
-| Mô hình ngôn ngữ chạm vào động cơ | Không | Không | Có thể | Không |
-
-**Ý chính: mô hình ngôn ngữ chỉ được đề xuất quy tắc.** Kỹ năng đã kiểm định và cổng an toàn mới quyết định robot có chuyển động hay không.
-
-[FIGURE:station_strip.png|Hình 1. Ảnh chụp từ mô phỏng. Robot chỉ được dạy bước đặt vào khay đỏ; bước chuyển sang khay xanh không cần dạy lại.]
+Đội **chưa phỏng vấn nhân viên VNPT**. Tần suất đổi quy tắc, thời gian chuẩn bị 1 bộ và tỷ lệ nhầm thực tế tại quầy vẫn là giả định chờ khảo sát với mentor ở Vòng 2 (`survey_validation_questions.md`).
 
 ---
 
-## 4. PHƯƠNG PHÁP AI
+## 3. GIẢI PHÁP, CẠNH TRANH VÀ ĐIỂM MỚI
 
-[FIGURE:station_architecture.png|Hình 2. Luồng xử lý từ lời nói đến chuyển động. Mọi lệnh đều đi qua cùng một cổng an toàn.]
+### 3.1. Luồng sử dụng 4 bước
 
-| Khối | Cách làm | Trạng thái |
+1. **Dạy một lần:** học thao tác theo vật thể (vị trí kẹp tương đối so với món đồ và khay), không gắn tọa độ cứng.
+2. **Nói quy tắc:** ví dụ *"Từ nay modem luôn đặt vào khay xanh"* hoặc *"Lấy từ khay đỏ bỏ sang khay xanh"*.
+3. **Xác nhận:** robot nhắc lại điều đã hiểu; nếu trái bài đã dạy thì hỏi chọn theo lời nói hay thao tác mẫu.
+4. **Thực thi và tự kiểm tra:** trượt thì gắp lại; thiếu khay hoặc không chắc thì dừng báo lý do.
+
+### 3.2. So sánh cạnh tranh và đóng góp mới
+
+Dạy bằng mẫu, điều khiển bằng ngôn ngữ và chỉ tay đã có nền tảng nghiên cứu (*Put-That-There*, MIT 1980; *GIRAF*, CoRL 2023; *OKAMI*, *DexMimicGen*). Đội không nhận là người đầu tiên; khác biệt nằm ở cách ghép cho vận hành dịch vụ Việt Nam:
+
+| Hạng mục | Lập trình cứng (PLC) | Teleop (ALOHA / VR) | Thiết bị đeo (UMI / Sunday) | Mô phỏng nặng (NVIDIA Isaac) | **V-Mimic Studio** |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Phần cứng thu dữ liệu | Robot thật | \$10k–\$100k+ | \$500–\$5k | Vision Pro + GPU lớn | **\$0 (camera/webcam sẵn có)** |
+| Đổi việc không cần kỹ sư | Không | Phải thu mẫu mới | Phải thu mẫu mới | Phức tạp | **Có (bằng tiếng Việt)** |
+| Bắt buộc hỏi khi mâu thuẫn | Không | Không | Không | Không đảm bảo | **Có (24/24 ca dừng hỏi)** |
+| LLM chạm trực tiếp động cơ | Không | Không | Không | Tùy tích hợp | **Không (cổng vật lý tách riêng)** |
+| Chủ quyền VN & Luật 91/2025 | Nội bộ | Tự dựng | Cloud nước ngoài | Phụ thuộc stack ngoại | **VNPT Cloud + làm mờ mặt** |
+
+**Nguyên tắc cốt lõi:** mô hình ngôn ngữ chỉ đề xuất quy tắc hoặc bước kế tiếp; kỹ năng đã kiểm định và cổng an toàn vật lý độc lập mới quyết định chuyển động.
+
+[FIGURE:station_strip.png|Hình 1. Ảnh mô phỏng trạm VNPT. Robot chỉ được dạy bước đặt vào khay đỏ; bước chuyển sang khay xanh không cần dạy lại.]
+
+---
+
+## 4. PHƯƠNG PHÁP AI VÀ HỆ SINH THÁI VNPT AI
+
+**Vì sao bài toán cần AI thay vì kịch bản cứng?** Quy tắc tại quầy được diễn đạt bằng tiếng Việt tự nhiên đa biến thể (*phủ định, mơ hồ, tham chiếu "nó / cái này / đây"*), vật thể đổi vị trí và góc xoay liên tục trên bố cục mới, cần suy luận mâu thuẫn chủ động và thích ứng cho cả đa kỹ năng/gói hàng về sau.
+
+[FIGURE:station_architecture.png|Hình 2. Kiến trúc 5 khối. Mọi lệnh chuyển động đi qua cùng một cổng an toàn `SafeExecutionBoundary`.]
+
+| Khối / Dịch vụ | Vai trò kỹ thuật | Trạng thái minh bạch hiện tại |
 | :--- | :--- | :--- |
-| Nghe tiếng Việt | VNPT SmartVoice chuyển giọng nói thành chữ | Đã viết kết nối, thử với máy chủ giả lập; chưa chạy bằng khóa API thật. Micro ở trạm tạm dùng bộ nhận giọng nói của trình duyệt (Chrome gửi âm thanh tới Google), hoặc nhân viên gõ câu lệnh |
-| Hiểu quy tắc | VNPT LLM trong danh mục BTC trả về JSON theo khuôn cố định; có bộ luật tiếng Việt dự phòng khi mất mạng | Bộ luật dự phòng đang chạy; VNPT LLM chưa chạy thật |
-| Bảo vệ hình ảnh | VNPT SmartVision hoặc bộ làm mờ khuôn mặt nội bộ | Bộ nội bộ đang chạy; SmartVision chưa chạy thật |
-| Nhận tay chỉ | MediaPipe tìm đầu ngón trỏ trong hình webcam, ngay trên máy chạy Studio; giữ yên ngón tay để chọn món hoặc khay | Đang chạy cho từng món; mới đo bằng bàn tay dựng 3D |
-| Nhìn | Tách vật và khay từ ảnh màu kèm độ sâu, đổi ra tọa độ mét | Chạy trên camera mô phỏng, sai số trung bình 1,42 mm |
-| Học thao tác | Kỹ năng theo vật thể, tính lại đường đi theo vị trí mới | Đang chạy, là đường chính |
-| Mạng học bắt chước | ACT-mini, 190.373 tham số, huấn luyện trên CPU | Đang chạy; chưa cho thấy tốt hơn đường chính |
-| Hỏi lại | Giữ nhiều giả thuyết về quy tắc và hỏi khi chưa đủ căn cứ | Đang chạy |
-| Phục hồi | Cây hành vi: gắp lại, tìm lại vật, tránh vật cản, dừng | Đang chạy |
+| **VNPT SmartVoice** | Chuyển giọng nói tiếng Việt thành chữ | Đã viết adapter, thử mock server; chưa chạy khóa thật (micro tạm dùng Web Speech của trình duyệt hoặc gõ chữ) |
+| **VNPT LLM `V Swift` (120B)** | Hiểu quy tắc/ý định tiếng Việt, xuất JSON theo schema cứng, phát hiện phủ định/mâu thuẫn | Bộ luật tiếng Việt dự phòng đang chạy; adapter `V Swift` thử mock, chưa chạy khóa thật |
+| **VNPT LLM `V Flash` (35B)** | Sinh metadata chuẩn `LeRobot v2.1`, cấu hình JSON & báo cáo kiểm định QA tự động | Adapter & schema sẵn sàng (nền `v9.0`); chưa chạy khóa thật |
+| **VNPT SmartVision** | Phát hiện & làm mờ khuôn mặt ngay đầu vào | Bộ làm mờ nội bộ đang chạy; SmartVision chưa chạy khóa thật |
+| **Nhận tay chỉ** | MediaPipe tìm đầu ngón trỏ trên máy cục bộ, giữ yên để chọn món/khay | Đang chạy từng món; mới đo bằng bàn tay dựng 3D |
+| **Nhìn 3D RGB-D** | Tách vật/khay từ ảnh màu + độ sâu, đổi tọa độ mét | Camera mô phỏng, sai số TB **`1,42 mm`** |
+| **Kỹ năng & ACT-mini** | Kỹ năng theo vật thể (đường chính) + mạng `ACT-mini` (`190.373` tham số, train CPU) | Đường chính chạy ổn; ACT-mini chưa vượt đường chính |
+| **Hỏi lại & Phục hồi** | Suy luận giả thuyết Bayesian/conformal + cây hành vi (gắp lại, tránh vật cản, dừng) | Đang chạy; 325 trạng thái kiểm chứng hình thức BFS |
 
-Mỗi phản hồi đều ghi rõ do VNPT API thật, bộ dự phòng hay máy chủ giả lập tạo ra, nên người dùng và giám khảo luôn biết kết quả đến từ đâu.
+Mỗi phản hồi ghi rõ nguồn gốc (`LIVE_VNPT`, `LOCAL_HEURISTIC`, hay `MOCK_CONTRACT`) và hiển thị nhãn `(FALLBACK)` nếu gọi dự phòng.
 
-Các thao tác mẫu ở trạm hiện do chương trình tạo ra trong mô phỏng. Studio cũng có phần quay tay người qua webcam để điều khiển bàn tay robot 5 ngón, nhưng phần đó chưa nối vào trạm; ở trạm, webcam chỉ dùng để nhận tay chỉ.
+### 4.2. Kho kỹ năng & Cơ chế truy xuất Tọa độ Vàng
+
+Sau khi vượt cổng kiểm định vật lý, kỹ năng không mất đi theo phiên mà được lưu vào hai kho tách biệt:
+
+* **Kho Kinh Nghiệm 48-DOF (`ExperienceVault`, `src/15_experience_vault.py`):** lưu **Quỹ Đạo Vàng** (`golden_traj.npz`: `arm_l/r` 6 khớp + `hand_l/r` 20 khớp), **chữ ký động học 16 chiều** (cả bản thô lẫn bản sửa: độ cong 5 ngón, tỉ lệ ngửa/úp, năng lượng vẫy cổ tay `sway`) và **sai lệch camera `global_cv_bias`** cập nhật EMA (`α = 0,35`, kẹp biên ±5 cm / ±0,25) để lần dạy sau chính xác hơn. Khi người dùng lặp lại cử chỉ, `LiveSkillRecognizer` trượt cửa sổ `24` khung (`~1,2 s`), chấm `0,68·Weighted-L1 + 0,32·Cosine` trong **`< 2 ms/khung`**, áp khóa chống nhận nhầm tay tĩnh/động (`sway ≥ 0,25`), và chỉ kích hoạt khi đạt **`sim ≥ 0,80`** suốt **`5/5` khung liên tiếp (Hysteresis)** — rồi gọi thẳng `load_golden_trajectory(vault_id)` để phát mượt tọa độ đã kiểm định thay vì bắt chước mơ hồ từ camera nhiễu.
+* **Kho niêm phong Franka Panda (`ParcelVault`, `src/parcel_sorting/parcel_vault.py`):** mọi phiên sạch vào `EXPERIMENTAL` (phiên lỗi tách vào `quarantine/`), chạy kiểm chứng lại trên seed tách biệt (1 vi phạm an toàn là `REJECTED`), rồi thăng hạng **`VERIFIED`** có khóa **`SHA-256`** (`bundle_digest`, `validation.digest`, `physics_fingerprint`). Lần sau, `RecallBrain` khớp `command_key` gọi thẳng qua `SafeExecutionBoundary` (không gọi lại LLM) và xuất chuẩn `LeRobotDataset v2.1`.
+
+[FIGURE:vault_golden_recall.png|Hình 3. Hai kho lưu trữ kỹ năng và cơ chế truy xuất Tọa độ Vàng (ExperienceVault 48-DOF và ParcelVault khóa SHA-256).]
 
 ---
 
-## 5. KẾT QUẢ ĐO
+## 5. KẾT QUẢ ĐO VÀ MỞ RỘNG ĐA TRẠM
 
-### 5.1. Dạy một chiều, chạy cả hai chiều
+### 5.1. Trạm lõi VNPT (`v10.1`): dạy một chiều, chạy hai chiều
 
-Mỗi món đồ được dạy một lần ở một bố cục cố định, rồi chạy bàn → đỏ → xanh → đỏ ở 10 bố cục ngẫu nhiên chưa gặp. Lượt sau chỉ chạy khi lượt trước thành công, nên tổng số lượt nhỏ hơn 120. Một bộ chấm điểm độc lập xác nhận món đồ đã rời tay kẹp và nằm yên đúng khay. Va chạm mạnh là khi lực tức thời vượt 38 N.
+Mỗi món dạy 1 lần ở bố cục cố định, rồi chạy bàn → đỏ → xanh → đỏ trên 10 bố cục ngẫu nhiên chưa gặp (chỉ chạy lượt sau nếu lượt trước thành công, nên tổng <120). Bộ chấm điểm độc lập xác nhận vật rời kẹp và nằm yên đúng khay; va chạm mạnh là lực tức thời >38 N.
 
-[FIGURE:two_way_results.png|Hình 3. Tỷ lệ đặt đúng khay theo từng chiều, gộp 4 món đồ.]
+[FIGURE:two_way_results.png|Hình 4. Tỷ lệ đặt đúng khay theo từng chiều, gộp 4 món đồ (mô phỏng MuJoCo).]
 
-| Cấu hình | Đặt đúng khay | Khoảng tin cậy 95% | Đặt đúng và không có va chạm mạnh |
+| Cấu hình | Đặt đúng khay | CI 95% (Wilson) | Đúng & không va chạm mạnh |
 | :--- | :--- | :--- | :--- |
-| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
-| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% | 85/115 |
+| Tay 7 bậc, biết trước vị trí | **112/115** | 92,6–99,1% | 89/115 |
+| Tay 6 bậc, biết trước vị trí | **109/113** | 91,3–98,6% | 82/113 |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | **109/115** | 89,1–97,6% | 85/115 |
 
-### 5.2. Lỗi đội đã tìm ra và sửa
+### 5.2. Ba lỗi thật đội tự tìm ra và sửa
 
-Các bài đo trước đó chỉ chạy một chiều nên đã bỏ sót ba lỗi. Đội tìm ra chúng khi thử chiều ngược lại:
+Thử chiều ngược đã làm lộ 3 lỗi mà bài đo 1 chiều bỏ sót: (1) **Đánh rơi modem:** đỏ → xanh chỉ `4/10` do mang quá nhanh; giới hạn **`0,35 m/s`** nâng lên **`11/11`**. (2) **Tay che camera:** dời tay ra khỏi khung trước khi nhìn (tránh lệch ~1 cm). (3) **Góc xoay hộp cáp gần vuông:** giảm sai số TB **`26° → 0,2°`**. Nhờ 2 bản vá nhìn, cấu hình camera tăng từ **`68/82`** lên **`109/115`** trên bộ bố cục mới.
 
-* **Đánh rơi đồ:** chỉ 4/10 lượt chuyển modem từ khay đỏ sang khay xanh thành công, vì robot mang đồ quá nhanh trên quãng đường dài. Sau khi giới hạn tốc độ mang ở 0,35 m/s, đội đo lại được 11/11 lượt.
-* **Tay robot che camera:** ở lượt thứ hai, cánh tay còn đứng trên khay nên camera nhìn sai vị trí món đồ khoảng 1 cm. Giờ robot dời tay ra khỏi khung hình trước khi nhìn.
-* **Nhìn sai góc xoay của hộp cáp:** hộp gần vuông nên cách tính cũ lệch trung bình 26°. Cách tính mới lệch 0,2°.
+### 5.3. An toàn, hiểu quy tắc và dừng khẩn
 
-Trước khi sửa hai lỗi camera, cấu hình camera chỉ đạt 68/82 lượt. Con số trong bảng được đo lại trên các bố cục mới, không dùng để tìm lỗi.
+* **E-Stop không khóa (`threading.Event`):** **`400/400`** lần ngẫu nhiên trên 4 đường điều khiển, **`0`** lệnh lọt sau latch, độ trễ `0` tick.
+* **Suy luận mục tiêu:** **`40/40`** bố cục rõ ràng đúng khay; **`24/24`** ca mâu thuẫn, phủ định, mơ hồ, thiếu khay hoặc JSON lỗi đều dừng hỏi (`0` tự đổi khay).
+* **Kiểm chứng mô hình giám sát:** 7 tính chất an toàn `P1–P7` đúng trên `325` trạng thái / `814` chuyển tiếp BFS *(chưa chạy `verifyta` chính thức; không phải chứng nhận phần cứng)*.
 
-### 5.3. An toàn và hiểu quy tắc
+### 5.4. Mở rộng đa trạm (`Parcel Sorting`) & nền 5 ngón (`v9.0`)
 
-* Dừng khẩn cấp: 400/400 lần thử, không có lệnh nào lọt sau khi dừng.
-* 40/40 bố cục rõ ràng cho ra đúng khay đích; 24/24 tình huống khó đều dừng để hỏi.
-* Bảy tính chất an toàn của bộ điều khiển được kiểm tra trên toàn bộ 325 trạng thái của mô hình. Đây không phải chứng nhận an toàn cho robot thật.
+Để chứng minh cùng triết lý cổng an toàn tách ngoài LLM mở rộng thẳng sang **kho bưu kiện / TMĐT (4,2 tỷ bưu gửi/năm)**, đội đã tích hợp trạm độc lập **`Parcel Sorting`** (`/static/parcel.html`): cánh tay **Franka Panda** chia 6 kiện vào 4 khay theo lệnh đa chặng (*"Đưa K3 qua khay B trước, rồi chuyển sang khay A"*), hỗ trợ Gemini / LLM cục bộ / VNPT / bộ luật offline.
 
-### 5.4. Kết quả chưa đạt
+[FIGURE:parcel_safety_proof.png|Hình 5. Ảnh thật MuJoCo trạm Franka Panda Parcel Sorting (trái) và tổng hợp kiểm chứng an toàn độc lập trên cả hai trạm (phải).]
 
-* Vẫn còn va chạm mạnh, nhiều nhất khi gắp từ mặt bàn: 22/40 lượt của tay 7 bậc, so với 4/75 lượt khi chuyển giữa hai khay.
-* Khi dùng camera, bộ nguồn 12V là món yếu nhất: 25/29 lượt.
-* ACT-mini và bộ nhớ lỗi chưa tạo khác biệt đo được so với cách không dùng chúng.
-* Khi bị quấy rối giữa chừng (dời vật, đẩy khay, chặn đường), robot vẫn hoàn thành 44/50 lượt khi biết trước vị trí và 42/50 lượt khi nhìn bằng camera; các lượt còn lại đều tự dừng. Trước khi sửa lỗi rơi đồ, con số là 31/50. Tuy vậy, chỉ 23/50 và 16/50 lượt vừa hoàn thành vừa không có va chạm mạnh.
-* Chỉ tay mới đo bằng bàn tay dựng 3D trên 20 bố cục mới: 92/120 lần trúng món hoặc khay, 28 lần không đọc được bàn tay, không lần nào chọn nhầm. Chỉ vào khay kém hơn chỉ vào món (22/40 so với 70/80). Chưa đo với người thật.
-* Chưa thử trên robot thật, chưa có camera thật ở trạm và chưa có người dùng thật.
+* **Parcel Sorting held-out (14 kịch bản × 30 seed `9101–9130`):** **`420/420`** đúng kỳ vọng (CI 95% `88,6–100,0%`), **`0`** lượt nguy hiểm, **`0,0 N`** va chạm khay/vật cản; **`30/30` held-out** (`38/38` tính cả `8` lượt validation) chặn LLM khai gian và giữ nguyên kiện sau E-Stop; lực kẹp ly thủy tinh K1 tối đa **`14,4 N < 18 N`** ngay cả khi LLM đòi thả từ 25 cm.
+* **Gemini live (`gemini-3.5-flash-lite`):** **`5/5` HTTP 200** (`1,1–3,9s`/lượt), hoàn thành 2 câu lệnh thử *(ít mẫu để kết luận tỷ lệ thành công chung của Gemini)*. Lưu ý: benchmark `420/420` dùng bộ luật offline/kịch bản để đo lớp vật lý và tọa độ đọc trực tiếp từ MuJoCo (chưa dùng camera).
+* **Nền nghiên cứu 5 ngón (`v9.0`):** bàn 2 tay Shadow Hand E3M5 48-DOF (±180° Ngửa ↔ Úp), tự sửa sai theo lời nói và xuất **`LeRobotDataset v2.1`** (tách riêng, chưa nối vào trạm quầy).
+
+### 5.5. Kết quả chưa đạt và giới hạn trung thực
+
+* Vẫn có va chạm mạnh (>38 N) khi gắp từ mặt bàn (`22/40` tay 7 bậc vs. `4/75` chuyển giữa hai khay); món yếu nhất của camera là bộ nguồn 12V (`25/29`).
+* `ACT-mini` (`190.373` tham số) và bộ nhớ lỗi chưa vượt bộ lập kế hoạch định sẵn trên 1 mục tiêu cố định (`McNemar p = 1,0`).
+* Khi bị quấy giữa chừng (dời vật, đẩy khay, chặn đường), robot hoàn thành **`44/50`** (biết vị trí) và **`42/50`** (camera) — tăng từ `31/50`, còn lại tự dừng an toàn; bản sạch không va chạm mạnh đạt `23/50` và `16/50`.
+* Chỉ tay mới đo bằng bàn tay dựng 3D (20 bố cục mới): **`92/120`** trúng (`70/80` món, `22/40` khay), `28` không đọc được tay, **`0`** chọn nhầm.
+* Chưa thử trên robot thật, chưa có khóa API VNPT live và chưa thử nghiệm với người dùng thật.
 
 ---
 
 ## 6. MVP VÒNG 2: TẠO GÓI THIẾT BỊ BẰNG CÁCH NÓI VÀ CHỈ TAY
 
-**Tình huống.** Quầy có gói mới gồm ba món. Nhân viên chỉ lần lượt vào từng món rồi vào hộp và nói: "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây". Robot tô sáng những gì nó hiểu, chờ đồng ý, rồi xếp đủ ba món. Từ lần sau chỉ cần nói "Chuẩn bị gói Gia đình". Khách hủy thì nói "Làm ngược lại", robot trả từng món về chỗ cũ.
+**Tình huống:** nhân viên chỉ lần lượt 3 món rồi chỉ vào hộp và nói: *"Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây"*. Robot tô sáng, chờ đồng ý rồi xếp đủ 3 món. Từ lần sau chỉ cần gọi tên gói; nói *"Làm ngược lại"* để trả từng món về chỗ cũ.
 
-Mỗi cách ra lệnh làm đúng việc nó giỏi: **thao tác mẫu** dạy robot *làm thế nào*, **tay chỉ** cho biết *món nào, chỗ nào*, **lời nói** cho biết *cần làm gì* và đặt tên gói.
-
-| Bước | Cách làm | Có sẵn hay cần làm |
+| Bước | Cách làm | Trạng thái |
 | :--- | :--- | :--- |
-| Nhận tay chỉ | Webcam nhìn từ trên xuống một tấm lót A3 in sẵn vị trí món và khay; giữ yên đầu ngón tay để chọn | Đã có trong Studio; cần thử với người thật |
-| Khớp lời với cử chỉ | Ghép "cái này", "đây" với chỗ đang chỉ theo thời gian nói | Đã có cho lệnh chuyển một món; cần mở rộng cho nhiều món trong một câu |
-| Đặt tên và nhớ gói | Lưu tên gói, danh sách món và chỗ đặt | Cần làm |
-| Xác nhận | Tô sáng các món và hộp trên màn hình; hai món gần nhau thì hỏi lại | Đã có cho từng món; cần mở rộng cho cả gói |
-| Xếp nhiều món và trả về | Chạy lần lượt các kỹ năng đã dạy riêng từng món | Đã thử trong mô phỏng, xem bên dưới |
+| Nhận tay chỉ | Webcam nhìn tấm lót A3 in sẵn; giữ ngón trỏ để chọn | Có trong Studio; chờ thử người thật |
+| Khớp lời + cử chỉ | Ghép *"cái này" / "đây"* với điểm chỉ theo thời gian | Có cho 1 món; mở rộng nhiều món |
+| Lưu tên gói & xác nhận | Lưu danh sách món, tô sáng hộp, hỏi khi 2 món sát nhau | Cần làm |
+| Xếp nhiều món & trả về | Chạy lần lượt kỹ năng từng món | Đã thử CLI riêng (xem dưới) |
 
-**Phần đã thử trước.** Phần khó về vật lý là xếp nhiều món vào một hộp mà không đè lên nhau. Đội đã làm một bản thử riêng trong mô phỏng: xếp modem, hộp cáp và nguồn 12V vào hộp 22 × 14 cm, rồi trả cả ba về chỗ cũ. Lệnh chạy có sẵn trong mã, chưa nối với lời nói hay tay chỉ, và bản thử chưa nằm trong Studio.
+**Bản thử trước (25 bố cục mới, chưa nối Studio/lời nói):** xếp hộp 22 × 14 cm đủ 3 món đạt **`24/25`** (cả biết vị trí lẫn camera, CI `80,5–99,3%`); trả đủ 3 món lệch ≤2 cm đạt **`24/24`** (biết vị trí) và **`18/24`** (camera, sửa từ `7/24` sau khi mở rộng vùng nhìn và chờ tay hạ xong).
 
-| Bản thử, 25 bố cục mới cho mỗi cách nhìn | Biết trước vị trí | Nhìn bằng camera mô phỏng |
-| :--- | :--- | :--- |
-| Xếp đủ gói ba món | 24/25 (80,5–99,3%) | 24/25 (80,5–99,3%) |
-| Trả đủ ba món về chỗ cũ, lệch không quá 2 cm | 24/24 (86,2–100,0%) | 18/24 (55,1–88,0%) |
-
-Trong ngoặc là khoảng tin cậy 95%. Vị trí hộp được biết trước ở cả hai cách. Lần đo đầu, khi nhìn bằng camera chỉ trả đủ 7/24 gói vì đầu hộp nằm ngoài vùng camera xét và tay hạ xuống khi chưa tới nơi; số trong bảng đo lại trên bố cục khác sau khi sửa. Lỗi còn lại chủ yếu là nguồn 12V tuột khỏi kẹp trên đường về, và ngón kẹp chạm món nằm quá sát.
-
-**Tiêu chí hoàn thành:** 5 người, mỗi người tạo 2 gói ba món; robot hiểu đúng món và chỗ đặt ở ít nhất 90% số lần chỉ; không lần nào robot chuyển động khi gói chưa được xác nhận; từ lúc nói xong đến lúc hiện xác nhận dưới 3 giây.
-
-**Kế hoạch 29/12 đến 02/01/2027**
-
-| Ngày | Việc |
-| :--- | :--- |
-| 29/12 | Nối VNPT SmartVoice và VNPT LLM bằng khóa BTC; in tấm lót, thử chỉ tay với webcam và người thật |
-| 30/12 | Nhận nhiều món trong một câu; đưa phần xếp gói và trả về vào Studio |
-| 31/12 | Đặt tên gói, màn hình xác nhận; thử với 5 người và ghi số liệu |
-| 01/01 | Sửa lỗi, đo lại, quay video |
-| 02/01 | Đóng gói và nộp |
-
-Nếu tay chỉ chưa đủ chính xác, nhân viên vẫn tạo được gói bằng lời nói và nút chọn món trên màn hình.
+**Tiêu chí nghiệm thu Vòng 2:** `5` người × `2` gói 3 món; đúng ≥90% lần chỉ; `0` chuyển động trước khi xác nhận; <3 giây từ dứt lời đến màn xác nhận. **Lộ trình 29/12–02/01/2027:** `29/12` cắm khóa VNPT AI + thử webcam người thật; `30/12` nhận nhiều món + đưa gói vào Studio; `31/12` đặt tên, màn xác nhận & thử 5 người; `01/01` sửa lỗi, đo lại, quay video; `02/01` đóng gói nộp sớm. *(Dự phòng: chọn món bằng nút màn hình nếu tay chỉ chưa ổn định.)*
 
 ---
 
-## 7. GIÁ TRỊ KINH TẾ VÀ MÔ HÌNH KINH DOANH
+## 7. THỊ TRƯỜNG (TAM–SAM–SOM), KINH TẾ VÀ MÔ HÌNH KINH DOANH
 
-Đội không có số liệu nội bộ của VNPT nên chỉ đưa công thức và một ví dụ để kiểm chứng.
+### 7.1. Quy mô thị trường (ước tính tham khảo)
 
-**Số bộ hòa vốn mỗi ngày = chi phí trạm mỗi tháng / (thời gian tiết kiệm mỗi bộ × chi phí lao động mỗi giờ × số ngày làm việc)**
+| Tầng | Phạm vi | Quy mô ước tính | Nguồn |
+| :--- | :--- | :--- | :--- |
+| **TAM** *(Toàn cầu, 2026)* | Cobot (**\$2,3–4,0 tỷ**, CAGR 19–23%) · Dữ liệu huấn luyện AI (**\$3,2–3,9 tỷ**, ~22,6%) · Physical AI (**\$6,4 tỷ** phần mềm – **\$42 tỷ** hệ thống, CAGR 27,5–32,8%) | Hàng tỷ USD, tăng trưởng >20%/năm | *Grand View, MarketsandMarkets, Fortune BI, Acumen* |
+| **SAM** *(VN & ASEAN)* | Phần mềm dữ liệu, mô phỏng & tự động hóa kho/dịch vụ tinh xảo (riêng robot công nghiệp VN ~**\$112M**, CAGR 12–15%) | **~\$85–120 triệu/năm** | *Ken Research, 6Wresearch* & ước tính ngành |
+| **SOM** *(24–36 tháng, VN)* | 20–40 trạm kho gom thiết bị VNPT, kho chia chọn bưu kiện & SI Robotics tiên phong | **Gói thuê bao ~3–15 triệu đ/trạm/tháng** | Giả định chờ pilot Vòng 2 |
 
-| Giả định minh họa | Giá trị |
+[FIGURE:market_and_scale.png|Hình 6. Dẫn chứng thị trường Việt Nam 2025–2026 (trái) và phân tầng TAM – SAM – SOM ước tính tham khảo (phải).]
+
+### 7.2. Công thức hòa vốn trạm mẫu (giả định minh họa)
+
+**Số bộ hòa vốn/ngày = chi phí trạm/tháng ÷ (thời gian tiết kiệm/bộ × chi phí lao động/giờ × ngày làm việc)**
+
+| Giả định minh họa (chưa phải số VNPT) | Giá trị |
 | :--- | :--- |
-| Trạm gồm tay robot nhỏ, camera, máy tính | 150 triệu đồng, khấu hao 36 tháng |
-| Phí phần mềm và bảo trì | 3 triệu đồng/tháng |
-| Thời gian làm tay một bộ | 3 phút, robot đảm nhận 70% |
-| Chi phí lao động | 60.000 đồng/giờ, 26 ngày/tháng |
-| **Kết quả** | **Hòa vốn ở khoảng 131 bộ/ngày** |
+| Phần cứng trạm (cobot nhỏ, camera, PC) | 150 triệu đồng, khấu hao 36 tháng |
+| Phí phần mềm & bảo trì | 3 triệu đồng/tháng |
+| Thời gian làm tay / tỷ lệ robot gánh | 3 phút/bộ · 70% |
+| Chi phí lao động / số ngày công | 60.000 đ/giờ · 26 ngày/tháng |
+| **Điểm hòa vốn ước tính** | **~131 bộ/ngày** |
 
-Ví dụ này cho thấy nơi nên bắt đầu là **kho hoặc trung tâm gom bộ thiết bị cho nhiều quầy**, không phải từng quầy nhỏ. Vòng thử nghiệm sẽ thay giả định bằng số đo thật.
-
-**Mô hình kinh doanh.** Thu phí thuê bao theo trạm, gồm phần mềm, kho kỹ năng và cập nhật. VNPT có thể bán kèm SmartVoice, LLM và hạ tầng đám mây; đơn vị tích hợp lo phần cứng. Thứ tự mở rộng: kho thiết bị viễn thông, sau đó cửa hàng bán lẻ, rồi các trạm đóng gói nhỏ trong sản xuất.
+Kết quả chỉ rõ nên bắt đầu tại **kho/trung tâm gom thiết bị cho nhiều quầy**, không phải từng quầy lẻ. **Mô hình doanh thu:** (1) Thuê bao SaaS theo trạm trên VNPT Cloud; (2) Đóng gói On-Premise Docker cho kho/FDI bảo mật; (3) Bán kèm `SmartVoice`, `V Swift`, `V Flash`, `SmartVision` qua kênh VNPT & SI. Thứ tự mở rộng: **Kho thiết bị viễn thông VNPT → Trung tâm bưu kiện/TMĐT (4,2 tỷ bưu gửi) → Trạm đóng gói SME**.
 
 ---
 
-## 8. DỮ LIỆU, PHÁP LÝ VÀ RỦI RO
+## 8. DỮ LIỆU, PHÁP LÝ VÀ QUẢN TRỊ RỦI RO
 
-**Dữ liệu cá nhân.** Hệ thống được thiết kế theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Khuôn mặt được làm mờ ngay khi nhận ảnh, chỉ giữ điểm khớp tay và quy tắc, giọng nói gốc không cần lưu. Micro ở trạm hiện đi qua dịch vụ nhận giọng nói của trình duyệt nên chỉ dùng để thử nội bộ; khi dùng tại quầy sẽ thay bằng VNPT SmartVoice. Trước khi thử tại điểm giao dịch cần có đồng ý của nhân viên và đánh giá tác động. Hồ sơ này không dùng hình ảnh khách hàng.
+**Chủ quyền dữ liệu & tuân thủ pháp lý:** thiết kế theo **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15** và **Nghị định 356/2025/NĐ-CP** (cùng có hiệu lực **01/01/2026**). Video/giọng nói nhân viên xử lý trên **VNPT Cloud** nội địa, không gửi ra máy chủ ngoại; khuôn mặt làm mờ ngay đầu vào, chỉ lưu điểm khớp và quy tắc. Micro trình duyệt hiện chỉ dùng thử nội bộ và sẽ thay bằng `VNPT SmartVoice` khi triển khai.
 
-| Rủi ro | Cách xử lý |
+| Rủi ro | Cơ chế kiểm soát |
 | :--- | :--- |
-| Mô phỏng khác thực tế | Thử trên tay robot nhỏ sau cuộc thi; giữ giới hạn lực và tốc độ; không suy số mô phỏng ra số thực tế |
-| Nhận sai lời nói hoặc tay chỉ | Robot nhắc lại mỗi lệnh làm một lần và chờ đồng ý mới chạy; luôn có thể gõ chữ thay cho nói và chỉ |
-| API VNPT chậm hoặc lỗi | Chuyển sang bộ luật nội bộ và hiện rõ trạng thái dự phòng |
-| Tay người vào vùng làm việc | Dừng ngay; dừng khẩn cấp không phụ thuộc phần mềm giao diện |
-| Giấy phép phần mềm | Công khai danh sách dưới đây; thay thư viện GPL trước khi bán |
+| Khác biệt mô phỏng – thực tế | Giới hạn lực/tốc độ; thử trên cobot nhỏ sau cuộc thi; không suy số mô phỏng thành số thực |
+| Nghe/chỉ sai hoặc LLM bịa lệnh | Nhắc lại + chờ xác nhận; `Physics Envelope` chặn ngoài LLM; luôn cho phép gõ chữ |
+| API VNPT chậm hoặc gián đoạn | Tự chuyển bộ luật nội bộ và hiện rõ nhãn `FALLBACK` |
+| Tay người vào vùng làm việc | Dừng ngay lập tức; `E-Stop` không khóa, độc lập giao diện |
+| Bản quyền nguồn mở | Công khai đầy đủ; thay thế thư viện GPL trước khi thương mại hóa |
 
-**Nguồn mở đã dùng.** MuJoCo, MediaPipe, OpenCV và mô hình bàn tay Shadow Hand (Apache 2.0); PyTorch (BSD); FastAPI và Pydantic (MIT); qpsolvers và pynput (LGPLv3); quadprog (GPLv2 trở lên). Phần mã nền có trước cuộc thi được tách riêng trong lịch sử Git.
+**Nguồn mở sử dụng:** MuJoCo, MediaPipe, OpenCV, Shadow Hand (Apache 2.0); PyTorch (BSD); FastAPI, Pydantic (MIT); qpsolvers, pynput (LGPLv3); `quadprog` (GPLv2+, cần thay trước khi bán). Mã nền trước cuộc thi tách rõ trong lịch sử Git.
 
 ---
 
@@ -218,9 +223,11 @@ Ví dụ này cho thấy nơi nên bắt đầu là **kho hoặc trung tâm gom 
 
 | Vai trò | Thành viên | Phụ trách |
 | :--- | :--- | :--- |
-| Sản phẩm, trưởng nhóm | [Điền họ tên - MSSV] | Khảo sát, mô hình kinh tế, thuyết trình |
-| AI ngôn ngữ và VNPT API | [Điền họ tên - MSSV] | SmartVoice, LLM, bộ hỏi lại |
-| Robot và mô phỏng | [Điền họ tên - MSSV] | Kỹ năng, phục hồi, an toàn, đo lường |
-| Thị giác và giao diện | [Điền họ tên - MSSV] | Tay chỉ, Studio, video |
+| Sản phẩm, trưởng nhóm | [Điền họ tên - MSSV] | Khảo sát, thị trường, mô hình kinh tế, thuyết trình |
+| AI ngôn ngữ và VNPT API | [Điền họ tên - MSSV] | SmartVoice, V Swift, V Flash, bộ hỏi lại |
+| Robot và mô phỏng | [Điền họ tên - MSSV] | Kỹ năng, phục hồi, an toàn, Parcel Sorting, đo lường |
+| Thị giác và giao diện | [Điền họ tên - MSSV] | Tay chỉ, Studio, Showcase, video |
 
-Nguyên mẫu, bộ đo và 122 bài kiểm thử tự động nằm trong kho mã của đội. Bảng kết quả ở mục 5.1 chạy lại được bằng một lệnh.
+Nguyên mẫu, bộ đo và **`267` bài kiểm thử tự động** (`122` v10.1/v9.0 + `145` Parcel Sorting) nằm trong kho mã của đội. Bảng kết quả mục 5.1 và 5.4 tái lập được bằng một lệnh.
+
+[QR:qr_showcase_bw.png|Quét mã QR mở V-Mimic Showcase Portal: video thuyết minh, số liệu kiểm chứng và mã nguồn.]

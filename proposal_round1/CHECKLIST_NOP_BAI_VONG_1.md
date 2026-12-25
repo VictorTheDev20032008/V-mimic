@@ -18,12 +18,13 @@ Nên nộp trước hạn vài tiếng. Các mục đánh dấu **[ĐỘI]** ch�
 - [ ] Mở Word và PowerPoint, lưu thêm bản PDF.
 
 ## C. Kiểm tra nội dung
-- [ ] Số liệu trong Word, slide, trang giới thiệu và video khớp nhau. Nguồn số: `outputs/v10_1_benchmarks/two_way_results.json`, `disturbed_results.json` (bị quấy giữa chừng) `kit_prototype_results.json` (bản thử gói thiết bị) và `talk_point_results.json` (nói và chỉ tay, đo bằng bàn tay dựng 3D).
+- [ ] Số liệu trong Word, slide, trang giới thiệu và video khớp nhau. Nguồn số: `outputs/v10_1_benchmarks/two_way_results.json`, `disturbed_results.json` (bị quấy giữa chừng), `kit_prototype_results.json` (bản thử gói thiết bị), `talk_point_results.json` (nói và chỉ tay, đo bằng bàn tay dựng 3D) và `outputs/parcel_benchmarks/results.json` (Franka Panda Parcel Sorting held-out `420/420`, bộ luật offline trên tọa độ MuJoCo).
 - [ ] **[ĐỘI]** Bật micro và webcam ở trạm, tự thử nói và chỉ tay. Phần này mới thử bằng bàn tay và câu nói giả lập, chưa ai thử thật.
 - [ ] Không có câu nào nói đã chạy robot thật, đã dùng API VNPT thật hoặc đã khảo sát, trừ khi đội đã làm.
-- [ ] **[ĐỘI]** Xem và nộp video mới `V-Mimic_Station_Demo.mp4` (có phụ đề, chưa có tiếng; lời đọc gợi ý trong `video_voiceover_script.txt`). Không nộp `V-Mimic_PoC_Highlight.mp4`: đó là câu chuyện nhà máy của bản v9.0.
-- [ ] **[ĐỘI]** Xem `V-Mimic_Full_Demo.mp4` (gần 5 phút rưỡi, có phụ đề, chưa có tiếng; lời đọc trong `full_demo_voiceover_script.txt`): đủ mọi tính năng, để cho giám khảo xem. Vòng 1 khuyên video 2–3 phút, nên nếu cổng nộp giới hạn thời lượng thì dùng bản ngắn 36 giây ở trên hoặc cắt bớt phần 16–22.
-- [ ] Chạy kiểm thử (nên tắt chương trình nặng khác: máy quá tải làm 2 bài có giới hạn thời gian báo lỗi):
+- [ ] **[ĐỘI]** Xem và nộp **video chính Vòng 1**: `V-Mimic_Round1_Pitch_Demo.mp4` (~3m08s, Full HD 1080p, bản điện ảnh đã gắn logo V-Mimic mới, sửa phát âm tên thương hiệu, bổ sung hồi Kho kỹ năng & Tọa độ Vàng, bỏ dòng "VNPT - Đề 5" ở màn kết; ghi chú lời đọc bổ sung trong `round1_pitch_voiceover_script.txt`). Bản nén 720p cho trang giới thiệu nằm tại `web_showcase/assets/videos/V-Mimic_Round1_Pitch_Demo.mp4`.
+- [ ] **[ĐỘI]** Bản cắt ngắn 36 giây tại trạm thiết bị: `V-Mimic_Station_Demo.mp4` (960×720, đã lồng thuyết minh tiếng Việt + nhạc nền; bản web tại `web_showcase/assets/videos/V-Mimic_Station_Demo.mp4`). Không nộp `V-Mimic_PoC_Highlight.mp4` làm video chính vì đó là câu chuyện nhà máy của bản v9.0.
+- [ ] **[ĐỘI]** Video phụ dự phòng `V-Mimic_Full_Demo.mp4` (5 phút 26 giây, có phụ đề, không tiếng; lời đọc trong `full_demo_voiceover_script.txt`): để giám khảo xem thêm nếu muốn kiểm tra chi tiết 22 cảnh.
+- [ ] Kiểm tra kết quả kiểm thử tự động (**267/267 đạt**: 122 bài `v10.1/v9.0` + 145 bài `Parcel Sorting`; nên tắt chương trình nặng khác trước khi chạy các bài có giới hạn thời gian):
 
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests -q

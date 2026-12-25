@@ -2,10 +2,6 @@
 (function () {
   const $ = (id) => document.getElementById(id);
 
-  function esc(s) {
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-
   async function api(path, opts) {
     const r = await fetch(`/api/v10${path}`, {
       headers: { "Content-Type": "application/json" },
@@ -26,6 +22,22 @@
   async function refreshFrame() {
     const img = $("v10LiveImg");
     if (img) img.src = `/api/v10/frame.jpg?t=${Date.now()}`;
+  }
+
+  // The server draws a new frame every two control steps while the robot runs; show them as they come.
+  async function withLiveView(job) {
+    let running = true;
+    (async () => {
+      while (running) {
+        const img = $("v10LiveImg");
+        const next = new Image();
+        next.src = `/api/v10/frame.jpg?t=${Date.now()}`;
+        await next.decode().catch(() => {});
+        if (running && img && next.naturalWidth) img.src = next.src;
+        await new Promise((done) => setTimeout(done, 80));
+      }
+    })();
+    try { return await job(); } finally { running = false; }
   }
 
   async function refreshStatus() {
@@ -82,6 +94,9 @@
       setMsg("Status error: " + e.message, true);
     }
   }
+
+  // Used by v10_talk.js (speech and pointing).
+  const station = (window.V10Station = { api, withLiveView, refreshStatus });
 
   async function bind() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -140,7 +155,7 @@
         try {
           $("btnV10Execute").disabled = true;
           setMsg("Đang thực thi vòng kín Observe → Plan → Execute → Verify → Recover...", false);
-          const tr = await api("/execute", {
+          const tr = await withLiveView(() => api("/execute", {
             method: "POST",
             body: JSON.stringify({
               strategy: $("v10Strategy").value,
@@ -149,7 +164,7 @@
               enable_clarification: $("v10EnableClar").checked,
               memory_mode: "retrieved",
             }),
-          });
+          }));
           setMsg(`Hoàn tất: ${tr.passed ? "PASS" : tr.final_mode} (retries=${tr.retries_used}, force=${tr.peak_force_n}N)`, !tr.passed);
           refreshStatus();
         } catch (e) { setMsg(e.message, true); }
@@ -177,6 +192,7 @@
         } catch (e) { setMsg(e.message, true); }
         finally { clarifyBtns.forEach((b) => { b.disabled = false; }); }
       };
+      station.sendRule = sendRule;
       $("btnV10ClarifySend").addEventListener("click", () => sendRule({ answer_vi: $("v10ClarifyInput").value.trim() }));
       $("btnV10UseStated").addEventListener("click", () => sendRule({ confirm: true }));
       $("btnV10KeepTaught").addEventListener("click", () => sendRule({ confirm: false }));
@@ -191,7 +207,7 @@
             method: "POST",
             body: JSON.stringify({ kind, obj_id: $("v10ObjSelect").value, schedule_mid_execution: mid }),
           });
-          setMsg(mid ? `Đã đặt nhiễu giữa chừng: ${kind}` : `Đã kích hoạt nhiễu: ${esc(kind)} (${esc(JSON.stringify(out))})`, false);
+          setMsg(mid ? `Đã đặt nhiễu giữa chừng: ${kind}` : `Đã kích hoạt nhiễu: ${kind} (${JSON.stringify(out)})`, false);
           refreshFrame();
         } catch (e) { setMsg(e.message, true); }
       });

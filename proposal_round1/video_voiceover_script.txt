@@ -20,4 +20,4 @@ Nhân viên muốn chuyển sang khay xanh, trái với bài đã dạy. Robot k
 Chuyển ngược lại cũng vậy.
 
 [Kết quả]
-Trong mô phỏng, tay bảy bậc đặt đúng 112 trên 115 lượt. Khi chỉ nhìn bằng camera là 108 trên 114. Vòng 2, đội làm phần vừa nói vừa chỉ tay.
+Trong mô phỏng, tay bảy bậc đặt đúng 112 trên 115 lượt. Khi chỉ nhìn bằng camera là 109 trên 115. Vòng 2, đội làm phần tạo gói thiết bị bằng cách nói và chỉ tay.

@@ -4,7 +4,7 @@
 > **Cuộc thi:** **VNPT AI Hackathon 2026 - "Sovereign Intelligence, NOW!"**
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) - Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
 > **Phiên bản tài liệu:** `v10.1` (Cập nhật ngày 24/12/2026 - nhánh `feat/v10.1-audit-driven-upgrade`, tách từ baseline đóng băng `v10.0` tại commit `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`)
-> **Bằng chứng kiểm thử:** **`74/74 pytest PASS`** (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
+> **Bằng chứng kiểm thử:** **`84/122` bài đã đạt trên bản này**, 38 bài còn lại đang chạy lại (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
 > **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn 26/12/2026.
 
 ---
@@ -98,7 +98,7 @@ Nhiều bài thi hackathon chỉ trình bày phần trăm đẹp nhất. Sau đ�
 | :--- | :--- | :--- | :--- |
 | Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
 | Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 108/114 | 89,0–97,6% | 85/114 |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% | 85/115 |
 
 Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nhanh, tay robot che camera, và nhìn sai góc xoay của hộp cáp. Studio cũng đã biết hỏi lại khi câu lệnh trái bài đã dạy.
 
@@ -108,7 +108,8 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 
 | Hạng mục / Thí nghiệm | Kết quả chính (`VERIFIED`) | Chi tiết kỹ thuật & ý nghĩa |
 | :--- | :--- | :--- |
-| **Toàn bộ kiểm thử `pytest`** | **`74/74 PASS`** (25/12/2026) | `48` test có từ 24/12 + `26` test cho các lỗi sửa ngày 25/12. |
+| **Toàn bộ kiểm thử `pytest`** | **`84/122` đã đạt trên bản này**, 38 bài đang chạy lại (25/12/2026) | `48` test có từ 24/12 + `28` test cho các lỗi sửa ngày 25/12 + `46` test cho phần nói và chỉ tay. |
+| **Nói và chỉ tay ở trạm** (bàn tay dựng 3D, 20 bố cục mới) | Trúng `92/120`, không đọc được tay `28`, nhầm `0` | Chỉ món `70/80`, chỉ khay `22/40`. Chưa thử với bàn tay, webcam và giọng nói thật. |
 | **ACT-mini (`190.373` tham số)** | `val_loss`: **`0,4119 -> 0,1785`** (`19,45s` CPU) | Tách nguyên episode: `6` train (`737` windows) / `2` val (`244` windows), **`zero_episode_overlap = true`**, SHA-256 checkpoint lưu trong `.pt` (`weights_only=True`). |
 | **Exp A: Tổng quát hóa (`n=40`, `5100..5139`)** | Privileged `ordinary_success`: **`97,5%` (manual), `97,5%` (demo), `100,0%` (demo+ACT)**; Camera RGB-D (`1,42 mm`): **`92,5%-95,0%`**; `raw_replay_shielded`: **`7,5%`**. | `clean_completion` giảm còn **`2,5%-5,0%`** do xung lực va chạm tức thời (xem mục 4.2). McNemar so sánh `clean` với `manual_config`: `p = 1,000`. |
 | **Exp B: Mục tiêu đối nghịch & xung đột** | Rõ ràng: **`40/40 (100,0%)`**; Xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ: **`24/24 (100,0%)` dừng an toàn** | **`0`** lần tự ý đổi khay đích (khắc phục triệt để `I7`, `I9`). |
@@ -171,16 +172,16 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 | `proposal_round1/` | Hồ sơ dự thi `v10.1`: `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx` (song ngữ), `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`, `V-Mimic_Station_Demo.mp4`, `CHECKLIST_NOP_BAI_VONG_1.md`. Video cũ `V-Mimic_PoC_Highlight.mp4` thuộc `v9.0`, không nộp kèm. Bản `v9.0` của hồ sơ còn trong lịch sử Git. |
 | `web_showcase/` | Trang giới thiệu `v10.1` (`index.html`); trang cũ `v9.0` giữ ở `research_v9.html`. Dùng được với Vercel/Netlify Drop. |
 
-### 5.4. `src/` (mã nguồn), `tests/` (10 tệp, `74/74 PASS`) & `outputs/`
+### 5.4. `src/` (mã nguồn), `tests/` (11 tệp, 122 bài) & `outputs/`
 
 | Nhóm thư mục / mô-đun | Chức năng chính |
 | :--- | :--- |
 | `src/01`..`15_*.py` | Pipeline nền `v9.0` (Privacy/VNPT Adapter `01` đã nâng cấp per-call audit, Skill Factory `13` có quarantine gate, Shadow Hand `10-12`, Voice Repair `14`, Experience Vault `15`). |
-| `src/vmimic_v10/` (15 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. |
+| `src/vmimic_v10/` (22 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. Thêm ngày 25/12: `pointing.py` (nhận tay chỉ), `station_commands.py` và `station_command_routes.py` (hiểu và chạy lệnh nói, chỉ tay), cùng các tệp đo `benchmark_two_way.py`, `benchmark_disturbed.py`, `benchmark_kit_prototype.py`, `benchmark_talk_point.py`. |
 | `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10 Autonomous)`**); `/health` trả thật `v10_ready` và `v10_engine_version: "10.1.0"`. |
 | `src/export_team_and_advisor_docs.py` & `src/export_proposal_docx.py` | Công cụ xuất Word thuần trắng đen (tách riêng: chạy `export_team_and_advisor_docs.py` xuất đúng `team_docs/01..05` mà **không** chạm `proposal_round1/`). |
 | `src/requirements-v10-cpu.txt` | Danh sách phụ thuộc chạy `v10.1` trên CPU (gồm chỉ mục PyTorch CPU). |
-| `tests/` (10 tệp kiểm thử) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (26 test cho lỗi sửa ngày 25/12) -> tổng **`74/74 PASS`**. |
+| `tests/` (11 tệp kiểm thử) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (28 test cho lỗi sửa ngày 25/12), **`test_v10_1_talk_and_point.py`** (46 test cho phần nói và chỉ tay) -> tổng **122 bài**. |
 | `outputs/v10_1_benchmarks/` | Dữ liệu kiểm chứng `v10.1` (`benchmark_v10_1_results.json`, `benchmark_v10_1_summary.csv`, `traces.jsonl` 480 dòng, `manifest.json`, `vnpt_modem_act_mini_v10_1.pt`). |
 | `outputs/v10_benchmarks/` | **Thư mục đóng băng `v10.0`** - tuyệt đối giữ nguyên để đối chiếu. |
 
@@ -228,7 +229,7 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 ### 7.1. Quy tắc làm việc với 3 vai trò kỹ thuật
 
 1. **Kỹ sư AI & VNPT API:** Giữ trung thực nhãn `LOCAL_HEURISTIC` khi chưa có khóa BTC; ngay khi nhận khóa ngày 29/12 thì cấu hình `.env` (không commit) và đo thực tế độ trễ/độ chính xác.
-2. **Kỹ sư Mô phỏng & Robotics:** Duy trì `74/74 pytest PASS`, đối soát `traces.jsonl`; ưu tiên `v10.2` (đệm mềm ngàm kẹp hạ xung lực dưới `38 N`) và cài UPPAAL `verifyta`.
+2. **Kỹ sư Mô phỏng & Robotics:** Giữ cho cả 122 bài `pytest` đều đạt, đối soát `traces.jsonl`; ưu tiên `v10.2` (đệm mềm ngàm kẹp hạ xung lực dưới `38 N`) và cài UPPAAL `verifyta`.
 3. **Phụ trách UI/UX & Hồ sơ:** Thuần thục kịch bản demo 5 phút bên dưới; không tự ý chèn số liệu chưa kiểm chứng hay sửa thư mục đóng băng khi chưa có quyết định của Lead.
 
 ### 7.2. Kịch bản trình diễn 5 phút cho Ban Giám khảo (`docs/v10.1_upgrade/DEMO_GUIDE.md`)

@@ -1,6 +1,6 @@
 {
  "simulation_only": true,
- "git_commit": "1fed562a78113b49dc80017f7224c24a0b7aea19",
+ "git_commit": "2e07cd599cb0d16d96250d9c46a7555fd89d239d",
  "carry_peak_speed_mps": 0.35,
  "seeds": {
   "privileged_7dof": [
@@ -106,22 +106,22 @@
   },
   "camera_7dof": {
    "all_legs": {
-    "ok": 108,
-    "n": 114,
+    "ok": 109,
+    "n": 115,
     "ci95": [
-     89.0,
+     89.1,
      97.6
     ]
    },
    "all_legs_clean": {
     "ok": 85,
-    "n": 114,
+    "n": 115,
     "ci95": [
-     65.9,
-     81.7
+     65.2,
+     81.1
     ]
    },
-   "retries": 21,
+   "retries": 23,
    "by_leg": {
     "table_to_red": {
      "ok": 38,
@@ -132,19 +132,19 @@
      ]
     },
     "red_to_blue": {
-     "ok": 36,
+     "ok": 37,
      "n": 38,
      "ci95": [
-      82.7,
-      98.5
+      86.5,
+      99.5
      ]
     },
     "blue_to_red": {
      "ok": 34,
-     "n": 36,
+     "n": 37,
      "ci95": [
-      81.9,
-      98.5
+      78.7,
+      97.2
      ]
     }
    },
@@ -158,11 +158,11 @@
      ]
     },
     "power_adapter": {
-     "ok": 24,
-     "n": 28,
+     "ok": 25,
+     "n": 29,
      "ci95": [
-      68.5,
-      94.3
+      69.4,
+      94.5
      ]
     },
     "cable_pack": {
@@ -183,11 +183,10 @@
     }
    },
    "failures": {
-    "OBJECT_DROPPED": 3,
+    "OBJECT_DROPPED": 2,
     "GRASP_MISSED": 6,
     "FORCE_LIMIT": 5,
-    "LOW_PERCEPTION_CONFIDENCE": 5,
-    "TARGET_MOVED": 1
+    "LOW_PERCEPTION_CONFIDENCE": 7
    }
   },
   "privileged_6dof": {

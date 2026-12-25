@@ -88,7 +88,7 @@ def make_strip(shots: list[tuple[str, np.ndarray]], name: str) -> None:
 
 def make_architecture(name: str) -> None:
     boxes = [
-        ("1. Nghe và nhìn", "Hear and see", ["Lời nói tiếng Việt", "(VNPT SmartVoice)", "Camera RGB-D trên bàn", "Vòng 2: tay chỉ"]),
+        ("1. Nghe và nhìn", "Hear and see", ["Lời nói tiếng Việt", "(VNPT SmartVoice)", "Camera RGB-D trên bàn", "Webcam nhận tay chỉ"]),
         ("2. Hiểu quy tắc", "Understand the rule", ["Lấy gì, từ đâu, đặt đâu", "(VNPT LLM + bộ luật nội bộ)", "Chỉ xuất quy tắc,", "không điều khiển động cơ"]),
         ("3. Hỏi lại khi mơ hồ", "Ask when unclear", ["Mâu thuẫn, phủ định,", "thiếu khay, độ tin thấp", "→ dừng và hỏi", "nhân viên"]),
         ("4. Kỹ năng đã dạy", "Taught skill", ["Dạy 1 lần theo vật thể", "Tự bám vị trí mới", "Giới hạn tốc độ mang", "0,35 m/s"]),

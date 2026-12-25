@@ -489,9 +489,42 @@
               <span class="vp-title">3/4 MuJoCo Twin + Overhead RGB-D Perception (Metric 3D)</span>
               <span class="vp-badge live">CLOSED-LOOP BT</span>
             </div>
-            <div class="vp-body" style="min-height:240px;">
+            <div class="vp-body" style="min-height:240px;aspect-ratio:auto;position:relative;">
               <img id="v10LiveImg" src="/api/v10/frame.jpg" alt="VNPT Station Live View" style="width:100%;border-radius:8px;" />
+              <canvas id="v10PointOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
             </div>
+          </div>
+
+          <div class="card" style="padding:12px 14px;margin-bottom:10px;border-color:rgba(52,211,153,0.45);">
+            <strong style="color:#6ee7b7;">Ra lệnh bằng lời và chỉ tay</strong> <span class="muted">(mỗi lệnh chuyển một món đã dạy, chỉ áp dụng cho lần này)</span>
+            <div class="inline-row" style="margin:8px 0;flex-wrap:wrap;">
+              <button type="button" class="btn btn-emerald" id="btnV10Mic" aria-pressed="false">Bật micro</button>
+              <button type="button" class="btn btn-emerald" id="btnV10Point" aria-pressed="false">Bật chỉ tay</button>
+              <select id="v10PointMode" class="input" aria-label="Cách đặt webcam" style="width:auto;">
+                <option value="front">Webcam trước mặt</option>
+                <option value="mat">Webcam nhìn xuống tấm lót</option>
+              </select>
+              <a href="/api/v10/point/mat" target="_blank" rel="noopener" style="color:#7dd3fc;font-size:12px;">Mở tấm lót để in</a>
+            </div>
+            <div class="inline-row">
+              <input id="v10CommandInput" class="input" type="text" aria-label="Lệnh cho robot" placeholder="VD: Chuyển modem sang khay xanh" />
+              <button type="button" class="btn btn-ghost" id="btnV10CommandSend" style="white-space:nowrap;">Gửi lệnh</button>
+            </div>
+            <p id="v10Heard" class="muted" style="margin:8px 0 0;min-height:16px;"></p>
+            <p id="v10CommandReply" role="status" style="margin:4px 0 0;">Dạy ít nhất một món, rồi nói "chuyển modem sang khay xanh", hoặc chỉ tay và nói "bỏ cái này vào đây".</p>
+            <div class="inline-row hidden" id="v10ApproveRow" style="margin-top:8px;">
+              <button type="button" class="btn btn-primary" id="btnV10Approve">Đồng ý, chạy</button>
+              <button type="button" class="btn btn-ghost" id="btnV10Reject">Bỏ lệnh</button>
+            </div>
+            <div id="v10WebcamBox" class="hidden" style="margin-top:10px;">
+              <p id="v10PointHint" style="margin:0 0 6px;font-size:12.5px;"></p>
+              <div style="position:relative;width:min(100%,360px);">
+                <video id="v10Webcam" muted playsinline style="width:100%;border-radius:8px;display:block;"></video>
+                <canvas id="v10WebcamMarks" width="640" height="480" style="position:absolute;inset:0;width:100%;height:100%;"></canvas>
+              </div>
+              <button type="button" class="btn btn-ghost hidden" id="btnV10Corners" style="margin-top:6px;">Đặt lại 4 góc</button>
+            </div>
+            <p class="muted" style="margin:8px 0 0;">Micro: trình duyệt gửi giọng nói tới dịch vụ của hãng (Chrome dùng Google) để chuyển thành chữ, nên đừng đọc thông tin khách hàng. Webcam: ảnh được xử lý trên máy chạy Studio và không lưu lại.</p>
           </div>
 
           <div id="v10ClarifyBox" class="card hidden" style="padding:12px 14px;margin-bottom:10px;border-color:rgba(56,189,248,0.55);">
@@ -503,13 +536,13 @@
             </div>
             <div class="inline-row">
               <input id="v10ClarifyInput" class="input" type="text" aria-label="Quy tắc mới" placeholder="VD: Từ nay luôn đặt vào khay xanh" />
-              <button type="button" class="btn btn-primary" id="btnV10ClarifySend">Gửi quy tắc</button>
+              <button type="button" class="btn btn-primary" id="btnV10ClarifySend" style="white-space:nowrap;">Gửi quy tắc</button>
             </div>
           </div>
 
           <div class="card" style="padding:12px 14px;">
             <div id="v10StatusMsg" style="font-size:12.5px;margin-bottom:8px;color:#34d399;">Sẵn sàng — chọn cấu hình rồi tạo thao tác mẫu mô phỏng để dạy robot.</div>
-            <pre id="v10TraceBox" class="code-box" style="max-height:200px;overflow:auto;margin:0;">Chưa có trace thực thi.</pre>
+            <pre id="v10TraceBox" class="code-box" style="max-height:200px;overflow:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;">Chưa có trace thực thi.</pre>
           </div>
         </div>
 
@@ -597,7 +630,8 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=9.0.1"></script>
-  <script src="/static/v10_station.js?v=10.1.2"></script>
+  <script src="/static/app.js?v=9.0.2"></script>
+  <script src="/static/v10_station.js?v=10.1.5"></script>
+  <script src="/static/v10_talk.js?v=10.1.5"></script>
 </body>
 </html>

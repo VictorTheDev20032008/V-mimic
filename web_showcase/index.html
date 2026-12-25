@@ -55,7 +55,7 @@ footer{margin-top:72px;padding-bottom:48px;color:var(--muted);font-size:15px;bor
   <p class="en">How it works</p>
   <ol class="steps">
     <li><h3>1. Dạy một lần</h3><p>Robot học thao tác theo món đồ và khay, không nhớ tọa độ cố định.</p><p class="en">Teach once, relative to the item.</p></li>
-    <li><h3>2. Ra quy tắc mới</h3><p>“Từ nay modem luôn đặt vào khay xanh.” Nguyên mẫu hiện nhận câu gõ; giọng nói sẽ nối qua VNPT SmartVoice.</p><p class="en">Give the rule in Vietnamese. Typed for now; speech comes with VNPT SmartVoice.</p></li>
+    <li><h3>2. Ra quy tắc mới</h3><p>“Từ nay modem luôn đặt vào khay xanh.” Nói qua micro hoặc gõ. Micro tạm dùng dịch vụ của trình duyệt, sẽ thay bằng VNPT SmartVoice.</p><p class="en">Say it or type it in Vietnamese. The browser's speech service stands in for VNPT SmartVoice.</p></li>
     <li><h3>3. Xác nhận</h3><p>Lời nói trái với bài đã dạy thì robot dừng và hỏi lại.</p><p class="en">It asks when words and demo conflict.</p></li>
     <li><h3>4. Làm và tự kiểm tra</h3><p>Trượt thì gắp lại. Không chắc thì dừng và báo lý do.</p><p class="en">It re-grasps, or stops and says why.</p></li>
   </ol>
@@ -73,7 +73,7 @@ footer{margin-top:72px;padding-bottom:48px;color:var(--muted);font-size:15px;bor
     <tbody>
       <tr><td>Tay 7 bậc, biết trước vị trí</td><td>112/115</td><td>92,6–99,1%</td><td>89/115</td></tr>
       <tr><td>Tay 6 bậc, biết trước vị trí</td><td>109/113</td><td>91,3–98,6%</td><td>82/113</td></tr>
-      <tr><td>Tay 7 bậc, nhìn bằng camera mô phỏng</td><td>108/114</td><td>89,0–97,6%</td><td>85/114</td></tr>
+      <tr><td>Tay 7 bậc, nhìn bằng camera mô phỏng</td><td>109/115</td><td>89,1–97,6%</td><td>85/115</td></tr>
     </tbody>
   </table></div>
 
@@ -83,9 +83,9 @@ footer{margin-top:72px;padding-bottom:48px;color:var(--muted);font-size:15px;bor
   <figure><img src="assets/station/station_architecture.png" alt="Sơ đồ năm khối: nghe và nhìn, hiểu quy tắc, hỏi lại, kỹ năng đã dạy, thực thi; bên dưới là cổng an toàn chung" loading="lazy"></figure>
   <p>Trong mô phỏng, 24/24 tình huống mâu thuẫn, mơ hồ hoặc thiếu khay đều khiến robot dừng để hỏi, và 400/400 lần dừng khẩn cấp không để lọt lệnh nào sau khi dừng.</p>
 
-  <h2>Bước tiếp theo: vừa nói vừa chỉ tay</h2>
-  <p class="en">Next: speak while pointing</p>
-  <p>Đã dạy robot chuyển từ hộp A sang hộp B, cuối ngày cần chuyển ngược lại: nhân viên chỉ vào hai hộp và nói “lấy từ đây chuyển sang đây”. Phần này nằm trong kế hoạch Vòng 2 và chưa được xây dựng.</p>
+  <h2>Bước tiếp theo: tạo gói thiết bị bằng cách nói và chỉ tay</h2>
+  <p class="en">Next: create equipment kits by speaking and pointing</p>
+  <p>Nhân viên chỉ vào từng món và nói “Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây”. Lần sau chỉ cần gọi tên gói. Hiện Studio đã nhận lệnh nói kèm chỉ tay cho từng món một, mới thử bằng bàn tay mô phỏng. Phần tạo gói chưa được xây dựng; phần xếp ba món vào một hộp đã chạy thử riêng trong mô phỏng.</p>
 </main>
 <footer>
   <p>Mã nguồn: <a href="https://github.com/VictorTheDev20032008/V-mimic">GitHub</a>. Nghiên cứu nền về bàn tay robot 5 ngón (v9.0): <a href="research_v9.html">xem tại đây</a>.</p>

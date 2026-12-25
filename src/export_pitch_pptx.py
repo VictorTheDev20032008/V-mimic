@@ -361,29 +361,29 @@ def build_deck(out_path: Path, two_way: dict[str, Any], team: dict[str, Any]) ->
     _add_bi_card(s, 6.7, 1.75, 5.98, 4.75, "Điều chưa đạt", "What does not work yet", [
         ("Vẫn có va chạm mạnh ở một phần các lượt", "Some runs still include a hard contact"),
         ("Mạng ACT-mini chưa tốt hơn cách chính", "ACT-mini shows no gain over the main path"),
-        ("Bị quấy rối giữa chừng: hoàn thành 62% (đo trước khi sửa)", "Disturbed mid-task: 62% finished (measured before the fix)"),
+        ("Bị quấy giữa chừng, nhìn bằng camera: xong 42/50 lượt", "Disturbed mid-task, using the camera: 42/50 finished"),
         ("Chưa có robot thật và người dùng thật", "No physical robot and no real users yet"),
     ], accent=AMBER, body_pt=15)
 
     # 10. Vòng 2
     s = _slide(dark=True)
-    _add_header(s, "MVP Vòng 2  ·  Round 2 MVP", "Vừa nói vừa chỉ tay: “Lấy từ đây chuyển sang đây”", "Speak while pointing: “Move from here to there”", 10, dark=True)
+    _add_header(s, "MVP Vòng 2  ·  Round 2 MVP", "Tạo gói thiết bị bằng cách nói và chỉ tay", "Create an equipment kit by speaking and pointing", 10, dark=True)
     _add_bi_card(s, 0.65, 1.75, 3.83, 4.0, "Tình huống", "Scenario", [
-        ("Đã dạy chuyển từ hộp A sang hộp B", "Taught: box A to box B"),
-        ("Cuối ngày cần chuyển ngược lại", "At day's end, the reverse is needed"),
-        ("Chỉ hộp B, chỉ hộp A, hoặc nói “Làm ngược lại”", "Point at B, then A, or say “do it in reverse”"),
+        ("“Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây”", "“The Family kit is this, this and this, put them here”"),
+        ("Lần sau: “Chuẩn bị gói Gia đình”", "Next time: “Prepare the Family kit”"),
+        ("Khách hủy: “Làm ngược lại”", "Customer cancels: “Do it in reverse”"),
     ], accent=MINT, dark=True)
     _add_bi_card(s, 4.75, 1.75, 3.83, 4.0, "Cách làm", "How", [
-        ("Webcam nhận ngón trỏ, kéo tia tới mặt bàn", "Webcam finger ray meets the table"),
-        ("Ghép “đây” với lúc tay chỉ", "Match “here” with the pointing moment"),
-        ("Tô sáng hai khay, chờ xác nhận", "Highlight both trays, wait for approval"),
+        ("Webcam nhìn tấm lót A3, giữ yên ngón tay để chọn", "Webcam over an A3 mat; hold a fingertip still"),
+        ("Ghép “cái này” với chỗ đang chỉ", "Match “this” with the place pointed at"),
+        ("Tô sáng các món và hộp, chờ xác nhận", "Highlight items and box, wait for approval"),
     ], accent=ELECTRIC, dark=True)
     _add_bi_card(s, 8.85, 1.75, 3.83, 4.0, "Tiêu chí hoàn thành", "Acceptance criteria", [
-        ("5 người, 50 lệnh: đúng từ 90%", "5 people, 50 commands: 90% correct"),
-        ("0 lần đi sai hướng khi chưa xác nhận", "0 unconfirmed wrong-direction moves"),
+        ("5 người, 10 gói: đúng từ 90% số lần chỉ", "5 people, 10 kits: 90% of gestures right"),
+        ("0 lần robot chạy khi chưa xác nhận", "0 motions before confirmation"),
         ("Dưới 3 giây tới màn hình xác nhận", "Under 3 s to the confirmation screen"),
     ], accent=MINT, dark=True)
-    _statement(s, 6.0, "Phần này chưa xây dựng. Nền tảng chuyển hai chiều đã chạy.", "Not built yet. The two-way transfer it relies on already runs.", dark=True)
+    _statement(s, 6.0, "Nói và chỉ tay đã chạy cho từng món, mới thử bằng bàn tay mô phỏng. Xếp gói là bản thử mô phỏng: đủ ba món 24/25, trả đủ 18/24.", "Speech and pointing run for single items, tried only with a simulated hand. Kit prototype: 24/25 packed, 18/24 returned.", dark=True)
 
     # 11. Giá trị và lộ trình
     s = _slide()
@@ -391,8 +391,8 @@ def build_deck(out_path: Path, two_way: dict[str, Any], team: dict[str, Any]) ->
     _add_kpi_tile(s, 0.65, 1.75, 3.83, 1.75, "~131 bộ/ngày", "điểm hòa vốn theo giả định\nbreak-even kits per day, assumed inputs", val_pt=28)
     _textbox(s, 0.65, 3.65, 3.83, 2.6, "Giả định: trạm 150 triệu đồng trong 36 tháng, phí 3 triệu/tháng, 3 phút mỗi bộ, robot làm 70%, 60.000 đồng/giờ, 26 ngày.\n\nAssumed, not VNPT data. The pilot will replace them with measurements.", size=13, color=MUTED)
     _add_bi_card(s, 4.75, 1.75, 3.83, 4.5, "Kế hoạch Vòng 2", "Round 2 plan", [
-        ("29/12: nối VNPT API, hiệu chỉnh webcam", "Live VNPT APIs, webcam calibration"),
-        ("30/12: tay chỉ và lời nói", "Pointing fused with speech"),
+        ("29/12: nối VNPT API, webcam và tấm lót", "Live VNPT APIs, webcam and mat"),
+        ("30/12: nhiều món trong một câu, đưa gói vào Studio", "Several items per sentence, kits in Studio"),
         ("31/12: thử với 5 người", "Trial with 5 people"),
         ("01–02/01: sửa lỗi, đo lại, nộp", "Fix, re-measure, submit"),
     ], accent=ELECTRIC)

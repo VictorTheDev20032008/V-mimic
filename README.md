@@ -4,13 +4,13 @@ VNPT AI Hackathon 2026, Track 1, đề bài 05 (Physical AI).
 
 Robot chuẩn bị bộ thiết bị (modem, nguồn 12V, hộp cáp, bộ SIM) cho điểm giao dịch VNPT. Nhân viên dạy mỗi món một lần, rồi đổi cách chia khay bằng tiếng Việt. Câu nói mơ hồ hoặc trái bài đã dạy thì robot dừng và hỏi lại.
 
-> **Phạm vi:** nguyên mẫu chạy trong mô phỏng MuJoCo. Chưa có robot thật, chưa có người dùng thật, chưa chạy bằng khóa API thật của VNPT. Câu lệnh ở trạm hiện được gõ vào Studio.
+> **Phạm vi:** nguyên mẫu chạy trong mô phỏng MuJoCo. Chưa có robot thật, chưa có người dùng thật, chưa chạy bằng khóa API thật của VNPT. Lệnh ở trạm nhận bằng micro (qua dịch vụ nhận giọng nói của trình duyệt), webcam chỉ tay hoặc gõ chữ; phần nói và chỉ tay chưa thử với người thật.
 
 | Đo trên bố cục mới (4 món, 3 chiều, 10 bố cục mỗi món) | Đặt đúng khay | Khoảng tin cậy 95% |
 | :--- | :--- | :--- |
 | Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% |
 | Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 108/114 | 89,0–97,6% |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% |
 
 - **Hồ sơ Vòng 1:** [đề xuất tiếng Việt](./proposal_round1/proposal_v_mimic_full.md), [tiếng Anh](./proposal_round1/proposal_v_mimic_full_en.md), [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md)
 - **Số liệu và kết quả chưa đạt:** [BENCHMARK_RESULTS.md](./docs/v10.1_upgrade/BENCHMARK_RESULTS.md), [NEGATIVE_RESULTS.md](./docs/v10.1_upgrade/NEGATIVE_RESULTS.md)
@@ -46,12 +46,26 @@ Robot chuẩn bị bộ thiết bị (modem, nguồn 12V, hộp cáp, bộ SIM) 
 # Đo lại bảng kết quả hai chiều ở trên
 .\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4
 
+# Đo phần nói và chỉ tay bằng bàn tay dựng 3D (khoảng 1 phút)
+.\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_talk_point
+
 # Vẽ lại hình và quay lại video mô phỏng
 .\.venv\Scripts\python.exe -m src.generate_station_figures
 .\.venv\Scripts\python.exe -m src.generate_station_figures --video
+
+# Quay lại video đủ tính năng (nên chạy trong bản sao của dự án, vì có ghi thêm kỹ năng vào kho)
+.\.venv\Scripts\python.exe -m src.record_feature_demo --out V-Mimic_Full_Demo.mp4
 ```
 
 **Thử trong Studio:** dạy modem vào khay đỏ, gõ "Từ nay luôn đặt vào khay xanh", trả lời câu hỏi của robot, rồi bấm chạy.
+
+**Thử nói và chỉ tay** (Chrome hoặc Edge, mở bằng địa chỉ `127.0.0.1` để trình duyệt cho dùng micro và webcam):
+
+1. Dạy một món ở ô 2, ví dụ modem.
+2. Ở ô "Ra lệnh bằng lời và chỉ tay", bấm **Bật micro** và **Bật chỉ tay**.
+3. Webcam trước mặt: đưa ngón trỏ vào khung hình, nhìn chấm tròn chạy trên hình robot. Webcam nhìn xuống: in tấm lót A3, rồi bấm 4 góc số 1, 2, 3, 4 trên hình webcam.
+4. Giữ yên ngón tay ở modem, nói "bỏ cái này", rồi giữ yên ở khay và nói "vào đây". Không có webcam thì nói "chuyển modem sang khay xanh".
+5. Robot nhắc lại lệnh. Nói "đúng rồi" hoặc bấm **Đồng ý, chạy**. Sau đó thử "chuyển nó sang khay đỏ", "làm ngược lại" và "dừng".
 
 ---
 

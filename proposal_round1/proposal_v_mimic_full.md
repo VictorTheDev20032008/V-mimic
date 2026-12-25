@@ -16,11 +16,11 @@ Nhân viên điểm giao dịch phải gom modem, nguồn 12V, hộp cáp và b�
 
 Nguyên mẫu Vòng 1 chạy hoàn toàn trong mô phỏng vật lý MuJoCo:
 
-* Mỗi món đồ chỉ được dạy một lần, từ bàn vào khay đỏ. Robot sau đó tự chuyển món đồ từ khay đỏ sang khay xanh rồi ngược lại, ở các vị trí chưa từng gặp: **112/115 lượt đặt đúng khay** với cánh tay 7 bậc tự do và **109/113 lượt** với cánh tay 6 bậc. Khi phải tự nhìn bằng camera mô phỏng, kết quả là **108/114 lượt**.
+* Mỗi món đồ chỉ được dạy một lần, từ bàn vào khay đỏ. Robot sau đó tự chuyển món đồ từ khay đỏ sang khay xanh rồi ngược lại, ở các vị trí chưa từng gặp: **112/115 lượt đặt đúng khay** với cánh tay 7 bậc tự do và **109/113 lượt** với cánh tay 6 bậc. Khi phải tự nhìn bằng camera mô phỏng, kết quả là **109/115 lượt**.
 * Cả **24/24** tình huống mâu thuẫn, mơ hồ hoặc thiếu khay đều khiến robot dừng trước khi chuyển động.
 * **400/400** lần dừng khẩn cấp ngẫu nhiên không để lọt lệnh chuyển động nào sau khi dừng.
 
-**Vòng 2** bổ sung cách ra lệnh tự nhiên nhất: vừa nói vừa chỉ tay, ví dụ "lấy từ đây chuyển sang đây" hoặc "làm ngược lại". Phần này chưa được xây dựng và được mô tả ở mục 6.
+**Vòng 2** cho nhân viên tự tạo gói thiết bị bằng cách nói và chỉ tay: "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây". Hiện Studio đã nhận lệnh nói kèm chỉ tay cho từng món một: nhân viên chỉ vào món, chỉ vào khay và nói "Bỏ cái này vào đây", robot nhắc lại điều nó hiểu và chỉ chạy khi được đồng ý. Phần này mới thử bằng bàn tay dựng 3D và câu nói giả lập. Phần tạo gói chưa được xây dựng và được mô tả ở mục 6.
 
 ---
 
@@ -61,7 +61,7 @@ Chuẩn bị bộ thiết bị là việc lặp lại nhưng không cố định
 
 ### 3.2. So với các hướng đã có
 
-Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã được nghiên cứu. Kết hợp lời nói với tay chỉ cũng đã có, ví dụ GIRAF (CoRL 2023). Đội không nhận mình là người đầu tiên. Điểm khác nằm ở cách ghép lại cho quầy dịch vụ Việt Nam:
+Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã được nghiên cứu. Kết hợp lời nói với tay chỉ cũng đã có, từ "Put-That-There" (MIT, 1980) đến GIRAF (CoRL 2023). Đội không nhận mình là người đầu tiên. Điểm khác nằm ở cách ghép lại cho quầy dịch vụ Việt Nam:
 
 | Tiêu chí | Lập trình cứng | Điều khiển từ xa để thu dữ liệu | Mô hình ngôn ngữ ra lệnh trực tiếp | V-Mimic |
 | :--- | :--- | :--- | :--- | :--- |
@@ -82,9 +82,10 @@ Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã 
 
 | Khối | Cách làm | Trạng thái |
 | :--- | :--- | :--- |
-| Nghe tiếng Việt | VNPT SmartVoice chuyển giọng nói thành chữ | Đã viết kết nối, thử với máy chủ giả lập; chưa chạy bằng khóa API thật. Ở trạm hiện gõ câu lệnh tiếng Việt |
+| Nghe tiếng Việt | VNPT SmartVoice chuyển giọng nói thành chữ | Đã viết kết nối, thử với máy chủ giả lập; chưa chạy bằng khóa API thật. Micro ở trạm tạm dùng bộ nhận giọng nói của trình duyệt (Chrome gửi âm thanh tới Google), hoặc nhân viên gõ câu lệnh |
 | Hiểu quy tắc | VNPT LLM trong danh mục BTC trả về JSON theo khuôn cố định; có bộ luật tiếng Việt dự phòng khi mất mạng | Bộ luật dự phòng đang chạy; VNPT LLM chưa chạy thật |
 | Bảo vệ hình ảnh | VNPT SmartVision hoặc bộ làm mờ khuôn mặt nội bộ | Bộ nội bộ đang chạy; SmartVision chưa chạy thật |
+| Nhận tay chỉ | MediaPipe tìm đầu ngón trỏ trong hình webcam, ngay trên máy chạy Studio; giữ yên ngón tay để chọn món hoặc khay | Đang chạy cho từng món; mới đo bằng bàn tay dựng 3D |
 | Nhìn | Tách vật và khay từ ảnh màu kèm độ sâu, đổi ra tọa độ mét | Chạy trên camera mô phỏng, sai số trung bình 1,42 mm |
 | Học thao tác | Kỹ năng theo vật thể, tính lại đường đi theo vị trí mới | Đang chạy, là đường chính |
 | Mạng học bắt chước | ACT-mini, 190.373 tham số, huấn luyện trên CPU | Đang chạy; chưa cho thấy tốt hơn đường chính |
@@ -93,7 +94,7 @@ Dạy robot bằng thao tác mẫu và ra lệnh bằng ngôn ngữ đều đã 
 
 Mỗi phản hồi đều ghi rõ do VNPT API thật, bộ dự phòng hay máy chủ giả lập tạo ra, nên người dùng và giám khảo luôn biết kết quả đến từ đâu.
 
-Các thao tác mẫu ở trạm hiện do chương trình tạo ra trong mô phỏng. Studio cũng có phần quay tay người qua webcam để điều khiển bàn tay robot 5 ngón, nhưng phần này chưa nối vào trạm.
+Các thao tác mẫu ở trạm hiện do chương trình tạo ra trong mô phỏng. Studio cũng có phần quay tay người qua webcam để điều khiển bàn tay robot 5 ngón, nhưng phần đó chưa nối vào trạm; ở trạm, webcam chỉ dùng để nhận tay chỉ.
 
 ---
 
@@ -109,7 +110,7 @@ Mỗi món đồ được dạy một lần ở một bố cục cố định, r
 | :--- | :--- | :--- | :--- |
 | Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
 | Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 108/114 | 89,0–97,6% | 85/114 |
+| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% | 85/115 |
 
 ### 5.2. Lỗi đội đã tìm ra và sửa
 
@@ -130,38 +131,50 @@ Trước khi sửa hai lỗi camera, cấu hình camera chỉ đạt 68/82 lư�
 ### 5.4. Kết quả chưa đạt
 
 * Vẫn còn va chạm mạnh, nhiều nhất khi gắp từ mặt bàn: 22/40 lượt của tay 7 bậc, so với 4/75 lượt khi chuyển giữa hai khay.
-* Khi dùng camera, bộ nguồn 12V là món yếu nhất: 24/28 lượt.
+* Khi dùng camera, bộ nguồn 12V là món yếu nhất: 25/29 lượt.
 * ACT-mini và bộ nhớ lỗi chưa tạo khác biệt đo được so với cách không dùng chúng.
-* Khi bị quấy rối giữa chừng (dời vật, đẩy khay, chặn đường), robot hoàn thành 62% số lượt; phần còn lại chủ yếu là dừng an toàn. Số này đo trước khi sửa tốc độ.
+* Khi bị quấy rối giữa chừng (dời vật, đẩy khay, chặn đường), robot vẫn hoàn thành 44/50 lượt khi biết trước vị trí và 42/50 lượt khi nhìn bằng camera; các lượt còn lại đều tự dừng. Trước khi sửa lỗi rơi đồ, con số là 31/50. Tuy vậy, chỉ 23/50 và 16/50 lượt vừa hoàn thành vừa không có va chạm mạnh.
+* Chỉ tay mới đo bằng bàn tay dựng 3D trên 20 bố cục mới: 92/120 lần trúng món hoặc khay, 28 lần không đọc được bàn tay, không lần nào chọn nhầm. Chỉ vào khay kém hơn chỉ vào món (22/40 so với 70/80). Chưa đo với người thật.
 * Chưa thử trên robot thật, chưa có camera thật ở trạm và chưa có người dùng thật.
 
 ---
 
-## 6. MVP VÒNG 2: VỪA NÓI VỪA CHỈ TAY
+## 6. MVP VÒNG 2: TẠO GÓI THIẾT BỊ BẰNG CÁCH NÓI VÀ CHỈ TAY
 
-**Tình huống.** Robot đã được dạy chuyển đồ từ hộp A sang hộp B. Cuối ngày, nhân viên cần chuyển ngược lại. Họ chỉ vào hộp B rồi hộp A và nói: "Lấy từ đây chuyển sang đây", hoặc nói ngắn gọn: "Làm ngược lại".
+**Tình huống.** Quầy có gói mới gồm ba món. Nhân viên chỉ lần lượt vào từng món rồi vào hộp và nói: "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây". Robot tô sáng những gì nó hiểu, chờ đồng ý, rồi xếp đủ ba món. Từ lần sau chỉ cần nói "Chuẩn bị gói Gia đình". Khách hủy thì nói "Làm ngược lại", robot trả từng món về chỗ cũ.
+
+Mỗi cách ra lệnh làm đúng việc nó giỏi: **thao tác mẫu** dạy robot *làm thế nào*, **tay chỉ** cho biết *món nào, chỗ nào*, **lời nói** cho biết *cần làm gì* và đặt tên gói.
 
 | Bước | Cách làm | Có sẵn hay cần làm |
 | :--- | :--- | :--- |
-| Nhận tay chỉ | 21 điểm trên bàn tay từ webcam, kéo dài hướng ngón trỏ tới mặt bàn | Có nhận bàn tay; cần làm phần hiệu chỉnh và giao điểm |
-| Khớp lời với cử chỉ | Ghép "đây", "kia" với điểm chỉ theo thời gian nói | Cần làm |
-| Chọn đích | Tính độ tin cho từng khay; hai khay gần nhau thì hỏi lại | Mở rộng bộ hỏi lại đang có |
-| Xác nhận | Tô sáng nguồn và đích trên màn hình, chờ đồng ý | Cần làm |
-| Thực hiện | Dùng lại kỹ năng đã dạy với đích mới | Đã chạy, xem mục 5.1 |
+| Nhận tay chỉ | Webcam nhìn từ trên xuống một tấm lót A3 in sẵn vị trí món và khay; giữ yên đầu ngón tay để chọn | Đã có trong Studio; cần thử với người thật |
+| Khớp lời với cử chỉ | Ghép "cái này", "đây" với chỗ đang chỉ theo thời gian nói | Đã có cho lệnh chuyển một món; cần mở rộng cho nhiều món trong một câu |
+| Đặt tên và nhớ gói | Lưu tên gói, danh sách món và chỗ đặt | Cần làm |
+| Xác nhận | Tô sáng các món và hộp trên màn hình; hai món gần nhau thì hỏi lại | Đã có cho từng món; cần mở rộng cho cả gói |
+| Xếp nhiều món và trả về | Chạy lần lượt các kỹ năng đã dạy riêng từng món | Đã thử trong mô phỏng, xem bên dưới |
 
-**Tiêu chí hoàn thành:** 5 người, mỗi người 10 lệnh; đúng cả nguồn và đích ít nhất 90% số lệnh; không lần nào robot chuyển động sai hướng mà chưa được xác nhận; từ lúc nói xong đến lúc hiện xác nhận dưới 3 giây.
+**Phần đã thử trước.** Phần khó về vật lý là xếp nhiều món vào một hộp mà không đè lên nhau. Đội đã làm một bản thử riêng trong mô phỏng: xếp modem, hộp cáp và nguồn 12V vào hộp 22 × 14 cm, rồi trả cả ba về chỗ cũ. Lệnh chạy có sẵn trong mã, chưa nối với lời nói hay tay chỉ, và bản thử chưa nằm trong Studio.
+
+| Bản thử, 25 bố cục mới cho mỗi cách nhìn | Biết trước vị trí | Nhìn bằng camera mô phỏng |
+| :--- | :--- | :--- |
+| Xếp đủ gói ba món | 24/25 (80,5–99,3%) | 24/25 (80,5–99,3%) |
+| Trả đủ ba món về chỗ cũ, lệch không quá 2 cm | 24/24 (86,2–100,0%) | 18/24 (55,1–88,0%) |
+
+Trong ngoặc là khoảng tin cậy 95%. Vị trí hộp được biết trước ở cả hai cách. Lần đo đầu, khi nhìn bằng camera chỉ trả đủ 7/24 gói vì đầu hộp nằm ngoài vùng camera xét và tay hạ xuống khi chưa tới nơi; số trong bảng đo lại trên bố cục khác sau khi sửa. Lỗi còn lại chủ yếu là nguồn 12V tuột khỏi kẹp trên đường về, và ngón kẹp chạm món nằm quá sát.
+
+**Tiêu chí hoàn thành:** 5 người, mỗi người tạo 2 gói ba món; robot hiểu đúng món và chỗ đặt ở ít nhất 90% số lần chỉ; không lần nào robot chuyển động khi gói chưa được xác nhận; từ lúc nói xong đến lúc hiện xác nhận dưới 3 giây.
 
 **Kế hoạch 29/12 đến 02/01/2027**
 
 | Ngày | Việc |
 | :--- | :--- |
-| 29/12 | Nối VNPT SmartVoice và VNPT LLM bằng khóa BTC; hiệu chỉnh webcam với mặt bàn |
-| 30/12 | Nhận tay chỉ, ghép với lời nói, thêm lệnh "làm ngược lại" |
-| 31/12 | Màn hình xác nhận; thử với 5 người và ghi số liệu |
+| 29/12 | Nối VNPT SmartVoice và VNPT LLM bằng khóa BTC; in tấm lót, thử chỉ tay với webcam và người thật |
+| 30/12 | Nhận nhiều món trong một câu; đưa phần xếp gói và trả về vào Studio |
+| 31/12 | Đặt tên gói, màn hình xác nhận; thử với 5 người và ghi số liệu |
 | 01/01 | Sửa lỗi, đo lại, quay video |
 | 02/01 | Đóng gói và nộp |
 
-Nếu tay chỉ chưa đủ chính xác, bản nộp vẫn dùng được bằng lời nói và nút chọn khay trên màn hình.
+Nếu tay chỉ chưa đủ chính xác, nhân viên vẫn tạo được gói bằng lời nói và nút chọn món trên màn hình.
 
 ---
 
@@ -187,12 +200,12 @@ Ví dụ này cho thấy nơi nên bắt đầu là **kho hoặc trung tâm gom 
 
 ## 8. DỮ LIỆU, PHÁP LÝ VÀ RỦI RO
 
-**Dữ liệu cá nhân.** Hệ thống được thiết kế theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Khuôn mặt được làm mờ ngay khi nhận ảnh, chỉ giữ điểm khớp tay và quy tắc, giọng nói gốc không cần lưu. Trước khi thử tại điểm giao dịch cần có đồng ý của nhân viên và đánh giá tác động. Hồ sơ này không dùng hình ảnh khách hàng.
+**Dữ liệu cá nhân.** Hệ thống được thiết kế theo Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Khuôn mặt được làm mờ ngay khi nhận ảnh, chỉ giữ điểm khớp tay và quy tắc, giọng nói gốc không cần lưu. Micro ở trạm hiện đi qua dịch vụ nhận giọng nói của trình duyệt nên chỉ dùng để thử nội bộ; khi dùng tại quầy sẽ thay bằng VNPT SmartVoice. Trước khi thử tại điểm giao dịch cần có đồng ý của nhân viên và đánh giá tác động. Hồ sơ này không dùng hình ảnh khách hàng.
 
 | Rủi ro | Cách xử lý |
 | :--- | :--- |
 | Mô phỏng khác thực tế | Thử trên tay robot nhỏ sau cuộc thi; giữ giới hạn lực và tốc độ; không suy số mô phỏng ra số thực tế |
-| Nhận sai lời nói hoặc tay chỉ | Bắt buộc xác nhận khi độ tin thấp; luôn có nút chọn trên màn hình |
+| Nhận sai lời nói hoặc tay chỉ | Robot nhắc lại mỗi lệnh làm một lần và chờ đồng ý mới chạy; luôn có thể gõ chữ thay cho nói và chỉ |
 | API VNPT chậm hoặc lỗi | Chuyển sang bộ luật nội bộ và hiện rõ trạng thái dự phòng |
 | Tay người vào vùng làm việc | Dừng ngay; dừng khẩn cấp không phụ thuộc phần mềm giao diện |
 | Giấy phép phần mềm | Công khai danh sách dưới đây; thay thư viện GPL trước khi bán |
@@ -210,4 +223,4 @@ Ví dụ này cho thấy nơi nên bắt đầu là **kho hoặc trung tâm gom 
 | Robot và mô phỏng | [Điền họ tên - MSSV] | Kỹ năng, phục hồi, an toàn, đo lường |
 | Thị giác và giao diện | [Điền họ tên - MSSV] | Tay chỉ, Studio, video |
 
-Nguyên mẫu, bộ đo và 74 bài kiểm thử tự động nằm trong kho mã của đội. Bảng kết quả ở mục 5.1 chạy lại được bằng một lệnh.
+Nguyên mẫu, bộ đo và 122 bài kiểm thử tự động nằm trong kho mã của đội. Bảng kết quả ở mục 5.1 chạy lại được bằng một lệnh.

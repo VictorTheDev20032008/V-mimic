@@ -434,6 +434,15 @@ class AutonomousStationExecutive:
                 break
 
             obj_det = obs["objects"].get(obj_id)
+            if (
+                observation_mode == "RGB_CAMERA_PERCEPTION"
+                and retries_used > 0
+                and last_failure_cat in ("TARGET_MOVED", "OBSTACLE_DETECTED")
+                and self.env.is_object_grasped(obj_id)
+            ):
+                # The hand hides a held item from the overhead camera. Looking for it again would fail and open
+                # the jaws, so keep what was known at pick-up; only the trays and the obstacle need a new look.
+                obj_det = {"pos_xyz": obj_pos, "yaw_rad": obj_yaw, "dims_xyz": obj_dims, "confidence": 1.0}
             if obj_det is None or float(obj_det.get("confidence", 0.0)) < 0.62:
                 last_failure_cat = "LOW_PERCEPTION_CONFIDENCE"
                 trace.failures_detected.append(last_failure_cat)
@@ -884,7 +893,9 @@ class AutonomousStationExecutive:
                 if keep_closed
                 else CLEAR_VIEW_POS.copy()
             )
-            ret_steps = 4 if keep_closed else 10
+            # With an item in the jaws, lift at the carry speed and keep the angle: a quick jerk throws the item out.
+            ret_steps = segment_steps("TRANSPORT", 4, cur_p, ret_target) if keep_closed else 10
+            ret_yaw = self.env.get_eef_yaw() if keep_closed else 0.0
             ret_halt2: str | None = None
             for rk in range(1, ret_steps + 1):
                 if mid_step_disturbance is not None:
@@ -896,7 +907,7 @@ class AutonomousStationExecutive:
                 res_ret = boundary.step_guarded(
                     step_idx=step_idx,
                     desired_xyz=want_p,
-                    desired_yaw=0.0,
+                    desired_yaw=ret_yaw,
                     desired_grip=ret_grip,
                     obj_id=obj_id,
                     target_tray_xy=(float(tray_pos[0]), float(tray_pos[1])),
@@ -932,6 +943,13 @@ class AutonomousStationExecutive:
         if not trace.final_verdict and trace.target_tray_used is not None and not self.safety.is_stopped_or_cancelled():
             trace.final_verdict = self.env.verify_task_success(obj_id, trace.target_tray_used, settle_steps=10)
         return trace
+
+    def step_aside(self, on_step: Callable[[], None]) -> None:
+        """After a finished run, move the empty gripper aside so the camera sees the item and its tray again."""
+        trace = ExecutionTrace(False, "IDLE", "", "", "", 0, 0)  # not part of the run that was just reported
+        self._clear_camera_view(
+            SafeExecutionBoundary(self.env, self.safety), "", False, 0, lambda _i, _env: on_step(), trace
+        )
 
     def _clear_camera_view(
         self,

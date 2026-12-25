@@ -1,0 +1,815 @@
+{
+ "about": "Prototype: 3 items taught one by one, packed into one 22x14 cm box, then put back. Simulation only. Not a Studio feature.",
+ "git_commit": "2e07cd599cb0d16d96250d9c46a7555fd89d239d",
+ "items": [
+  "vnpt_modem",
+  "cable_pack",
+  "power_adapter"
+ ],
+ "box_position": "known in both setups; item positions, angles and sizes come from the setup's observation mode",
+ "back_tolerance_m": 0.02,
+ "hard_contact_n": 38.0,
+ "summary": {
+  "privileged_7dof": {
+   "full_kits": {
+    "ok": 24,
+    "n": 25,
+    "ci95": [
+     80.5,
+     99.3
+    ]
+   },
+   "items_packed": {
+    "ok": 74,
+    "n": 75,
+    "ci95": [
+     92.8,
+     99.8
+    ]
+   },
+   "full_returns": {
+    "ok": 24,
+    "n": 24,
+    "ci95": [
+     86.2,
+     100.0
+    ]
+   },
+   "items_returned": {
+    "ok": 72,
+    "n": 72,
+    "ci95": [
+     94.9,
+     100.0
+    ]
+   },
+   "full_kits_without_hard_contact": {
+    "ok": 22,
+    "n": 25,
+    "ci95": [
+     70.0,
+     95.8
+    ]
+   }
+  },
+  "camera_7dof": {
+   "full_kits": {
+    "ok": 24,
+    "n": 25,
+    "ci95": [
+     80.5,
+     99.3
+    ]
+   },
+   "items_packed": {
+    "ok": 73,
+    "n": 75,
+    "ci95": [
+     90.8,
+     99.3
+    ]
+   },
+   "full_returns": {
+    "ok": 18,
+    "n": 24,
+    "ci95": [
+     55.1,
+     88.0
+    ]
+   },
+   "items_returned": {
+    "ok": 65,
+    "n": 72,
+    "ci95": [
+     81.3,
+     95.2
+    ]
+   },
+   "full_kits_without_hard_contact": {
+    "ok": 23,
+    "n": 25,
+    "ci95": [
+     75.0,
+     97.8
+    ]
+   }
+  }
+ },
+ "trials": [
+  {
+   "setup": "privileged_7dof",
+   "seed": 7600,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.1,
+    0.56,
+    0.72
+   ],
+   "failures": [],
+   "pack_peak_n": 29.7,
+   "back_peak_n": 29.6
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7601,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.06,
+    0.58,
+    0.21
+   ],
+   "failures": [],
+   "pack_peak_n": 32.3,
+   "back_peak_n": 41.5
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7602,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.09,
+    0.17,
+    0.34
+   ],
+   "failures": [],
+   "pack_peak_n": 34.1,
+   "back_peak_n": 32.7
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7603,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.13,
+    0.06,
+    0.12
+   ],
+   "failures": [],
+   "pack_peak_n": 29.0,
+   "back_peak_n": 43.6
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7604,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.16,
+    0.38,
+    0.22
+   ],
+   "failures": [],
+   "pack_peak_n": 34.7,
+   "back_peak_n": 35.9
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7605,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.11,
+    0.11,
+    0.18
+   ],
+   "failures": [],
+   "pack_peak_n": 37.3,
+   "back_peak_n": 42.8
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7606,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.15,
+    0.34,
+    0.88
+   ],
+   "failures": [],
+   "pack_peak_n": 50.6,
+   "back_peak_n": 39.3
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7607,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.33,
+    0.32,
+    0.11
+   ],
+   "failures": [],
+   "pack_peak_n": 31.2,
+   "back_peak_n": 35.3
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7608,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.41,
+    0.32,
+    0.19
+   ],
+   "failures": [],
+   "pack_peak_n": 33.4,
+   "back_peak_n": 35.2
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7609,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.15,
+    0.23,
+    0.43
+   ],
+   "failures": [],
+   "pack_peak_n": 34.6,
+   "back_peak_n": 39.1
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7610,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.17,
+    0.15,
+    0.48
+   ],
+   "failures": [],
+   "pack_peak_n": 26.9,
+   "back_peak_n": 38.7
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7611,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.06,
+    0.38,
+    0.08
+   ],
+   "failures": [],
+   "pack_peak_n": 32.8,
+   "back_peak_n": 37.4
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7612,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.07,
+    0.37,
+    0.16
+   ],
+   "failures": [],
+   "pack_peak_n": 26.6,
+   "back_peak_n": 34.8
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7613,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.1,
+    0.26,
+    1.6
+   ],
+   "failures": [],
+   "pack_peak_n": 56.3,
+   "back_peak_n": 43.4
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7614,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.44,
+    0.27,
+    0.87
+   ],
+   "failures": [],
+   "pack_peak_n": 35.5,
+   "back_peak_n": 32.8
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7615,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.11,
+    0.06,
+    0.22
+   ],
+   "failures": [],
+   "pack_peak_n": 25.8,
+   "back_peak_n": 31.8
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7616,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.18,
+    0.38,
+    0.27
+   ],
+   "failures": [],
+   "pack_peak_n": 34.5,
+   "back_peak_n": 26.9
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7617,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.02,
+    0.07,
+    0.11
+   ],
+   "failures": [],
+   "pack_peak_n": 30.3,
+   "back_peak_n": 34.3
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7618,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.11,
+    0.49,
+    0.71
+   ],
+   "failures": [],
+   "pack_peak_n": 24.0,
+   "back_peak_n": 32.5
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7619,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.06,
+    0.06,
+    0.32
+   ],
+   "failures": [],
+   "pack_peak_n": 31.2,
+   "back_peak_n": 36.8
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7620,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    1.73,
+    0.38,
+    0.57
+   ],
+   "failures": [],
+   "pack_peak_n": 25.3,
+   "back_peak_n": 349.4
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7621,
+   "packed": 2,
+   "returned": null,
+   "back_error_cm": null,
+   "failures": [
+    "FORCE_LIMIT",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT",
+    "FORCE_LIMIT"
+   ],
+   "pack_peak_n": 806.1
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7622,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.15,
+    0.38,
+    0.17
+   ],
+   "failures": [],
+   "pack_peak_n": 20.9,
+   "back_peak_n": 32.6
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7623,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.08,
+    0.13,
+    0.22
+   ],
+   "failures": [],
+   "pack_peak_n": 25.4,
+   "back_peak_n": 38.2
+  },
+  {
+   "setup": "privileged_7dof",
+   "seed": 7624,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.15,
+    0.08,
+    0.53
+   ],
+   "failures": [],
+   "pack_peak_n": 28.5,
+   "back_peak_n": 34.1
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7700,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.22,
+    0.15,
+    1.96
+   ],
+   "failures": [],
+   "pack_peak_n": 27.1,
+   "back_peak_n": 37.8
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7701,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.33,
+    0.29,
+    0.77
+   ],
+   "failures": [],
+   "pack_peak_n": 28.0,
+   "back_peak_n": 37.5
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7702,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.07,
+    0.06,
+    0.24
+   ],
+   "failures": [],
+   "pack_peak_n": 28.1,
+   "back_peak_n": 33.9
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7703,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.22,
+    0.84,
+    1.7
+   ],
+   "failures": [],
+   "pack_peak_n": 30.0,
+   "back_peak_n": 39.8
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7704,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.18,
+    0.88,
+    0.48
+   ],
+   "failures": [],
+   "pack_peak_n": 30.2,
+   "back_peak_n": 38.5
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7705,
+   "packed": 3,
+   "returned": 2,
+   "back_error_cm": [
+    0.24,
+    1.66,
+    4.11
+   ],
+   "failures": [],
+   "pack_peak_n": 59.9,
+   "back_peak_n": 42.0
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7706,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.4,
+    0.33,
+    0.54
+   ],
+   "failures": [],
+   "pack_peak_n": 35.7,
+   "back_peak_n": 33.0
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7707,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.16,
+    0.32,
+    0.99
+   ],
+   "failures": [],
+   "pack_peak_n": 25.2,
+   "back_peak_n": 35.1
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7708,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.17,
+    0.24,
+    1.99
+   ],
+   "failures": [],
+   "pack_peak_n": 28.2,
+   "back_peak_n": 45.9
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7709,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.18,
+    0.25,
+    0.59
+   ],
+   "failures": [],
+   "pack_peak_n": 31.6,
+   "back_peak_n": 32.1
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7710,
+   "packed": 3,
+   "returned": 2,
+   "back_error_cm": [
+    0.5,
+    0.84,
+    9.97
+   ],
+   "failures": [
+    "OBJECT_DROPPED"
+   ],
+   "pack_peak_n": 32.4,
+   "back_peak_n": 34.0
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7711,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.71,
+    0.17,
+    0.78
+   ],
+   "failures": [],
+   "pack_peak_n": 24.8,
+   "back_peak_n": 33.4
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7712,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.23,
+    0.34,
+    0.42
+   ],
+   "failures": [],
+   "pack_peak_n": 25.1,
+   "back_peak_n": 33.4
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7713,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.21,
+    0.17,
+    1.0
+   ],
+   "failures": [],
+   "pack_peak_n": 35.1,
+   "back_peak_n": 36.5
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7714,
+   "packed": 3,
+   "returned": 1,
+   "back_error_cm": [
+    2.26,
+    0.9,
+    3.02
+   ],
+   "failures": [
+    "OBJECT_DROPPED",
+    "OBJECT_DROPPED"
+   ],
+   "pack_peak_n": 34.3,
+   "back_peak_n": 202.2
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7715,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.22,
+    0.01,
+    0.82
+   ],
+   "failures": [],
+   "pack_peak_n": 35.6,
+   "back_peak_n": 28.3
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7716,
+   "packed": 1,
+   "returned": null,
+   "back_error_cm": null,
+   "failures": [
+    "GRASP_MISSED",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE",
+    "LOW_PERCEPTION_CONFIDENCE"
+   ],
+   "pack_peak_n": 891.8
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7717,
+   "packed": 3,
+   "returned": 2,
+   "back_error_cm": [
+    0.34,
+    0.4,
+    2.29
+   ],
+   "failures": [
+    "OBJECT_DROPPED"
+   ],
+   "pack_peak_n": 24.3,
+   "back_peak_n": 73.3
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7718,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.15,
+    0.69,
+    1.09
+   ],
+   "failures": [],
+   "pack_peak_n": 31.5,
+   "back_peak_n": 46.8
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7719,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.34,
+    0.16,
+    0.6
+   ],
+   "failures": [],
+   "pack_peak_n": 36.5,
+   "back_peak_n": 33.9
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7720,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.32,
+    0.19,
+    0.46
+   ],
+   "failures": [],
+   "pack_peak_n": 33.8,
+   "back_peak_n": 29.9
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7721,
+   "packed": 3,
+   "returned": 2,
+   "back_error_cm": [
+    0.15,
+    0.32,
+    10.29
+   ],
+   "failures": [
+    "OBJECT_DROPPED"
+   ],
+   "pack_peak_n": 31.1,
+   "back_peak_n": 743.4
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7722,
+   "packed": 3,
+   "returned": 2,
+   "back_error_cm": [
+    0.27,
+    0.26,
+    21.93
+   ],
+   "failures": [
+    "OBJECT_DROPPED"
+   ],
+   "pack_peak_n": 35.3,
+   "back_peak_n": 46.2
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7723,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.9,
+    0.24,
+    0.98
+   ],
+   "failures": [],
+   "pack_peak_n": 34.5,
+   "back_peak_n": 39.1
+  },
+  {
+   "setup": "camera_7dof",
+   "seed": 7724,
+   "packed": 3,
+   "returned": 3,
+   "back_error_cm": [
+    0.13,
+    0.11,
+    0.91
+   ],
+   "failures": [],
+   "pack_peak_n": 30.5,
+   "back_peak_n": 32.8
+  }
+ ]
+}

@@ -17,7 +17,7 @@ Mọi con số trên slide 8 được đọc từ `outputs/v10_1_benchmarks/two_
 | 7 | An toàn | "Khi lời nói trái với bài đã dạy, robot hỏi lại. 24 trên 24 tình huống khó đều dừng để hỏi." | 25 |
 | 8 | Kết quả | Đọc ba con số lớn trên slide, nói rõ đây là mô phỏng. | 30 |
 | 9 | Tự tìm lỗi | "Khi thử chiều ngược, robot làm rơi modem 6 trên 10 lần vì đi quá nhanh. Sửa xong, đo lại được 11 trên 11. Chúng em còn sửa hai lỗi nhìn của camera." | 25 |
-| 10 | Vòng 2 | "Bước tiếp theo là vừa nói vừa chỉ: lấy từ đây chuyển sang đây. Phần này chưa làm, và đây là tiêu chí để biết nó đạt." | 30 |
+| 10 | Vòng 2 | "Bước tiếp theo: nhân viên chỉ vào từng món và nói, gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây. Hiện Studio đã nhận lệnh nói và chỉ tay cho từng món một, mới thử bằng bàn tay mô phỏng. Phần xếp ba món vào một hộp đã chạy thử riêng trong mô phỏng." | 30 |
 | 11 | Giá trị | "Theo giả định của đội, hòa vốn ở khoảng 131 bộ mỗi ngày, nên nơi bắt đầu là kho gom thiết bị cho nhiều quầy." | 25 |
 | 12 | Đội ngũ | Giới thiệu ngắn từng người và phần phụ trách. | 15 |
 
@@ -38,7 +38,8 @@ Nếu demo hỏng, chuyển sang slide 4 và 8, và nói thẳng là demo gặp 
 | :--- | :--- |
 | Đã chạy trên robot thật chưa? | Chưa. Toàn bộ số đo là mô phỏng MuJoCo. *Not yet. All figures come from simulation.* |
 | Đã dùng API VNPT thật chưa? | Chưa. Kết nối đã viết và thử với máy chủ giả lập. Mỗi phản hồi đều ghi rõ nguồn. |
-| Có phải đội đầu tiên làm việc này không? | Không. Dạy bằng mẫu, ra lệnh bằng ngôn ngữ và chỉ tay đều có nghiên cứu trước, ví dụ GIRAF 2023. Điểm mới là cách ghép cho quầy dịch vụ Việt Nam và việc bắt buộc hỏi lại. |
+| Có phải đội đầu tiên làm việc này không? | Không. Dạy bằng mẫu, ra lệnh bằng ngôn ngữ và chỉ tay đều có nghiên cứu trước, từ "Put-That-There" (MIT 1980) đến GIRAF 2023. Điểm mới là cách ghép cho quầy dịch vụ Việt Nam và việc bắt buộc hỏi lại. |
+| Nói và chỉ tay đã chạy chưa? | Đã chạy trong Studio cho lệnh chuyển một món. Mới đo bằng bàn tay dựng 3D: 92/120 lần trúng, 28 lần không đọc được tay, 0 lần nhầm. Chưa đo với người thật. Micro tạm dùng dịch vụ của trình duyệt, sẽ thay bằng VNPT SmartVoice. |
 | Mạng nơ-ron đóng góp gì? | ACT-mini đang chạy nhưng chưa cho kết quả tốt hơn đường chính. Đội báo cáo đúng như vậy. |
 | Vì sao vẫn có lượt va chạm mạnh? | Chủ yếu lúc kẹp và đặt. Robot thật cần kẹp mềm hoặc cảm biến lực; đây là rủi ro đã nêu. |
 | Số hòa vốn lấy từ đâu? | Từ giả định ghi trên slide, không phải số liệu VNPT. Công thức nằm ở mục 7 của hồ sơ. |

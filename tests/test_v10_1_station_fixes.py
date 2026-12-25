@@ -118,6 +118,34 @@ def test_arm_leaves_camera_view_before_first_look(monkeypatch: pytest.MonkeyPatc
     assert seen[0] < 5.0
 
 
+@pytest.mark.parametrize("kind", ["swap_trays", "obstacle"])
+def test_held_item_survives_a_change_on_the_table(kind: str) -> None:
+    """Backing off used to jerk the item out of the jaws, and the camera then lost it under the hand."""
+    skill = _modem_skill()
+    env = VNPTStationEnv(SceneConfig(seed=3003, randomize=True, headless=False))
+    fired: list[int] = []
+
+    def disturb(step: int, e: VNPTStationEnv):
+        if fired or step < 70:
+            return None
+        fired.append(step)
+        assert e.is_object_grasped("vnpt_modem")
+        return e.disturb_swap_trays() if kind == "swap_trays" else e.disturb_place_obstacle((0.12, 0.11, 0.072))
+
+    try:
+        tr = AutonomousStationExecutive(env).execute_skill(
+            skill,
+            observation_mode="RGB_CAMERA_PERCEPTION",
+            target_tray_override="tray_red",
+            mid_step_disturbance=disturb,
+            record_to_memory=False,
+        )
+    finally:
+        env.close()
+    assert tr.passed
+    assert tr.failures_detected == ["TARGET_MOVED" if kind == "swap_trays" else "OBSTACLE_DETECTED"]
+
+
 def test_unresolved_rule_asks_without_moving_the_arm() -> None:
     env = _arm_parked_over_tray()
     skill = _modem_skill()

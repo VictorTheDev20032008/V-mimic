@@ -1228,7 +1228,9 @@
         body: JSON.stringify({ robot_filter: $("expRobotFilter").value }),
       });
       const data = await r.json();
-      $("exportJsonBox").textContent = JSON.stringify(data, null, 2);
+      // Chỉ hiện tên tệp, không hiện đường dẫn thư mục của máy chủ.
+      const nameOnly = (k, v) => (["dataset_dir", "zip_path"].includes(k) ? String(v).split(/[\\/]/).pop() : v);
+      $("exportJsonBox").textContent = JSON.stringify(data, nameOnly, 2);
       $("exportJsonBox").classList.remove("hidden");
       if (data.zip_url) {
         $("btnDownloadZip").href = data.zip_url;

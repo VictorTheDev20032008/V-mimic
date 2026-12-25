@@ -1,5 +1,7 @@
 # V-Mimic v10.1 — Technical Proposal (VNPT AI Hackathon 2026 · The Dreamer · Problem 05)
 
+> **Older version (24/12/2026).** The current submission is [proposal_v_mimic_full_en.md](../../proposal_round1/proposal_v_mimic_full_en.md). New measurements are at the top of [BENCHMARK_RESULTS.md](./BENCHMARK_RESULTS.md).
+
 ## 1. Executive Summary
 **V-Mimic v10.1** is a **simulation-based Physical AI prototype** for **preparing and sorting Internet equipment kits at VNPT service centers** (Wi-Fi modem, 12V power adapter, cable pack, SIM kit) under **changing sorting rules**.
 

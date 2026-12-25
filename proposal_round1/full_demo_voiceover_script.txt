@@ -1,0 +1,45 @@
+LỜI ĐỌC CHO VIDEO ĐẦY ĐỦ (V-Mimic_Full_Demo.mp4)
+Video đã có phụ đề hai thứ tiếng, không có tiếng. Đội tự thu lời đọc nếu muốn. Số thứ tự khớp với số trên phụ đề.
+
+[Mở đầu]
+Đây là V-Mimic Studio. Dạy robot một lần, đổi việc bằng lời nói. Toàn bộ hình ảnh quay từ phần mềm và mô phỏng, chưa phải robot thật.
+
+[1. Dạy một lần]
+Chọn modem, chọn khay đỏ, gõ một câu mô tả. Studio học kỹ năng rồi tự chạy thử năm lượt. Đạt cả năm mới được phép dùng.
+
+[2. Bố cục mới]
+Đồ và khay đổi chỗ. Robot nhìn bằng camera mô phỏng và vẫn đặt đúng khay đỏ.
+
+[3. Đổi việc bằng tiếng Việt]
+Nhân viên gõ: từ nay luôn đặt vào khay xanh. Câu này trái với bài đã dạy nên robot hỏi lại. Được xác nhận, robot làm theo mà không cần dạy lại.
+
+[4. Câu mâu thuẫn]
+Bảo đặt vào cả hai khay thì robot dừng và hỏi, không đoán.
+
+[5, 6, 7. Sự cố giữa chừng]
+Modem bị dịch, robot nhìn lại rồi gắp. Có vật cản, robot vòng tránh. Hai khay bị đổi chỗ, robot vẫn tìm đúng khay.
+
+[8, 9. An toàn]
+Có tay người trong vùng làm việc thì robot không chạy. Bấm dừng khẩn cấp thì robot đứng yên ngay.
+
+[10. Cánh tay khác]
+Đổi sang cánh tay sáu bậc, kỹ năng cũ dùng lại được.
+
+[11. Vừa nói vừa chỉ tay]
+Dạy thêm cục nguồn, robot vẫn nhớ modem. Webcam nhìn xuống tấm lót in sẵn. Nhân viên chỉ vào món, chỉ vào khay và nói: bỏ cái này vào đây. Robot nhắc lại điều nó hiểu, được đồng ý mới chạy. Bàn tay trong hình được dựng 3D, câu nói được giả lập; đội chưa thử với người thật.
+
+[12, 13. Đổi việc và làm ngược lại]
+Nói: chuyển nó sang khay đỏ, robot làm ngay sau khi được đồng ý. Nói: làm ngược lại, robot chuyển món đó về khay trước. Không phải viết code.
+
+[14, 15. Từ chối và dừng]
+Món chưa dạy thì robot từ chối và nói lý do. Nghe chữ dừng, robot dừng khẩn cấp ngay.
+
+[16 đến 20. Phần nghiên cứu nền]
+Studio còn có hai bàn tay robot năm ngón. Ghi lại một thao tác, mô tả bằng một câu, phần mềm sửa rồi chạy thử ba mươi lượt. Kết quả được lưu vào thư viện và đóng gói theo chuẩn LeRobot.
+(Không đọc số lượt đạt trên hình: con số này thay đổi mạnh giữa các lần quay, có lần 14/30, có lần 30/30.)
+
+[21, 22. Bản thử gói thiết bị]
+Đây là bản thử cho Vòng 2, mới chạy trong mô phỏng bằng lệnh có sẵn. Robot xếp modem, hộp cáp và nguồn vào một hộp. Khách hủy gói, robot trả từng món về chỗ cũ. Tạo gói bằng lời nói và chỉ tay thì chưa làm.
+
+[Kết quả]
+Trong mô phỏng, robot đặt đúng 112 trên 115 lượt khi biết trước vị trí, 109 trên 115 lượt khi chỉ nhìn bằng camera. Bị quấy giữa chừng và nhìn bằng camera, robot xong 42 trên 50 lượt, còn lại tự dừng. Chỉ tay trúng món hoặc khay 92 trên 120 lần, 28 lần không đọc được tay, không lần nào nhầm, đo bằng bàn tay dựng 3D. Đội chưa thử với robot thật, người dùng thật và chưa nối API VNPT thật.

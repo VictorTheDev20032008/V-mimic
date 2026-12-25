@@ -47,6 +47,7 @@ Invoke-RestMethod http://127.0.0.1:7860/health | ConvertTo-Json
 3. **Swap trays & ask Vietnamese clarification** (`Disturb -> Swap Trays`, then answer `"Luôn đặt vào khay màu đỏ"`):
    - *VI*: Khi đảo khay đỏ/xanh, hệ thống phát hiện đa nghĩa (màu vs phía trái vs gần nhất) và hỏi xác nhận bằng tiếng Việt. Đổi quy tắc sẽ làm mất hiệu lực `VERIFIED -> EXPERIMENTAL` cho tới khi kiểm định lại.
    - *EN*: Show explicit rule binding and re-verification gate.
+   - *Đổi việc bằng câu lệnh / Re-task by command*: Reset, gõ `"Từ nay luôn đặt vào khay xanh"`, bấm **Gửi quy tắc**. Robot hỏi theo bài đã dạy hay theo lời nói; trong lúc chờ, nút chạy bị chặn. Bấm **Theo lời nói**, robot kiểm định lại rồi mới chạy sang khay xanh. / Type the new rule; the robot asks which to follow, stays blocked until answered, re-validates, then runs to the blue tray.
 4. **Demonstrate missing-target safe refusal & conflict pause**:
    - *VI*: Khi câu lệnh mâu thuẫn (`"khay đỏ hoặc khay xanh"`) hoặc khay mục tiêu bị che khuất/mất khỏi camera, robot **dừng an toàn** (`ABSTAIN_CONFLICT` / `ABSTAIN_MISSING_TARGET`), **0 lệnh chuyển động**, tuyệt đối không tự đổi sang khay xanh.
    - *EN*: Contrast with v10.0 defect `I7` where missing `tray_red` silently placed into `tray_blue`.

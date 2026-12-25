@@ -11,7 +11,7 @@ Dựng Video Thuyết Trình 8 Hồi chuẩn Full HD (1920x1080 · 30 FPS · ~72
 Đầu ra:
   - `proposal_round1/V-Mimic_PoC_Highlight.mp4` (Full HD 1080p có thuyết minh + nhạc nền + faststart)
   - `proposal_round1/V-Mimic_PoC_Highlight_silent.mp4` (bản không tiếng)
-  - `proposal_round1/video_voiceover_script.txt` (kịch bản lời đọc 8 hồi)
+  - `proposal_round1/video_voiceover_script_v9.txt` (kịch bản lời đọc 8 hồi)
 
 Chạy bằng: .\.venv\Scripts\python.exe src\render_poc_video.py --with-tts
 """
@@ -564,7 +564,7 @@ def main() -> None:
         ("ch8", 5.94, "V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay."),
     ]
 
-    (ROOT / "proposal_round1" / "video_voiceover_script.txt").write_text(
+    (ROOT / "proposal_round1" / "video_voiceover_script_v9.txt").write_text(
         "\n\n".join(f"[{cid.upper()}] {txt}" for cid, _, txt in chapters_script),
         encoding="utf-8",
     )

@@ -31,8 +31,10 @@ generated FROM the demonstration) with explicit train/validation splits and chec
 
 from __future__ import annotations
 
+import functools
 import math
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -419,6 +421,22 @@ def train_act_policy_from_demos(
     )
 
 
+def _with_small_thread_pool(fn: Callable[..., Any]) -> Callable[..., Any]:
+    """The model is tiny: 2 threads match the full pool when idle and stall far less on a busy machine."""
+
+    @functools.wraps(fn)
+    def _run(*args: Any, **kwargs: Any) -> Any:
+        prev = torch.get_num_threads()
+        torch.set_num_threads(min(prev, 2))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            torch.set_num_threads(prev)
+
+    return _run
+
+
+@_with_small_thread_pool
 def train_act_policy(
     obs_arr: np.ndarray,
     act_chunks: np.ndarray,

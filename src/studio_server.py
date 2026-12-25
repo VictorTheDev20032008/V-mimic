@@ -1635,6 +1635,8 @@ class RealTimeStudioEngine:
                         bi_sim.close()
                         bi_sim = None
                     active_key = desired_key
+                    with self._lock:
+                        self._latest_scene_state = {}
                     lite = _is_cloud_lite()
                     if lite:
                         gc.collect()
@@ -1676,6 +1678,8 @@ class RealTimeStudioEngine:
                 lite_now = _is_cloud_lite()
                 if desired_robot == "BimanualShadow48" and bi_sim is not None:
                     if self._map_reset_flag.is_set():
+                        with self._lock:
+                            self._latest_scene_state = {}
                         self._map_reset_flag.clear()
                         bi_sim.reset_map()
                     with self._lock:
@@ -1807,7 +1811,30 @@ class RealTimeStudioEngine:
             if bi_sim is not None:
                 bi_sim.close()
 
-    def start_recording(self) -> None:
+    def _wait_scene_ready(self, timeout_s: float) -> None:
+        """Blocks until the 3D twin has published object poses for the selected map.
+
+        Recording earlier stores an empty `scene_start`, and every cloned rollout then aims at
+        the wrong place (0% pass).
+        """
+        deadline = time.monotonic() + timeout_s
+        while True:
+            with self._lock:
+                st = self._latest_scene_state
+                ready = (
+                    not self._map_reset_flag.is_set()
+                    and st.get("map_id") == self.map_id
+                    and st.get("mount_mode") == self.mount_mode
+                )
+            if ready:
+                return
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Cảnh 3D chưa dựng xong nên chưa thể ghi. Vui lòng đợi vài giây rồi bấm Record lại.")
+            time.sleep(0.05)
+
+    def start_recording(self, scene_timeout_s: float = 20.0) -> None:
+        if self.robot_name == "BimanualShadow48" and self.robot_mirror_enabled:
+            self._wait_scene_ready(scene_timeout_s)
         with self._lock:
             self._rec_rows = []
             self._rec_landmarks = []
@@ -2465,7 +2492,10 @@ def stream_robot():
 def record_start():
     if not engine.active:
         raise HTTPException(status_code=400, detail="Hãy kết nối camera trước khi ghi hình.")
-    engine.start_recording()
+    try:
+        engine.start_recording()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     return {"status": "recording"}
 
 

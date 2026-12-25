@@ -1,15 +1,23 @@
-[CH1] Ngành sản xuất Việt Nam đang thiếu hàng trăm nghìn lao động kỹ thuật, nhưng dạy một kỹ năng mới cho Robot AI kiểu cũ tốn tới 200 đô la mỗi giờ và cần robot thật.
+LỜI ĐỌC CHO VIDEO MÔ PHỎNG (V-Mimic_Station_Demo.mp4)
+Video đã có phụ đề hai thứ tiếng, không có tiếng. Đội tự thu lời đọc nếu muốn. Đọc theo từng cảnh trên màn hình.
 
-[CH2] V-Mimic Studio biến một video tay người 0 đô la thành nhà máy dữ liệu Physical AI khép kín: VNPT SmartVision ẩn danh khuôn mặt theo Nghị định 13, VNPT SmartVoice ghi mẹo nghề tiếng Việt, giải động học 3D, nhân bản hàng trăm lượt mô phỏng và xuất chuẩn LeRobot v2.1.
+[Mở đầu]
+Đây là V-Mimic. Dạy robot một lần, đổi việc bằng lời nói. Toàn bộ hình ảnh quay từ mô phỏng.
 
-[CH3] Mô hình cơ khí được xây dựng trực tiếp từ bản vẽ CAD thật của bàn tay 5 ngón thương mại Shadow Hand E3M5 với 24 bậc tự do mỗi tay, 20 động cơ cáp gân và 12 kênh cảm biến xúc giác thời gian thực.
+[Cảnh 1]
+Robot được dạy đúng một lần: đặt modem vào khay đỏ.
 
-[CH4] Hệ thống nhận diện trọn vẹn góc xoay 180 độ phân biệt rạch ròi tay ngửa và tay úp trên cả góc nhìn trước mặt lẫn từ trên xuống, đồng thời bắt chước độc lập từng đốt ngón tay.
+[Cảnh 2]
+Đồ và khay đổi chỗ, robot vẫn làm đúng.
 
-[CH5] Người dùng chỉ cần chọn 1 trong 5 bản đồ công nghiệp, bấm quay tự do không cần lập trình; hệ thống tự động nhân bản song song trên MuJoCo và lưu kết quả tốt nhất vào thư viện mô phỏng.
+[Robot hỏi lại]
+Nhân viên muốn chuyển sang khay xanh, trái với bài đã dạy. Robot không đoán, nó hỏi lại trước.
 
-[CH6] Trên bộ 4 kỹ năng tiếp xúc tinh xảo như lật khối 6 màu, vặn van 3 chấu, kẹp chốt 18 milimét và rót cốc 5 ngón, bàn tay đạt 90 phần trăm thành công và 91 phẩy 7 phần trăm dưới nhiễu OOD.
+[Cảnh 3]
+Được xác nhận, robot chuyển sang khay xanh mà không cần dạy thêm.
 
-[CH7] Cổng kiểm định vật lý Physics Gate kết hợp VNPT V Swift tự động chặn sạch mẫu trượt lỗi, đồng bộ đa hãng robot từ Panda đến UR5e và nâng hiệu năng học vòng kín lên 91 phẩy 7 phần trăm.
+[Cảnh 4]
+Chuyển ngược lại cũng vậy.
 
-[CH8] V-Mimic Studio, kiến tạo nhà máy dữ liệu Physical AI có chủ quyền cho Việt Nam ngay hôm nay.
+[Kết quả]
+Trong mô phỏng, tay bảy bậc đặt đúng 112 trên 115 lượt. Khi chỉ nhìn bằng camera là 109 trên 115. Vòng 2, đội làm phần tạo gói thiết bị bằng cách nói và chỉ tay.

@@ -1,10 +1,6 @@
-/* V-Mimic v10.0 — Interactive VNPT Internet Equipment Preparation Station UI */
+/* V-Mimic v10.1 — Interactive VNPT Internet Equipment Preparation Station UI */
 (function () {
   const $ = (id) => document.getElementById(id);
-
-  function esc(s) {
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
 
   async function api(path, opts) {
     const r = await fetch(`/api/v10${path}`, {
@@ -12,7 +8,7 @@
       ...(opts || {}),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.detail || `HTTP ${r.status}`);
+    if (!r.ok) throw new Error((typeof d.detail === "object" ? JSON.stringify(d.detail) : d.detail) || `HTTP ${r.status}`);
     return d;
   }
 
@@ -26,6 +22,22 @@
   async function refreshFrame() {
     const img = $("v10LiveImg");
     if (img) img.src = `/api/v10/frame.jpg?t=${Date.now()}`;
+  }
+
+  // The server draws a new frame every two control steps while the robot runs; show them as they come.
+  async function withLiveView(job) {
+    let running = true;
+    (async () => {
+      while (running) {
+        const img = $("v10LiveImg");
+        const next = new Image();
+        next.src = `/api/v10/frame.jpg?t=${Date.now()}`;
+        await next.decode().catch(() => {});
+        if (running && img && next.naturalWidth) img.src = next.src;
+        await new Promise((done) => setTimeout(done, 80));
+      }
+    })();
+    try { return await job(); } finally { running = false; }
   }
 
   async function refreshStatus() {
@@ -60,12 +72,10 @@
       }
       const qBox = $("v10ClarifyBox");
       if (qBox) {
-        if (s.clarification_pending && s.clarification_pending.needs_clarification) {
-          qBox.classList.remove("hidden");
-          $("v10ClarifyQuestion").textContent = s.clarification_pending.question_vi || "";
-        } else {
-          qBox.classList.add("hidden");
-        }
+        const pend = s.clarification_pending && s.clarification_pending.needs_clarification ? s.clarification_pending : null;
+        qBox.classList.toggle("hidden", !pend && !s.has_skill);
+        $("v10ClarifyQuestion").textContent = pend ? (pend.question_vi || "") : "Robot đã học xong. Gõ quy tắc mới nếu muốn đổi khay đích.";
+        $("v10ConfirmRow").classList.toggle("hidden", !(pend && pend.confirm_rule));
       }
       if (s.last_trace && $("v10TraceBox")) {
         const t = s.last_trace;
@@ -84,6 +94,9 @@
       setMsg("Status error: " + e.message, true);
     }
   }
+
+  // Used by v10_talk.js (speech and pointing).
+  const station = (window.V10Station = { api, withLiveView, refreshStatus });
 
   async function bind() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -117,7 +130,7 @@
       $("btnV10Teach").addEventListener("click", async () => {
         try {
           $("btnV10Teach").disabled = true;
-          setMsg("Đang quay demo, trích xuất Object-Centric Skill, huấn luyện ACT-mini (CPU) & kiểm định...", false);
+          setMsg("Đang tạo thao tác mẫu mô phỏng, trích xuất Object-Centric Skill, huấn luyện ACT-mini (CPU) & kiểm định...", false);
           const res = await api("/demonstrate", {
             method: "POST",
             body: JSON.stringify({
@@ -142,7 +155,7 @@
         try {
           $("btnV10Execute").disabled = true;
           setMsg("Đang thực thi vòng kín Observe → Plan → Execute → Verify → Recover...", false);
-          const tr = await api("/execute", {
+          const tr = await withLiveView(() => api("/execute", {
             method: "POST",
             body: JSON.stringify({
               strategy: $("v10Strategy").value,
@@ -151,7 +164,7 @@
               enable_clarification: $("v10EnableClar").checked,
               memory_mode: "retrieved",
             }),
-          });
+          }));
           setMsg(`Hoàn tất: ${tr.passed ? "PASS" : tr.final_mode} (retries=${tr.retries_used}, force=${tr.peak_force_n}N)`, !tr.passed);
           refreshStatus();
         } catch (e) { setMsg(e.message, true); }
@@ -160,15 +173,29 @@
     }
 
     if ($("btnV10ClarifySend")) {
-      $("btnV10ClarifySend").addEventListener("click", async () => {
+      const clarifyBtns = ["btnV10ClarifySend", "btnV10UseStated", "btnV10KeepTaught"].map($);
+      const sendRule = async (body) => {
         try {
-          const ans = $("v10ClarifyInput").value.trim();
-          const res = await api("/clarify", { method: "POST", body: JSON.stringify({ answer_vi: ans }) });
-          setMsg(`Đã cập nhật quy tắc: ${res.resolved_hypothesis || "updated"}`, false);
-          $("v10ClarifyInput").value = "";
+          clarifyBtns.forEach((b) => { b.disabled = true; });
+          setMsg("Đang xử lý quy tắc...", false);
+          const res = await api("/clarify", { method: "POST", body: JSON.stringify(body) });
+          if (res.status === "clarified") {
+            const failed = res.revalidated && res.vault_state !== "VERIFIED";
+            setMsg(`Đã hiểu quy tắc: ${res.rule_label_vi}${res.revalidated ? ` · kiểm định lại: ${res.vault_state}` : ""}`, failed);
+          } else if (res.status === "kept_taught_rule") {
+            setMsg("Giữ nguyên bài đã dạy.", false);
+          } else {
+            setMsg(res.question_vi || "Quy tắc còn mâu thuẫn. Vui lòng chọn rõ một khay.", true);
+          }
+          if (res.status !== "not_understood") $("v10ClarifyInput").value = "";
           refreshStatus();
         } catch (e) { setMsg(e.message, true); }
-      });
+        finally { clarifyBtns.forEach((b) => { b.disabled = false; }); }
+      };
+      station.sendRule = sendRule;
+      $("btnV10ClarifySend").addEventListener("click", () => sendRule({ answer_vi: $("v10ClarifyInput").value.trim() }));
+      $("btnV10UseStated").addEventListener("click", () => sendRule({ confirm: true }));
+      $("btnV10KeepTaught").addEventListener("click", () => sendRule({ confirm: false }));
     }
 
     document.querySelectorAll(".v10-dist-btn").forEach((b) => {
@@ -180,7 +207,7 @@
             method: "POST",
             body: JSON.stringify({ kind, obj_id: $("v10ObjSelect").value, schedule_mid_execution: mid }),
           });
-          setMsg(mid ? `Đã đặt nhiễu giữa chừng: ${kind}` : `Đã kích hoạt nhiễu: ${esc(kind)} (${esc(JSON.stringify(out))})`, false);
+          setMsg(mid ? `Đã đặt nhiễu giữa chừng: ${kind}` : `Đã kích hoạt nhiễu: ${kind} (${JSON.stringify(out)})`, false);
           refreshFrame();
         } catch (e) { setMsg(e.message, true); }
       });

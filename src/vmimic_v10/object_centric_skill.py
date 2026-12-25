@@ -386,7 +386,12 @@ def extract_object_centric_skill(
     primary_tray = max(tray_votes.items(), key=lambda kv: kv[1])[0] if tray_votes else None
 
     if instruction_vi.strip():
-        clarifier.update_from_language(cstate, instruction_vi)
+        # "khay đỏ bên trái" describes the taught tray twice; whether color or side matters stays open.
+        same_tray = primary_tray is not None and clarifier.describes_taught_tray(
+            instruction_vi, primary_tray, raw_start_xyz[:2], demos[0].steps[0].trays
+        )
+        if not same_tray:
+            clarifier.update_from_language(cstate, instruction_vi)
 
     med_g_off = np.median(np.asarray(grasp_offsets_local), axis=0)
     med_p_off = np.median(np.asarray(place_offsets_local), axis=0)
@@ -441,6 +446,32 @@ def extract_object_centric_skill(
         raw_demo_tray_xyz=[round(float(v), 4) for v in raw_tray_xyz],
         raw_world_trajectory=raw_world_traj,
     )
+
+
+# One control tick = 10 MuJoCo substeps x 2 ms.
+CONTROL_TICK_S = 0.02
+# Peak TCP speed while an object is held. Fixed step counts used to push long carries past
+# 1 m/s, which made the parallel jaw shed the object; 0.35 m/s was the fastest drop-free setting in a 0.25-0.7 m/s sweep.
+CARRY_PEAK_SPEED_MPS = 0.35
+_CARRY_STAGES = ("LIFT", "TRANSPORT")
+
+
+def segment_steps(
+    stage: str,
+    base_steps: int,
+    from_pos: np.ndarray,
+    to_pos: np.ndarray,
+    speed_scale: float = 1.0,
+) -> int:
+    """
+    Control ticks for one waypoint segment. Carry segments are stretched until the cosine
+    profile's peak speed (pi/2 * distance / duration) stays under `CARRY_PEAK_SPEED_MPS`.
+    """
+    n = int(round(base_steps / max(0.5, speed_scale)))
+    if stage in _CARRY_STAGES:
+        dist = float(np.linalg.norm(np.asarray(to_pos, dtype=np.float64) - np.asarray(from_pos, dtype=np.float64)))
+        n = max(n, math.ceil(0.5 * math.pi * dist / (CARRY_PEAK_SPEED_MPS * CONTROL_TICK_S)))
+    return max(5, n)
 
 
 def plan_reanchored_waypoints(
@@ -581,6 +612,7 @@ def collect_teacher_demo(
             break
         cur_p = env.get_eef_pos()
         cur_y = env.get_eef_yaw()
+        n_steps = segment_steps(stage_name, n_steps, cur_p, target_p)
         for k in range(1, n_steps + 1):
             if stage_name == "PLACE" and grip_cmd > 0.0 and env.get_gripper_width() < 0.015:
                 break

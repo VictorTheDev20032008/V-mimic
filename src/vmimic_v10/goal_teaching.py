@@ -25,11 +25,14 @@ import numpy as np
 
 from .active_clarifier import (
     HYPOTHESES,
+    HYPOTHESIS_LABELS_VI,
     ActiveSkillClarifier,
     ClarificationState,
     detect_demo_language_conflict,
     predict_tray_for_hypothesis,
 )
+
+TRAY_LABELS_VI = {"tray_red": "khay đỏ", "tray_blue": "khay xanh"}
 
 TeachingMode = Literal["manual_config", "demo_derived", "demo_plus_vi_confirm"]
 
@@ -52,7 +55,16 @@ class GoalInferenceResult:
         return asdict(self)
 
 
-def _rule_for_tray(tray_id: str | None, trays: dict[str, dict[str, Any]]) -> str | None:
+def demo_language_question(demo_tray_id: str, rule: str) -> str:
+    """Question for staff when a stated rule contradicts the placement that was taught."""
+    return (
+        f"Bài đã dạy đặt vào {TRAY_LABELS_VI.get(demo_tray_id, demo_tray_id)}, còn lời nói là "
+        f"\"{HYPOTHESIS_LABELS_VI.get(rule, rule)}\". "
+        "Anh/chị muốn theo bài đã dạy hay theo lời nói?"
+    )
+
+
+def rule_for_tray(tray_id: str | None, trays: dict[str, dict[str, Any]]) -> str | None:
     if not tray_id or tray_id not in trays:
         return None
     info = trays[tray_id]
@@ -148,7 +160,7 @@ def infer_task_goal(
 
     # 3. MODE 1: manual_config
     if mode == "manual_config":
-        rule = manual_rule or _rule_for_tray(manual_tray_id, observed_trays)
+        rule = manual_rule or rule_for_tray(manual_tray_id, observed_trays)
         target_tray = manual_tray_id
         if rule in HYPOTHESES:
             pred = predict_tray_for_hypothesis(rule, obj_xy, observed_trays)
@@ -325,7 +337,7 @@ def infer_task_goal(
                 conflict_detected=True,
                 conflict_reason=c_reason,
                 abstention_reason="demo_language_conflict",
-                question_vi=f"Mẫu thao tác ({demo_tray_id}) mâu thuẫn với câu lệnh tiếng Việt ({parsed_rule}). Anh/chị muốn ưu tiên theo mẫu hay theo lời nói?",
+                question_vi=demo_language_question(demo_tray_id, parsed_rule),
                 provider_audit=prov_audit,
             )
 

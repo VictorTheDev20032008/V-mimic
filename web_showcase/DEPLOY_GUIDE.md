@@ -2,7 +2,7 @@
 
 Thư mục `web_showcase/` là một trang web tĩnh **Obsidian Minimalist** hoàn chỉnh (HTML + CSS + JS + Official Pitch Reel 720p + **4 Video Đồ họa 3D** + **15+ Video MuJoCo**) — **không cần máy chủ Python hay thẻ tín dụng** để đưa lên mạng công khai cho Ban Giám Khảo bấm xem!
 
-> Muốn triển khai thêm **Live Studio 3D `v9.0` (48-DOF + Mic tiếng Việt + Experience Vault)** đi kèm nút CTA trên trang này? Xem **[`../DEPLOY_FREE_CLOUD.md`](../DEPLOY_FREE_CLOUD.md)** và dán link backend vào `web_showcase/studio_config.js`.
+> Muốn triển khai thêm **Studio chạy trực tiếp** kèm theo? Xem **[`../DEPLOY_FREE_CLOUD.md`](../DEPLOY_FREE_CLOUD.md)** và dán link backend vào `web_showcase/studio_config.js` (nút mở Studio hiện chỉ có ở trang cũ `research_v9.html`).
 >
 > Trang này là web tĩnh, không chạy được trạm **Parcel Sorting**. Trạm đó cần server Python: xem **[`../V_MIMIC_DEMO_GUIDE.md`](../V_MIMIC_DEMO_GUIDE.md)**.
 

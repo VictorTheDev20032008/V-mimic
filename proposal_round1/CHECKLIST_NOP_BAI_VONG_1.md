@@ -14,7 +14,7 @@ Nên nộp trước hạn vài tiếng. Các mục đánh dấu **[ĐỘI]** ch�
   .\.venv\Scripts\python.exe src\finalize_submission.py --team-name "TÊN ĐỘI" --leader "Họ Tên - SĐT - Email" --members "A - MSSV; B - MSSV; C - MSSV; D - MSSV" --website-url "https://link-cua-doi"
   ```
 
-- [ ] Tìm chữ `[ĐIỀN` và `[Điền` trong file Word và slide, bảo đảm không còn chỗ trống.
+- [ ] Tìm chữ `[ĐIỀN`, `[Điền` và **`[Họ tên`** trong file Word và slide, bảo đảm không còn chỗ trống.
 - [ ] Mở Word và PowerPoint, lưu thêm bản PDF.
 
 ## C. Kiểm tra nội dung
@@ -35,6 +35,6 @@ Nên nộp trước hạn vài tiếng. Các mục đánh dấu **[ĐỘI]** ch�
 - [ ] **[ĐỘI]** Nộp bài trên cổng và chụp màn hình xác nhận.
 
 ## E. Nên làm nếu còn thời gian
-- [ ] **[ĐỘI]** Gửi khảo sát trong `survey_validation_questions.md` cho 3 đến 5 nhân viên quầy hoặc cửa hàng. Chỉ đưa câu trả lời thật vào mục 2.3.
+- [ ] **[ĐỘI]** Gửi khảo sát trong `survey_validation_questions.md` cho 3 đến 5 nhân viên quầy hoặc cửa hàng. Chỉ đưa câu trả lời thật vào mục 2.4.
 - [ ] **[ĐỘI]** Hỏi BTC tên chính thức của mô hình ngôn ngữ VNPT được dùng và cách lấy khóa API.
 - [ ] **[ĐỘI]** Chọn giấy phép cho kho mã. Thư viện `quadprog` dùng GPL nên cần thay trước khi bán sản phẩm đóng.

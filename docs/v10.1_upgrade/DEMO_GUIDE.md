@@ -1,5 +1,8 @@
 # V-Mimic v10.1 — Judge Demo Guide (Bilingual VI / EN)
 
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Khuyến nghị chạy local thống nhất cổng **`8000`** (cả `Trạm VNPT (v10.1)` tại `/` lẫn `Parcel Sorting` tại `/static/parcel.html`; `Dockerfile` mặc định **`7860`**). Tên tab thực tế trên UI là **`Trạm VNPT (v10.1)`** (`src/studio_ui/index.html:22`) và `/health` trả thêm trường `parcel_ready`. Xem kịch bản `Parcel Sorting` tại [V_MIMIC_DEMO_GUIDE.md](../../V_MIMIC_DEMO_GUIDE.md).
+
 > **Scope Notice / Lưu ý phạm vi**: This demonstrator runs in **MuJoCo CPU simulation** only (no physical robot hardware, no live VNPT API credentials required). Offline Vietnamese NLU is explicitly labeled `LOCAL_HEURISTIC`.
 
 ## 1. Launch Commands / Lệnh khởi động
@@ -14,7 +17,7 @@ git branch --show-current
 
 # 3. Open in browser:
 #    http://127.0.0.1:7860
-#    Navigate to tab: "Trạm VNPT v10"
+#    Navigate to tab: "Trạm VNPT (v10.1)"
 ```
 
 Health & readiness check:

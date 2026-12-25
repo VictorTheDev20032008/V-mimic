@@ -1,5 +1,8 @@
 # 🚀 05. Kế Hoạch Thực Chiến Theo Ngày, Phân Công Team & Khung Proposal / Pitch 100 Điểm
 
+> [!NOTE]
+> **Tài liệu nghiên cứu nền giai đoạn khởi động (22/12/2026).** Trạng thái tiến độ mới nhất (25/12/2026), pháp lý (`Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP`), kịch bản Pitch mới & điểm tự chấm xem tại `team_docs/03_Phan_Cong_Cong_Viec_Va_Lich_Trinh_Team.docx`, `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md` và `proposal_round1/slide_outline_and_script.md`.
+
 > Bản kế hoạch tác chiến từng ngày từ **22/12/2026 đến 07/01/2027**, phân công rõ ràng cho nhóm 3–5 người, khung soạn **Proposal Vòng 1 chuẩn 100/100 điểm** và ngân hàng **12 câu hỏi phản biện gắt nhất** từ Hội đồng Giám khảo.
 
 ---

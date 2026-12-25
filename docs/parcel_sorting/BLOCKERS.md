@@ -1,5 +1,8 @@
 # Việc đang bị chặn
 
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Hai điểm đính chính so với ghi chú gốc bên dưới: (1) `VNPTBrain` (`llm_client.py`) **chưa có mock test riêng** trong `tests/test_parcel_pipeline.py` (mới chỉ mock `SmartVoice /transcribe`); (2) Pydantic v2 đánh giá annotation PEP 604 (`X | None`) lúc runtime nên yêu cầu **Python 3.10+**, không phải 3.9. Ngoài ra Docker thiếu `fonts-dejavu-core` sẽ làm `textures.py` ném lỗi HTTP 500 trên Linux sạch (xem `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`).
+
 Ghi ngày 25/12/2026. Không mục nào ngăn trạm chạy: khi Gemini lỗi, bộ luật offline thay thế và màn hình ghi rõ điều đó.
 
 ## Cần bạn làm

@@ -1,5 +1,8 @@
 # V-Mimic v10.1 — Handoff Document
 
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Bản dưới là snapshot bàn giao ngày **24/12/2026** (`48` tests, `clean_completion 2,5–5,0%`, `proposal_round1/` chưa sửa). Tính tới **25/12/2026**, mã `v10.1` (122 tests) và `Parcel Sorting` (145 tests) đã hợp nhất (`267` tests), `clean` hai chiều đã tăng lên **`89/115 (77,4%)`** (vẫn còn `22/40` lượt gắp bàn >38 N), và `proposal_round1/` đã viết lại sang câu chuyện 3 lớp. Xem [team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](../../team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md) và [HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md](../../HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md).
+
 - **Branch**: `feat/v10.1-audit-driven-upgrade`
 - **Base Commit (Frozen v10.0)**: `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`
 - **Checkpoint Commits**:

@@ -5,9 +5,17 @@
 ## 1. Environment Configuration Check (Non-Secret)
 Checked on local workstation (values never printed):
 - `VNPT_API_KEY`: `<unset>`
-- `VNPT_BASE_URL`: `<unset>`
+- `VNPT_API_BASE_URL`: `<unset>` *(trước đây tài liệu ghi nhầm `VNPT_BASE_URL`; mã nguồn `src/01_privacy_and_vnpt_adapter.py:329` đọc `VNPT_API_BASE_URL`)*
+- `VNPT_TOKEN_ID`: `<unset>`
+- `VNPT_TOKEN_KEY`: `<unset>`
+- `VNPT_MODEL_SWIFT`: `<unset>` (mặc định `v-swift`)
+- `VNPT_MODEL_FLASH`: `<unset>` (mặc định `v-flash`)
 - `VNPT_SMARTVOICE_URL`: `<unset>`
-- `VNPT_DEMO_MODE`: `<unset>`
+- `VNPT_SMARTVOICE_TTS_URL`: `<unset>`
+- `VNPT_DEMO_MODE`: `<unset>` (mặc định `true`)
+
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Ở `Parcel Sorting` (`src/parcel_sorting/llm_client.py`), `VNPTBrain` **chưa có mock test riêng** (chỉ SmartVoice `/transcribe` được mock test trong `test_parcel_pipeline.py`). Khi cắm khóa thật ngày 29/12 cần sửa lỗi `TypeError` unpack `**live_json` trong `src/01_privacy_and_vnpt_adapter.py:565,667,854` (xem `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`). Pháp lý áp dụng: **Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP**.
 
 No unauthorized external API calls were made, and no paid endpoints were invoked.
 

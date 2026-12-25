@@ -1,4 +1,4 @@
-"""
+r"""
 Chuyển đổi `proposal_round1/proposal_v_mimic_full.md` thành tài liệu Word (.docx)
 thuần trắng đen (Times New Roman, nền trắng chữ đen #000000):
   - Không màu sắc, không tô nền bảng/khung
@@ -42,6 +42,7 @@ _PAGE_BREAK = "[PAGE_BREAK]"
 
 def _clean_text(text: str) -> str:
     text = _EMOJI_RE.sub("", text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1", text)
     text = text.replace(r"$\pi_0$", "pi-0")
     text = text.replace("\\$", "$")
     text = text.replace("•", "")
@@ -197,11 +198,11 @@ def convert_markdown_to_docx(md_path: Path, docx_path: Path, second_md: Path | N
                     # Thay sơ đồ Mermaid bằng bảng kiến trúc 5 tầng thuần trắng đen dễ đọc trong Word
                     arch_rows = [
                         ["Tầng hệ thống", "Thành phần chính", "Đầu vào -> Đầu ra"],
-                        ["Tầng 1: Thu thập & Bảo mật", "VNPT SmartVision (Auto-Blur NĐ 13) + VNPT SmartVoice STT", "Video thao tác + Giọng nói tiếng Việt -> Video ẩn danh + Transcript"],
-                        ["Tầng 2: Nhận thức & Ngữ nghĩa", "Google MediaPipe Hands + VNPT V Swift (120B) + Duyệt HITL", "Video ẩn danh + Transcript -> Quỹ đạo 3D tay + Nhãn kỹ năng nguyên tử + Trần lực"],
-                        ["Tầng 3: Mô phỏng & Nhân bản", "robosuite (MuJoCo) + Object-Centric Multiplier (Panda, UR5e)", "1-3 demo người -> 100+ quỹ đạo đa robot với vị trí vật thể ngẫu nhiên"],
-                        ["Tầng 4: Kiểm định Vật lý", "MuJoCo Physics Verification Gate + VNPT V Swift Failure Reasoner", "Lọc 100% mẫu va chạm/trượt; chẩn đoán lỗi & đề xuất hiệu chỉnh tự động"],
-                        ["Tầng 5: Chuẩn hóa & Huấn luyện", "VNPT V Flash QA Report + LeRobotDataset v2.1 + ACT Policy (Colab)", "Gói dữ liệu .zip chuẩn quốc tế -> Huấn luyện & đánh giá Robot Policy vòng kín"],
+                        ["Tầng 1: Thu thập & Bảo mật", "VNPT SmartVision (Auto-Blur Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP) + VNPT SmartVoice STT", "Video/Webcam & Giọng nói tiếng Việt -> Hình ẩn danh + Văn bản"],
+                        ["Tầng 2: Ngữ nghĩa & Hỏi lại", "VNPT LLM V Swift (120B) + ActiveSkillClarifier + Nhãn nguồn LIVE/LOCAL/MOCK", "Lời nói tiếng Việt + thao tác mẫu -> Quy tắc JSON cứng (dừng hỏi khi mâu thuẫn)"],
+                        ["Tầng 3: Nhận thức & Kỹ năng", "RGB-D Perception (1,42 mm) + Object-Centric Skill + MediaPipe Pointing + ACT-mini (190.373 tham số CPU)", "Ảnh màu/độ sâu & chỉ tay A3 -> Quỹ đạo tương đối theo vật thể (băm SHA-256)"],
+                        ["Tầng 4: Cổng an toàn thống nhất", "SafeExecutionBoundary (v10.1) + Lock-Free E-Stop + PhysicsEnvelope (Parcel Sorting)", "Mọi lệnh chuyển động (0-LLM trực tiếp) -> Lệnh đã kiểm định lực/vùng/vật cản"],
+                        ["Tầng 5: Kho kỹ năng & Kiểm định", "VerifiedSkillVault / ParcelVault (SHA-256, HTTP 409) + VNPT V Flash QA + LeRobotDataset v2.1", "Kiểm định vật lý độc lập -> Kho Tọa độ Vàng & gói dữ liệu chuẩn quốc tế"],
                     ]
                     _add_bw_table(doc, arch_rows)
                 else:

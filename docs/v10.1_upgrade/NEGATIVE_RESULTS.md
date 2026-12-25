@@ -20,8 +20,10 @@ This document preserves **failed hypotheses, negative ablations, and unverified 
 - **Note**: Real physical stops require damped hardware brakes and independent safety relays; simulator E-stop immediately halts `step_eef` calls.
 
 ## 5. External & Human-Study Items (`UNVERIFIED`)
-- **Live VNPT AI endpoints**: Unverified (`VNPT_API_KEY`, `VNPT_BASE_URL` unset). Only offline `LOCAL_HEURISTIC` and `httpx.MockTransport` contract tests were executed.
-- **Human operator efficiency (`5 participants x 8 rule changes`)**: Not run. **Zero labor-savings claim** is made.
-- **Official UPPAAL `verifyta`**: Binary not found on PATH; equivalence claim explicitly withdrawn.
+- **Live VNPT AI endpoints**: Unverified (`VNPT_API_KEY`, `VNPT_API_BASE_URL` unset). Only offline `LOCAL_HEURISTIC` and `httpx.MockTransport` contract tests were executed (`v10.1`); in `Parcel Sorting`, `VNPTBrain` has **0 mock tests** yet (only SmartVoice `/transcribe` is mocked).
+- **Human operator efficiency (`5 participants x 8 rule changes`) / Round 2 kit trial (`5 × 2 kits`)**: Not run. **Zero labor-savings claim** is made.
+- **Official UPPAAL `verifyta`**: Binary not found on PATH; equivalence claim explicitly withdrawn *(also note 25/12/2026 audit: two exported CTL queries conflict with the `env_estop_raise` self-loop and must be updated before running `verifyta`)*.
+- **Disturbed runs update (25/12/2026)**: After the carry-speed cap and slow-lift retreat fix (`disturbed_results.json`), recovery rose from `31/50` (`62.0%`) to **`44/50` (GT, clean `23/50`)** and **`42/50` (camera, clean `16/50`)**. Failure memory still shows no proven gain over deterministic recovery (`p = 1.0`).
+- **Talk & Point + Parcel Sorting caveats (25/12/2026)**: Pointing was measured only on a 3D-rendered Shadow Hand (`28/120` single gestures unread, `84/160` pairs unread, `0` misread; untested on real hands/webcams/speech). Parcel Sorting uses simulated poses (no camera yet), live Gemini (`gemini-3.5-flash-lite`) was tested on only 2 commands (`5/5` HTTP 200 prior to review fixes), and Docker lacks font packages for `textures.py`.
 - **Camera lighting / lookalike robustness (B2)**: Known v10.0 audit weakness (brightness drop `*0.72` / recolored white distractor) not yet re-engineered; deferred outside Option A scope.
 - **Physical robot validation (C1)**: Not performed. Simulation only.

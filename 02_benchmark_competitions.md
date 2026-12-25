@@ -1,5 +1,8 @@
 # 🌍 02. Phân Tích Các Cuộc Thi Physical AI & Robotics Tương Đồng
 
+> [!NOTE]
+> **Tài liệu nghiên cứu nền giai đoạn khởi động (22/12/2026).** Số liệu, phạm vi sản phẩm và pháp lý hiện hành (`Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP`, thay thế `NĐ 13/2023`) xem tại `proposal_round1/`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md` và `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`.
+
 > Tổng hợp các cuộc thi và benchmark hàng đầu về **Physical AI, Imitation Learning, Simulation-to-Real & Data-centric Robotics** trên thế giới và tại Việt Nam (2025–2026) để đúc kết tiêu chuẩn kỹ thuật, cách chấm điểm và chiến lược giúp một đội **không có phần cứng (Zero-Hardware)** thuyết phục hoàn toàn giám khảo.
 
 ---

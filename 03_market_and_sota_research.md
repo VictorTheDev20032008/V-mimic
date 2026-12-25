@@ -1,5 +1,8 @@
 # 📊 03. Nghiên Cứu Thị Trường, Đối Thủ & Công Nghệ Lõi (Human-to-Robot Data)
 
+> [!NOTE]
+> **Tài liệu nghiên cứu nền giai đoạn khởi động (22/12/2026).** Số liệu thị trường cập nhật 2024–2026 (`8,5M` FTTH, `4,2 tỷ` bưu gửi, `NĐ 293/2025`, `IFR 162/10k`) và pháp lý hiện hành (`Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP`, thay thế `NĐ 13/2023`) xem tại `proposal_round1/proposal_v_mimic_full.md`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md` và `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`.
+
 > Tài liệu cung cấp toàn bộ dữ liệu định lượng cho **Tiêu chí 1.3 (Xác thực vấn đề)**, **Tiêu chí 2.2 (TAM–SAM–SOM)** và **Tiêu chí 3.1 (Phân tích bối cảnh cạnh tranh)** trong Proposal Vòng 1 và phần Chiến lược tiếp cận thị trường (25đ) ở Vòng 2.
 
 ---

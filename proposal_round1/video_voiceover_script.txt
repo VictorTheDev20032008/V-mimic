@@ -1,5 +1,5 @@
 LỜI ĐỌC CHO VIDEO MÔ PHỎNG (V-Mimic_Station_Demo.mp4)
-Video đã có phụ đề hai thứ tiếng, không có tiếng. Đội tự thu lời đọc nếu muốn. Đọc theo từng cảnh trên màn hình.
+Bản V-Mimic_Station_Demo.mp4 hiện đã có lồng tiếng thuyết minh tiếng Việt và nhạc nền (xem CHECKLIST_NOP_BAI_VONG_1.md). Tệp này giữ kịch bản lời đọc gốc theo từng cảnh để đối chiếu hoặc thu lại nếu cần.
 
 [Mở đầu]
 Đây là V-Mimic. Dạy robot một lần, đổi việc bằng lời nói. Toàn bộ hình ảnh quay từ mô phỏng.

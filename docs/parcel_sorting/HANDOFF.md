@@ -1,5 +1,8 @@
 # Bàn giao Parcel Sorting
 
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Tài liệu bên dưới là snapshot viết lúc `03:55` trên nhánh riêng trước khi hợp nhất vào `V-mimic-main`. Ở trạng thái hợp nhất hiện tại: (1) `tests/test_v10*.py` đã tăng từ `27` lên **`101` bài** (tổng `122` bài `v10.1/v9.0` + `145` bài `Parcel Sorting` = **`267` bài**); (2) `proposal_round1/` **không còn đóng băng ở v9.0** mà đã viết lại theo câu chuyện 3 lớp (`v10.1` + `Parcel Sorting` + Kho Tọa độ Vàng); (3) **`VNPTBrain` chưa có mock test riêng** trong `test_parcel_pipeline.py` (chỉ SmartVoice `/transcribe` được mock). Xem [team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](../../team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md).
+
 Viết lúc 03:55 ngày 25/12/2026, nhánh `feat/parcel-sorting-pipeline`, tách từ `main` tại `621e090`. Mọi điều dưới đây đúng ở thời điểm đó. Hãy kiểm lại trạng thái trước khi làm tiếp.
 
 **Trạm chạy được từ giọng nói tới Vault.** Mã nằm trên nhánh `feat/parcel-sorting-pipeline` ở GitHub, chưa merge vào `main`.

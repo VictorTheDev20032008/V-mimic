@@ -1,5 +1,8 @@
 # 🧰 06. Cẩm Nang Dự Án Mã Nguồn Mở, Cài Đặt Windows & Hướng Dẫn Huấn Luyện (Chuẩn SV Năm 1)
 
+> [!NOTE]
+> **Tài liệu nghiên cứu nền giai đoạn khởi động (22/12/2026).** `src/app_studio.py` (Streamlit cổng `8501`) **đã xóa ở `v7.0`**; Shadow Hand 48/24-DOF đã tích hợp làm nền `v9.0`. Cài đặt đầy đủ hiện tại dùng **`src/requirements-v10-cpu.txt`** và chạy **`FastAPI`** cổng **`8000`** (`README.md`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md`, `team_docs/03`).
+
 > Tài liệu hướng dẫn thực hành trực tiếp cho đội **sinh viên năm 1** chạy trên **Windows (RTX 4050 6GB + 16GB RAM)** và **Google Colab miễn phí**, tổng hợp đầy đủ các repo Physical AI mã nguồn mở tham khảo và quy trình 1-click train policy không cần kiến thức sâu về Deep Learning.
 
 ---

@@ -13,6 +13,7 @@ Robot chuẩn bị bộ thiết bị (modem, nguồn 12V, hộp cáp, bộ SIM) 
 | Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% |
 
 - **Hồ sơ Vòng 1:** [đề xuất tiếng Việt](./proposal_round1/proposal_v_mimic_full.md), [tiếng Anh](./proposal_round1/proposal_v_mimic_full_en.md), [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md)
+- **Kiểm toán chéo & chấm điểm VNPT AI (25/12/2026):** [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md)
 - **Số liệu và kết quả chưa đạt:** [BENCHMARK_RESULTS.md](./docs/v10.1_upgrade/BENCHMARK_RESULTS.md), [NEGATIVE_RESULTS.md](./docs/v10.1_upgrade/NEGATIVE_RESULTS.md)
 - **Cho trưởng nhóm:** [HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md](./HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md)
 - **Chạy thử miễn phí trên mạng:** [DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)
@@ -55,14 +56,20 @@ Chế độ này tách khỏi Studio v9.0 và trạm thiết bị VNPT v10.1. S�
 
 ---
 
+> *Lưu ý:* Các tệp **`01`–`06_*.md`** bên dưới là tài liệu nghiên cứu nền giai đoạn khởi động (**22/12/2026**). Hồ sơ dự thi, cơ sở pháp lý (`Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP`) và số liệu hiện hành ngày **25/12/2026** nằm tại `proposal_round1/`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md`, `V_MIMIC_*.md` và `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`.
+
 ## 🚀 Chạy trên máy
 
-```powershell
-# Mở Studio, rồi vào thẻ trạm thiết bị VNPT: http://127.0.0.1:7860
-.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 7860
+Cài đặt đầy đủ cho **cả `v10.1` lẫn `Parcel Sorting`** dùng **`src\requirements-v10-cpu.txt`** (có sẵn PyTorch CPU; cài riêng `src\requirements.txt` sẽ thiếu `torch` và làm tắt `/api/v10/*`). Khuyến nghị chạy local thống nhất trên cổng **`8000`** cho cả hai trạm (riêng `Dockerfile` mặc định cổng **`7860`**):
 
-# Chạy bộ kiểm thử
-.\.venv\Scripts\python.exe -m pytest tests -q
+```powershell
+# Mở Studio (dùng chung cổng 8000): tab "Trạm VNPT (v10.1)" tại http://127.0.0.1:8000
+# và Parcel Sorting tại http://127.0.0.1:8000/static/parcel.html
+.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000
+
+# Chạy bộ kiểm thử (hồ sơ hợp nhất: 267/267 = 122 v10.1/v9.0 + 145 Parcel Sorting)
+# Lưu ý: bài cũ test_v60 từng trượt trên Python 3.12 Windows (docs/parcel_sorting/BLOCKERS.md)
+.\.venv\Scripts\python.exe -m pytest tests -q --basetemp=.venv\pytest-tmp
 
 # Đo lại bảng kết quả hai chiều ở trên
 .\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4
@@ -93,7 +100,7 @@ Chế độ này tách khỏi Studio v9.0 và trạm thiết bị VNPT v10.1. S�
 ## ⏱️ Đồng Hồ Đếm Ngược Quan Trọng (Timeline Chính Thức)
 
 > [!CAUTION]
-> **Hôm nay là 22/12/2026** — ngày khai mạc và mở cổng nộp bài! Đội chỉ còn **4 ngày** để nộp Proposal Vòng 1 (26/12) và **4 ngày sau khi có kết quả Top 20** (29/12 → 02/01/2027) để nộp MVP Vòng 2. Vì vậy, đội **PHẢI xây sẵn lõi kỹ thuật song song ngay từ Vòng 1**, không đợi đến ngày 29/12 mới bắt đầu code!
+> **Cập nhật 25/12/2026 — chỉ còn 1 ngày trước hạn nộp Vòng 1 (26/12/2026)!** Vòng 2 (*Hack It Up*) diễn ra trong 4 ngày sau công bố Top 20 (**29/12/2026 → 02/01/2027**). Xem ngay danh sách việc cần làm & điểm tự chấm tại [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md) và [CHECKLIST_NOP_BAI_VONG_1.md](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md).
 
 | Mốc thời gian | Sự kiện | Sản phẩm cần chốt |
 | :--- | :--- | :--- |

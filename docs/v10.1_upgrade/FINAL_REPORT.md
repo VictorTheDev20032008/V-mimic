@@ -1,5 +1,8 @@
 # V-Mimic v10.1 — Final Report (Bilingual)
 
+> [!NOTE]
+> **Cập nhật đồng bộ 25/12/2026:** Tài liệu bên dưới là bản lưu kiểm toán ngày **24/12/2026** (`48/48` pytest, đo một chiều). Trạng thái mới nhất ngày **25/12/2026**: `v10.1` đã bổ sung giới hạn tốc độ mang `0,35 m/s` (**`112/115`** 7-DOF GT, sạch **`89/115 = 77,4%`**; bị quấy **`44/50`** GT / **`42/50`** camera), Nói & Chỉ tay (**`92/120`**, `0` nhầm), gói 3 món CLI (**`24/25`**) → **`122`** bài test `v10.1/v9.0`; cộng **`Parcel Sorting`** (**`420/420`** held-out, **`145`** bài test) → **`267`** bài pytest hợp nhất. `proposal_round1/` **đã viết lại** theo 3 lớp (không còn giữ nguyên v9.0). Xem số mới tại [BENCHMARK_RESULTS.md](./BENCHMARK_RESULTS.md) và kiểm toán tổng hợp tại [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](../../team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md).
+
 ## Tóm tắt điều hành (Tiếng Việt)
 
 Nhánh **`feat/v10.1-audit-driven-upgrade`** (tách từ commit đã kiểm toán `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`) đã hoàn tất đợt nâng cấp dựa trên bằng chứng từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`, 17 phát hiện `I1`–`I17`).
@@ -49,7 +52,7 @@ Nhánh **`feat/v10.1-audit-driven-upgrade`** (tách từ commit đã kiểm toá
 - **Documented (external review required)**:
   - `I12` License & IP inventory documented in `COMPETITION_PROPOSAL_{VI,EN}.md`: no root `LICENSE` file; `assets/shadow_hand/LICENSE` is Apache-2.0; `.venv` includes `quadprog` (GPLv2+), `qpsolvers`/`pynput` (LGPLv3). Team ownership/eligibility confirmation with BTC remains open.
 - **Blocked / Open (`UNVERIFIED` or `PROPOSED`)**:
-  - Live VNPT AI tenant calls (no `VNPT_API_KEY` / `VNPT_BASE_URL`).
+  - Live VNPT AI tenant calls (no `VNPT_API_KEY` / `VNPT_API_BASE_URL`).
   - Clean Docker image rebuild (not executed locally).
   - Human crossover efficiency study (`5 participants x 8 rule changes`).
   - Compliant gripper contact tuning to reduce MuJoCo rigid-body transient impulse spikes (`peak_transient_force_n`).

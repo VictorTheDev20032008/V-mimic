@@ -1,5 +1,8 @@
 # 🏗️ 04. Chiến Lược Đạt Giải Tối Đa, Kiến Trúc Hệ Thống & Tech Stack Không Phần Cứng
 
+> [!NOTE]
+> **Tài liệu nghiên cứu nền giai đoạn khởi động (22/12/2026).** Kiến trúc thực tế (`FastAPI` thay `src/app_studio.py` đã xóa, `v10.1` + `Parcel Sorting` + nền `v9.0`) và pháp lý hiện hành (`Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP`) xem tại `proposal_round1/`, `HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md`, `V_MIMIC_STUDIO_REPORT.md` và `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`.
+
 > Thiết kế hoàn chỉnh kiến trúc kỹ thuật **Zero-Hardware** kết hợp tối ưu giữa **Hệ sinh thái VNPT AI** và **Stack Robotics/Simulation mã nguồn mở SOTA**, đảm bảo chạy mượt trên máy tính cá nhân / Laptop GPU / Cloud trong khung thời gian **4–10 ngày** của hackathon mà vẫn đạt chuẩn nghiên cứu & thương mại hóa.
 
 ---

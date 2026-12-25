@@ -3,10 +3,10 @@
 > **Dự án:** **V-Mimic Studio** - *Nền Tảng Mô Phỏng Physical AI Có Chủ Quyền & Trạm Chuẩn Bị Thiết Bị Internet VNPT*
 > **Cuộc thi:** **VNPT AI Hackathon 2026 - "Sovereign Intelligence, NOW!"**
 > **Đường đua & Đề bài:** Track 1 (*The Dreamer*) - Đề bài số 05: **Physical AI** (Robot AI, Camera AI, Tối ưu vận hành & Nâng cao năng suất lao động)
-> **Phiên bản tài liệu:** `v10.1` (Cập nhật ngày 24/12/2026 - nhánh `feat/v10.1-audit-driven-upgrade`, tách từ baseline đóng băng `v10.0` tại commit `8eb66bfc1d124b2a1c28c18ea63d91399d5c8480`)
-> **Bằng chứng kiểm thử:** **`122/122 pytest PASS`** (25/12/2026) - Đối soát **`480/480` dòng JSONL (`0` sai lệch)** - Đã xử lý/ghi nhận đủ **17 phát hiện kiểm toán `I1-I17`** từ kiểm toán độc lập Codex (`V-Mimic-audit.zip`).
-> **Bổ sung 25/12/2026:** Thêm chế độ **Parcel Sorting** (mục 1.3, 5.1, 5.4, 7.4; **`145/145` test riêng đạt**, benchmark held-out **`420/420`**). Số liệu `v10.1` trong tài liệu này giữ nguyên.
-> **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn 26/12/2026.
+> **Phiên bản tài liệu:** `v10.1` + `Parcel Sorting` (Cập nhật đồng bộ ngày **25/12/2026** — trạng thái hợp nhất `V-mimic-main` gồm trạm lõi VNPT `v10.1`, Nói & Chỉ tay, mở rộng `Parcel Sorting` Franka Panda, nền 5 ngón `v9.0` và hồ sơ Vòng 1 `proposal_round1/` đã viết lại)
+> **Bằng chứng kiểm thử:** **`267/267 pytest` theo hồ sơ hợp nhất** (**`122`** bài `v10.1/v9.0` qua 11 tệp + **`145`** bài `Parcel Sorting` trong `tests/test_parcel_pipeline.py`; lưu ý trung thực: trên máy chạy Python 3.12 Windows của nhánh Parcel Sorting, bài cũ `test_v60_studio_workstation_api_record_and_library` từng trượt `2/2` trong khi đạt `21/21` trên Python 3.10.22 — xem `docs/parcel_sorting/BLOCKERS.md`). Đối soát `480/480` dòng JSONL (`v10_1_27e9317779`), `343` dòng `two_way_trials.jsonl`, `532/532` lượt `parcel_benchmarks` (khớp SHA-256).
+> **Bổ sung kiểm toán 25/12/2026:** Toàn bộ danh mục xung đột code (`P0/P1/P2/P3`) và bảng chấm điểm theo thang **VNPT AI Hackathon 2026** nằm tại [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md).
+> **Mục tiêu tài liệu:** Giúp Trưởng nhóm không cần nền tảng lập trình hay Robotics vẫn nắm chắc sản phẩm đang làm gì, số liệu nào **đã kiểm chứng (`VERIFIED`)**, số liệu nào **âm hoặc chưa kiểm chứng (`UNVERIFIED`)**, bản đồ từng thư mục/tệp tin, và cách điều phối đội nộp bài an toàn trước hạn **26/12/2026**.
 
 ---
 
@@ -55,25 +55,26 @@ Trạm vẫn chạy khi mất mạng, bằng một bộ luật đơn giản, và
 
 ## PHẦN 2: BÀI TOÁN THỊ TRƯỜNG, ĐỐI THỦ & MÔ HÌNH KINH DOANH
 
-### 2.1. Bối cảnh vĩ mô tại Việt Nam (giữ nguyên dữ liệu nghiên cứu nền)
+### 2.1. Bối cảnh vĩ mô tại Việt Nam (đồng bộ theo nguồn thứ cấp 2024-2026 trong hồ sơ Vòng 1)
 
-1. **Áp lực nhân lực & chi phí lương:** Theo nghiên cứu nền (`03_market_and_sota_research.md`), Bắc Ninh thiếu vượt **330.000 lao động** và nhiều nhà máy phải chi thưởng tuyển dụng **3-8 triệu VNĐ/người**. **Nghị định 293/2025/NĐ-CP** tăng lương tối thiểu vùng **+7,2%** từ 01/01/2026.
-2. **Khoảng trống mật độ robot (IFR World Robotics 2025/2026):** Mật độ trung bình toàn cầu đạt **152 robot/10.000 công nhân** (Hàn Quốc **1.066**, Singapore **873**, Trung Quốc **193**, Malaysia **101**, Thái Lan **84**); Việt Nam mới ở mức **23-58 robot/10.000 công nhân**.
-3. **Yêu cầu chủ quyền dữ liệu (Luật số 91/2025/QH15, Nghị định 356/2025/NĐ-CP):** Hình ảnh nhân viên và quy trình tại điểm giao dịch/nhà máy phải được ẩn danh khuôn mặt và ưu tiên lưu trữ nội địa trên hạ tầng VNPT AI / VNPT Cloud.
+1. **Quy mô mạng lưới VNPT & áp lực bưu kiện TMĐT:** VNPT dẫn đầu thị phần FTTH Việt Nam với khoảng **8,5 triệu thuê bao**, phủ 100% xã tại 63 tỉnh thành (*VNPT / SGGP / GlobalData*). Song song đó, TMĐT bán lẻ B2C Việt Nam tăng từ **25 tỷ USD (2024)** lên **31-32 tỷ USD (2025, +25%)**; sản lượng bưu gửi toàn quốc tăng từ **3,3 tỷ (2024)** lên **4,2 tỷ (2025, +27%, >90% là hàng TMĐT)** (*Bộ Công Thương / VECOM / Vietnam Post*).
+2. **Áp lực chi phí nhân công & khoảng trống mật độ robot:** **Nghị định 293/2025/NĐ-CP** (hiệu lực 01/01/2026) tăng lương tối thiểu vùng bình quân **+7,2%** (Vùng I: **5,31 triệu đ/tháng**, **25.500 đ/giờ**). Mật độ robot công nghiệp trung bình toàn cầu đạt kỷ lục **162 robot/10.000 lao động** (*IFR World Robotics*; Hàn Quốc **>1.000**, Singapore **>800**), trong khi Việt Nam thấp hơn nhiều dù tăng trưởng **12%-15%/năm** (*Ken Research / 6Wresearch*), vướng nút cổ chai thiếu kỹ sư tích hợp và chi phí thu dữ liệu teleop **120-340 USD/giờ**.
+3. **Yêu cầu chủ quyền dữ liệu (Luật số 91/2025/QH15, Nghị định 356/2025/NĐ-CP):** Hình ảnh nhân viên và quy trình tại điểm giao dịch/kho phải được ẩn danh khuôn mặt và ưu tiên lưu trữ nội địa trên hạ tầng **VNPT Cloud** (hiệu lực 01/01/2026, thay thế Nghị định 13/2023/NĐ-CP).
 
 ### 2.2. Hai miền ứng dụng cùng một lõi công nghệ
 
 | Miền ứng dụng | Đối tượng mục tiêu | Bài toán cụ thể | Giá trị định hướng |
 | :--- | :--- | :--- | :--- |
-| **Miền 1: Điểm giao dịch, bán lẻ và dịch vụ VNPT (Flagship v10.1)** | Quầy thiết bị Internet VNPT, kho micro-fulfillment, bưu chính | Chuẩn bị bộ `vnpt_modem`, nguồn 12V, hộp cáp, SIM khi quy tắc phân loại theo màu/vị trí thay đổi thường xuyên. | Đổi quy tắc có xác nhận tiếng Việt, dừng an toàn khi thiếu khay/xung đột, minh bạch nguồn AI. |
-| **Miền 2: Sản xuất tinh xảo (Nền tảng v9.0)** | Nhà máy SME, phụ trợ Tier-1/Tier-2, công ty tích hợp robot (SI) | Thu thập dữ liệu thao tác đa hình thái (`Shadow 48/24-DOF`, `DexArm-22`, `Panda/UR5e`) xuất chuẩn `LeRobotDataset v2.1`. | Giảm phụ thuộc vào phần cứng teleoperation khi khởi tạo dữ liệu mô phỏng ban đầu. |
+| **Miền 1: Điểm giao dịch VNPT & kho chia chọn (Flagship `v10.1` + `Parcel Sorting`)** | Quầy thiết bị Internet VNPT, kho gom thiết bị, trung tâm bưu kiện TMĐT | Chuẩn bị bộ `vnpt_modem`, nguồn 12V, hộp cáp, SIM (`v10.1`) và phân loại 6 kiện `K1-K6` đa chặng (`Parcel Sorting`) khi quy tắc thay đổi thường xuyên. | Đổi quy tắc bằng tiếng Việt có xác nhận, dừng an toàn khi thiếu khay/xung đột, minh bạch nguồn AI. |
+| **Miền 2: Sản xuất tinh xảo (Nền tảng `v9.0`)** | Nhà máy SME, phụ trợ Tier-1/Tier-2, công ty tích hợp robot (SI) | Thu thập dữ liệu thao tác đa hình thái (`Shadow 48/24-DOF`, `DexArm-22`, `Panda/UR5e`) kèm Kho Tọa độ Vàng (`golden_traj.npz`), xuất chuẩn `LeRobotDataset v2.1`. | Giảm phụ thuộc vào phần cứng teleoperation khi khởi tạo dữ liệu mô phỏng ban đầu. |
 
-### 2.3. TAM-SAM-SOM, doanh thu dự kiến và cảnh báo trung thực về ROI
+### 2.3. TAM-SAM-SOM, hòa vốn minh họa và cảnh báo trung thực về ROI
 
-1. **TAM (toàn cầu):** Thị trường dữ liệu huấn luyện robot ước đạt **1,31 tỷ USD (2026)**, tăng trưởng hướng tới trên **9,0 tỷ USD** vào giữa thập niên 2030 (CAGR **24,5%/năm**); phần mềm AI cho robotics khoảng **25 tỷ USD (2026)**.
-2. **SAM (Việt Nam & ASEAN):** Ước tính **85-120 triệu USD/năm** (phần mềm dữ liệu, mô phỏng và tự động hóa linh hoạt).
-3. **SOM (24-36 tháng đầu tại Việt Nam):** Mục tiêu định hướng **30-50 khách hàng B2B**, tương đương **1,5-3,0 triệu USD ARR** qua các gói SaaS VNPT Cloud, On-Premise Docker và kênh đối tác SI/VNPT.
-4. **Cảnh báo trung thực về tiết kiệm chi phí/nhân công (`UNVERIFIED`):** Mọi ước tính ROI trước đây (ví dụ mô hình hoàn vốn 4-5 tháng cho 3 trạm hoặc so sánh chi phí teleop 120-340 USD/giờ) chỉ là **giả định kinh doanh định hướng để lập kế hoạch**, **CHƯA được kiểm chứng bằng nghiên cứu thực tế** (nghiên cứu thao tác `Exp F: 5 người x 8 đổi quy tắc` chưa thực hiện). Trưởng nhóm **không tuyên bố tiết kiệm nhân công đã kiểm chứng** trước Giám khảo.
+1. **TAM (toàn cầu, 2026 — ước tính tham khảo):** Cobot (**2,3-4,0 tỷ USD**, CAGR 19-23%), Dữ liệu huấn luyện AI (**3,2-3,9 tỷ USD**, ~22,6%), Physical AI (**6,4 tỷ USD** phần mềm đến **42 tỷ USD** toàn hệ thống, CAGR 27,5-32,8%) (*Grand View, MarketsandMarkets, Fortune BI, Acumen*).
+2. **SAM (Việt Nam & ASEAN):** Ước tính **85-120 triệu USD/năm** (phần mềm dữ liệu, mô phỏng và tự động hóa kho/dịch vụ tinh xảo; riêng robot công nghiệp Việt Nam ~**112 triệu USD**, CAGR 12-15% theo *Ken Research, 6Wresearch*).
+3. **SOM (24-36 tháng đầu tại Việt Nam):** Mục tiêu **20-40 trạm kho gom thiết bị VNPT, kho chia chọn bưu kiện & SI Robotics tiên phong** với gói thuê bao giả định **3-15 triệu đồng/trạm/tháng** (SaaS VNPT Cloud / On-Premise Docker / bán kèm hệ sinh thái VNPT AI).
+4. **Điểm hòa vốn minh họa (`UNVERIFIED` — chưa phải số VNPT):** Với giả định trạm phần cứng 150 triệu đồng (khấu hao 36 tháng), phí phần mềm/bảo trì 3 triệu đ/tháng, làm tay 3 phút/bộ (robot gánh 70%), chi phí lao động 60.000 đ/giờ, 26 ngày công/tháng, điểm hòa vốn ước tính khoảng **~131 bộ/ngày** — gợi ý triển khai trước tại **kho gom thiết bị**, không phải quầy lẻ.
+5. **Cảnh báo trung thực về tiết kiệm chi phí/nhân công (`UNVERIFIED`):** Mọi ước tính hòa vốn/ROI hoặc so sánh chi phí teleop `120-340 USD/giờ` chỉ là **giả định định hướng lập kế hoạch**, **CHƯA được kiểm chứng bằng phỏng vấn/pilot thực tế** (`survey_validation_questions.md` và nghiên cứu người dùng chưa thực hiện). Trưởng nhóm **không tuyên bố tiết kiệm nhân công đã kiểm chứng** trước Giám khảo.
 
 ### 2.4. So sánh định hướng với các hướng tiếp cận phổ biến
 
@@ -107,17 +108,24 @@ Trạm vẫn chạy khi mất mạng, bằng một bộ luật đơn giản, và
 
 ## PHẦN 4: KẾT QUẢ THỰC NGHIỆM `v10.1` & GIỚI HẠN TRUNG THỰC
 
-### 4.0. Kết quả mới nhất (25/12/2026): dạy một chiều, chạy cả hai chiều
+### 4.0. Kết quả mới nhất (25/12/2026): dạy một chiều, chạy cả hai chiều, bị quấy & gói 3 món
 
-Đây là bộ số dùng trong hồ sơ dự thi. Mỗi món được dạy một lần từ bàn vào khay đỏ, rồi chạy bàn → đỏ → xanh → đỏ ở 10 bố cục mới.
+Đây là bộ số dùng trong hồ sơ dự thi (`outputs/v10_1_benchmarks/{two_way,disturbed,talk_point,kit_prototype}_results.json` và `outputs/parcel_benchmarks/results.json`). Mỗi món được dạy một lần từ bàn vào khay đỏ, rồi chạy bàn → đỏ → xanh → đỏ ở 10 bố cục mới.
 
-| Cấu hình | Đặt đúng khay | Khoảng tin cậy 95% | Đúng và không va chạm mạnh |
+| Cấu hình (`two_way_results.json`) | Đặt đúng khay | Khoảng tin cậy 95% | Đúng và không va chạm mạnh (≤38 N) |
 | :--- | :--- | :--- | :--- |
-| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% | 89/115 |
-| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% | 82/113 |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% | 85/115 |
+| Tay 7 bậc, biết trước vị trí (`5100-5109`) | **112/115** | 92,6–99,1% | **89/115** (77,4%) |
+| Tay 6 bậc, biết trước vị trí (`5100-5109`) | **109/113** | 91,3–98,6% | **82/113** (72,6%) |
+| Tay 7 bậc, nhìn bằng camera mô phỏng (`5200-5209`) | **109/115** | 89,1–97,6% | **85/115** (73,9%) |
 
-Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nhanh, tay robot che camera, và nhìn sai góc xoay của hộp cáp. Studio cũng đã biết hỏi lại khi câu lệnh trái bài đã dạy.
+| Thử nghiệm bổ sung ngày 25/12/2026 | Kết quả (`VERIFIED` mô phỏng) | Ghi chú trung thực |
+| :--- | :--- | :--- |
+| **Bị quấy giữa chừng (`disturbed_results.json`, 5 chế độ × 10)** | Biết vị trí: **44/50** (CI 76,2–94,4%, sạch **23/50**); Camera: **42/50** (CI 71,5–91,7%, sạch **16/50**) | Tăng từ `31/50` (`62%`) ngày 24/12 sau bản vá tốc độ mang & rút tay an toàn; mọi lượt dừng đều là `SAFE_STOP`. |
+| **Nói & chỉ tay tại trạm (`talk_point_results.json`, tay dựng 3D)** | **92/120** trúng (**70/80** món, **22/40** khay), **28** không đọc được tay, **0** chọn nhầm; câu đôi `"Bỏ cái này vào đây"` **76/160** (84 không đọc được, 0 nhầm) | Sai số đầu ngón trên tờ A3 trung vị `6,1 mm` (p95 `24,6 mm`). Chưa thử với bàn tay, webcam và giọng nói thật. |
+| **Bản thử CLI gói 3 món (`kit_prototype_results.json`, 25 bố cục)** | Đóng đủ 3 món vào hộp 22×14 cm: **24/25** (GT & camera, sạch 22/25 GT, 23/25 cam); trả ≤2 cm: **24/24** (GT), **18/24** (camera, tăng từ 7/24) | Chưa nối vào giao diện Studio; là phần nền cho MVP Vòng 2. |
+| **Parcel Sorting (`outputs/parcel_benchmarks/results.json`)** | Held-out **420/420** (14 kịch bản × 30 seed `9101-9130`, CI 88,6–100,0%, `0` nguy hiểm, `0,0 N` va chạm khay/vật cản); validation **112/112**; chặn LLM khai gian & giữ kiện sau E-Stop **30/30** held-out (**38/38** tổng); ly K1 **≤14,4 N** (<18 N) | Đo lớp vật lý bằng bộ luật offline/kịch bản trên tọa độ MuJoCo (chưa dùng camera). Gemini thật (`gemini-3.5-flash-lite`): **5/5 HTTP 200** (`1,09-3,88s`), 2 câu lệnh thử (đo trước các bản vá code review). |
+
+Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nhanh (`4/10 -> 11/11` khi giới hạn `0,35 m/s`), tay robot che camera (~1 cm), và nhìn sai góc xoay hộp cáp (`26,4° -> 0,2°`, nâng camera từ `68/82 -> 109/115`). Studio cũng đã biết hỏi lại khi câu lệnh trái bài đã dạy.
 
 ### 4.1. Lần đo trước đó (24/12/2026, một chiều, trước khi sửa ba lỗi trên)
 
@@ -125,14 +133,13 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 
 | Hạng mục / Thí nghiệm | Kết quả chính (`VERIFIED`) | Chi tiết kỹ thuật & ý nghĩa |
 | :--- | :--- | :--- |
-| **Toàn bộ kiểm thử `pytest`** | **`122/122 PASS`** (25/12/2026) | `48` test có từ 24/12 + `28` test cho các lỗi sửa ngày 25/12 + `46` test cho phần nói và chỉ tay. |
-| **Nói và chỉ tay ở trạm** (bàn tay dựng 3D, 20 bố cục mới) | Trúng `92/120`, không đọc được tay `28`, nhầm `0` | Chỉ món `70/80`, chỉ khay `22/40`. Chưa thử với bàn tay, webcam và giọng nói thật. |
+| **Toàn bộ kiểm thử `pytest`** | **`267/267` theo hồ sơ hợp nhất** (`122` `v10.1/v9.0` + `145` `Parcel Sorting`) | `122` bài gồm `48` test từ 24/12 + `28` test lỗi sửa 25/12 + `46` test nói & chỉ tay. Lưu ý: `test_v60` từng trượt trên Python 3.12 Windows (`docs/parcel_sorting/BLOCKERS.md`). |
 | **ACT-mini (`190.373` tham số)** | `val_loss`: **`0,4119 -> 0,1785`** (`19,45s` CPU) | Tách nguyên episode: `6` train (`737` windows) / `2` val (`244` windows), **`zero_episode_overlap = true`**, SHA-256 checkpoint lưu trong `.pt` (`weights_only=True`). |
-| **Exp A: Tổng quát hóa (`n=40`, `5100..5139`)** | Privileged `ordinary_success`: **`97,5%` (manual), `97,5%` (demo), `100,0%` (demo+ACT)**; Camera RGB-D (`1,42 mm`): **`92,5%-95,0%`**; `raw_replay_shielded`: **`7,5%`**. | `clean_completion` giảm còn **`2,5%-5,0%`** do xung lực va chạm tức thời (xem mục 4.2). McNemar so sánh `clean` với `manual_config`: `p = 1,000`. |
+| **Exp A: Tổng quát hóa (`n=40`, `5100..5139`)** | Privileged `ordinary_success`: **`97,5%` (manual), `97,5%` (demo), `100,0%` (demo+ACT)**; Camera RGB-D (`1,42 mm`): **`92,5%-95,0%`**; `raw_replay_shielded`: **`7,5%`**. | Ở lần đo 24/12 chưa giới hạn tốc độ mang, `clean_completion` là **`2,5%-5,0%`**; sau bản vá `0,35 m/s` (mục 4.0), sạch hai chiều đạt **`72,6%-77,4%`**. McNemar `p = 1,000`. |
 | **Exp B: Mục tiêu đối nghịch & xung đột** | Rõ ràng: **`40/40 (100,0%)`**; Xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ: **`24/24 (100,0%)` dừng an toàn** | **`0`** lần tự ý đổi khay đích (khắc phục triệt để `I7`, `I9`). |
 | **Exp C: An toàn E-stop (`400` lượt)** | **`400/400`** dừng tại `ESTOP` (`100/100` trên cả 4 đường) | **`0` lệnh sau latch**, **`max_ticks_to_observe_estop = 0`**. (Chỉ kiểm chứng phần mềm trong mô phỏng). |
-| **Formal BFS Checker (`formal_verifier.py`)** | **`P1-P7` đều `true`** | `32` quy tắc chung, `325` trạng thái, `814` chuyển tiếp, `12` chế độ, `unexercised_rules = []`. |
-| **Exp D: Phục hồi nhiễu (`n=50`, `200/200` đã kiểm)** | `no_recovery`: **`0,0%`** (`69` va chạm); `no_memory` & `with_memory`: **`62,0%` ordinary / `6,0%` clean** (`13` va chạm); `shuffled`: **`52,0%`** | Khôi phục ổn định nhưng **Failure Memory không hơn phục hồi xác định** (`McNemar p = 1,000`). |
+| **Formal BFS Checker (`formal_verifier.py`)** | **`P1-P7` đều `true`** | `32` quy tắc chung, `325` trạng thái, `814` chuyển tiếp, `12` chế độ, `unexercised_rules = []` (xem lưu ý CTL ở mục 4.2 & tệp `06`). |
+| **Exp D: Phục hồi nhiễu (`n=50`, 24/12)** | `no_recovery`: **`0,0%`** (`69` va chạm); `no_memory` & `with_memory`: **`62,0%` (`31/50`) ordinary / `6,0%` clean** (`13` va chạm); `shuffled`: **`52,0%`** | Bản vá ngày 25/12 nâng lên **`44/50` GT / `42/50` camera** (mục 4.0). **Failure Memory chưa hơn phục hồi xác định** (`McNemar p = 1,000`). |
 | **Exp E: 3 cold-start (`5601..5603`)** | **`3/3 VERIFIED`**, `ordinary_success = true`, `clean_completion = false`, **`refused_safely = true`** | Thiếu `tray_red` lập tức dừng (`ABSTAIN_MISSING_TARGET`, `0` lệnh). |
 | **Nền tảng đa hình thái `v9.0` (lịch sử)** | `Bimanual 48-DOF` `22/30`, `Shadow-24` `18/20`, `DexArm-22` `20/20`, `PickPlaceCan` `5/5` | Giữ nguyên trong `tests/test_pipeline.py` để tham chiếu; không nhầm với kết quả Trạm VNPT `v10.1`. |
 
@@ -140,19 +147,19 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 
 | Vấn đề / Hạng mục | Trạng thái | Tác động & hướng xử lý trung thực |
 | :--- | :--- | :--- |
-| **Xung lực va chạm tức thời (`peak_transient_force_n`)** | `VERIFIED` (kết quả âm) | Cảm biến không làm mượt bắt được xung va chạm cứng `p50 = 65,7-68,1 N` (max `1.386,6 N`) > ngưỡng `38 N`, kéo `clean_completion` xuống **`2,5%-5,0%`**. Cần đệm mềm `solref`/`solimp` và giảm tốc độ khép kẹp ở `v10.2`. |
+| **Xung lực va chạm tức thời (`peak_transient_force_n`)** | `VERIFIED` (cải thiện một phần) | Trước bản vá `0,35 m/s` (24/12), `clean_completion` chỉ đạt `2,5%-5,0%` (`p50 = 65,7-68,1 N`). Sau bản vá tốc độ mang (25/12), **sạch hai chiều đạt `89/115 (77,4%)`** (7-DOF GT), **`82/113 (72,6%)`** (6-DOF GT), **`85/115 (73,9%)`** (camera); tuy nhiên xung `>38 N` vẫn còn ở **`22/40` lượt gắp từ mặt bàn** (so với chỉ `4/75` lượt chuyển giữa hai khay) và nguồn 12V yếu nhất dưới camera (`25/29`). |
 | **ACT & Failure Memory chưa vượt trội baseline cố định** | `VERIFIED` (kết quả âm) | Cả Exp A (`demo_plus_act` vs `manual_config`) lẫn Exp D (`with_memory` vs `no_memory`) đều có **`McNemar p = 1,000`**. Giá trị hiện tại là **làm rõ quy tắc an toàn, dừng khi nghi ngờ và khả năng kiểm toán**. |
-| **`14` cảnh báo `QACC` trong Exp C** | `VERIFIED` (kết quả âm) | Xảy ra trên stderr khi ngắt đột ngột 400 thử nghiệm E-stop (Exp A/D ghi nhận `0` cảnh báo). Robot thật bắt buộc cần phanh hãm và rơ-le an toàn phần cứng độc lập. |
-| **API VNPT AI live** | `UNVERIFIED` | Chưa cấu hình `VNPT_API_KEY`, `VNPT_BASE_URL`, `VNPT_SMARTVOICE_URL`. Mới kiểm thử `LOCAL_HEURISTIC` và `httpx.MockTransport`. |
-| **Nghiên cứu thao tác người dùng (`Exp F: 5 x 8`)** | `UNVERIFIED` | Chưa thực hiện. Chỉ đo bước gọi API giả lập (`manual=2`, `demo+vi=3`). **Không tuyên bố tiết kiệm nhân công.** |
-| **UPPAAL `verifyta` chính thức** | `UNVERIFIED` | Chưa cài đặt trên máy (`WITHDRAWN_VERIFYTA_UNAVAILABLE`). Không tuyên bố tương đương hoàn toàn với XML. |
-| **Build Docker sạch, B2, B4, Robot thật (C1)** | `UNVERIFIED` / `PROPOSED` | Chưa build Docker từ `src/requirements-v10-cpu.txt`, chưa xử lý ánh sáng/vật gây nhiễu (B2), chưa tổ hợp đa kỹ năng (B4), chưa thử robot vật lý (C1). |
+| **`14` cảnh báo `QACC` trong Exp C & lưu ý UPPAAL CTL** | `VERIFIED` (kết quả âm) | Xảy ra trên stderr khi ngắt đột ngột 400 thử nghiệm E-stop (Exp A/D ghi nhận `0` cảnh báo). Kiểm toán 25/12 cũng phát hiện 2 truy vấn CTL xuất ra UPPAAL (`EXECUTE`/`RECOVER and estop`) mâu thuẫn với self-loop `env_estop_raise` — cần sửa trước khi chạy `verifyta`. |
+| **API VNPT AI live & `VNPTBrain` của Parcel Sorting** | `UNVERIFIED` | Chưa cấu hình `VNPT_API_BASE_URL`, `VNPT_API_KEY`, `VNPT_TOKEN_ID`, `VNPT_TOKEN_KEY`, `VNPT_SMARTVOICE_URL`, `VNPT_SMARTVOICE_TTS_URL`. Trạm `v10.1` mới kiểm thử `LOCAL_HEURISTIC` và `httpx.MockTransport`; ở Parcel Sorting, **`VNPTBrain` chưa có bài mock test riêng** (chỉ SmartVoice `/transcribe` có mock test). |
+| **Giới hạn Parcel Sorting (25/12)** | `VERIFIED` / `UNVERIFIED` | Chưa có camera nhận dạng (đọc tọa độ mô phỏng), Gemini thật (`gemini-3.5-flash-lite`) mới thử 2 câu lệnh (`5/5` HTTP 200 trước các bản vá review; `gemini-2.5-flash` trả 404), Docker thiếu gói font cho `textures.py`, `~1,35 GB RAM` không vừa Render Free 512 MB. |
+| **Nghiên cứu thao tác người dùng (`Exp F` / 5 người × 2 gói)** | `UNVERIFIED` | Chưa thực hiện. Chỉ đo bước gọi API giả lập (`manual=2`, `demo+vi=3`). **Không tuyên bố tiết kiệm nhân công.** |
+| **UPPAAL `verifyta`, Build Docker sạch, B2, Robot thật (C1)** | `UNVERIFIED` / `PROPOSED` | Chưa cài `verifyta` (`WITHDRAWN_VERIFYTA_UNAVAILABLE`), chưa build Docker sạch, chưa xử lý ánh sáng/vật nhiễu (B2), chưa thử robot vật lý (C1). |
 
 ---
 
 ## PHẦN 5: BẢN ĐỒ TOÀN BỘ THƯ MỤC, TỆP TIN & KIỂM KÊ GIẤY PHÉP (`I12`)
 
-### 5.1. Thư mục gốc (`d:\code\V-mimic`)
+### 5.1. Thư mục gốc (`<thư mục gốc dự án>`)
 
 | Tên tệp | Vai trò | Ghi chú |
 | :--- | :--- | :--- |
@@ -184,25 +191,26 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 | `team_docs/01_Thu_Moi_GVHD_VNPT_AI_2026.docx` | **`v10.1` (thuần trắng đen, 1 trang A4)** - Lead điền tên GVHD/đội và gửi mời. |
 | `team_docs/02_Tong_Quan_Du_An_Cho_Thanh_Vien.docx` | **`v10.1` (thuần trắng đen)** - Tài liệu thống nhất nhận thức cho cả nhóm. |
 | `team_docs/03_Phan_Cong_Cong_Viec_Va_Lich_Trinh_Team.docx` | **`v10.1` (thuần trắng đen)** - Phân công 4 vai trò, lịch trình và lệnh PowerShell cổng `7860`. |
-| `team_docs/04_Nhat_Ky_Cap_Nhat_Du_An.docx` | **`v10.1` (thuần trắng đen)** - Nhật ký phiên bản `v0.1` -> `v10.1` và 5 việc cần chốt trước 26/12. |
-| `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx` | **`v10.1` (thuần trắng đen)** - Bản Word của chính Cẩm nang A-Z này. |
-| `team_docs/zalo_update_message.txt` | **`v10.1`** - Tin nhắn ngắn gọn copy-paste thẳng vào nhóm Zalo đội. |
-| `proposal_round1/` | Hồ sơ dự thi `v10.1`: `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx` (song ngữ), `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx`, `V-Mimic_Station_Demo.mp4`, `CHECKLIST_NOP_BAI_VONG_1.md`. Video cũ `V-Mimic_PoC_Highlight.mp4` thuộc `v9.0`, không nộp kèm. Bản `v9.0` của hồ sơ còn trong lịch sử Git. |
-| `web_showcase/` | Trang giới thiệu `v10.1` (`index.html`); trang cũ `v9.0` giữ ở `research_v9.html`. Dùng được với Vercel/Netlify Drop. |
+| `team_docs/04_Nhat_Ky_Cap_Nhat_Du_An.docx` | **`25/12/2026` (thuần trắng đen)** - Nhật ký phiên bản `v0.1` -> `v10.1` (25/12) + `Parcel Sorting` và checklist trước nộp. |
+| `team_docs/05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx` | **`25/12/2026` (thuần trắng đen)** - Bản Word của chính Cẩm nang A-Z này. |
+| `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md` | **Mới 25/12/2026** - Đối chiếu toàn bộ docs vs code/outputs, danh sách xung đột code P0-P3 và bảng chấm điểm theo thang VNPT AI (Vòng 1 & Vòng 2). |
+| `team_docs/zalo_update_message.txt` | **`25/12/2026`** - Tin nhắn hợp nhất copy-paste thẳng vào nhóm Zalo đội. |
+| `proposal_round1/` | Hồ sơ dự thi **Vòng 1 đã đồng bộ 25/12/2026** (không còn đóng băng `v9.0`): `Proposal_V-Mimic_Studio_VNPT_AI_2026.docx` (song ngữ), `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx` (12 slide), **`V-Mimic_Round1_Pitch_Demo.mp4`** (~3m08s, video chính Full HD), `V-Mimic_Station_Demo.mp4` (36s có thuyết minh), `V-Mimic_Full_Demo.mp4` (5m26s dự phòng), `slide_outline_and_script.md`, `survey_validation_questions.md`, `CHECKLIST_NOP_BAI_VONG_1.md`. Chạy `src/finalize_submission.py` để điền chỗ trống và tạo `qr_showcase_bw.png`. Video cũ `V-Mimic_PoC_Highlight.mp4` thuộc `v9.0`, không nộp làm video chính. |
+| `web_showcase/` | Trang giới thiệu Vòng 1 hợp nhất (`index.html`, nền sáng độc lập không nạp `data.js`); trang cũ `v9.0` giữ ở `research_v9.html`. Dùng được với Vercel/Netlify Drop/GitHub Pages. |
 
-### 5.4. `src/` (mã nguồn), `tests/` (11 tệp, 122 bài) & `outputs/`
+### 5.4. `src/` (mã nguồn), `tests/` (12 tệp, 267 bài) & `outputs/`
 
 | Nhóm thư mục / mô-đun | Chức năng chính |
 | :--- | :--- |
 | `src/01`..`15_*.py` | Pipeline nền `v9.0` (Privacy/VNPT Adapter `01` đã nâng cấp per-call audit, Skill Factory `13` có quarantine gate, Shadow Hand `10-12`, Voice Repair `14`, Experience Vault `15`). |
-| `src/vmimic_v10/` (22 mô-đun + `__init__.py`) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. Thêm ngày 25/12: `pointing.py` (nhận tay chỉ), `station_commands.py` và `station_command_routes.py` (hiểu và chạy lệnh nói, chỉ tay), cùng các tệp đo `benchmark_two_way.py`, `benchmark_disturbed.py`, `benchmark_kit_prototype.py`, `benchmark_talk_point.py`. |
-| `src/parcel_sorting/` (16 tệp) | Toàn bộ chế độ Parcel Sorting (25/12/2026). Tham số tự chỉnh được gom trong `config.py`. Giao diện: `src/studio_ui/parcel.html`, `parcel.js`. |
-| `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10 Autonomous)`**) + link **`Parcel Sorting`** (`/static/parcel.html`); `/health` trả thật `v10_ready`, `v10_engine_version: "10.1.0"` và `parcel_ready`. |
+| `src/vmimic_v10/` (22 mô-đun + `__init__.py` = 23 tệp) | Trọn bộ lõi `v10.1`: `vnpt_station_env.py`, `perception.py`, `object_centric_skill.py`, `neural_policy.py`, `safety_monitor.py`, `recovery_bt.py`, `formal_verifier.py`, `goal_teaching.py`, `active_clarifier.py`, `verified_vault.py`, `failure_memory.py`, `evaluator.py`, `studio_v10_router.py`, `benchmark_suite.py`, `benchmark_v10_1.py`. Thêm ngày 25/12: `pointing.py` (nhận tay chỉ), `station_commands.py` và `station_command_routes.py` (hiểu và chạy lệnh nói, chỉ tay), cùng các tệp đo `benchmark_two_way.py`, `benchmark_disturbed.py`, `benchmark_kit_prototype.py`, `benchmark_talk_point.py`. |
+| `src/parcel_sorting/` (15 mô-đun + `__init__.py` = 16 tệp) | Toàn bộ chế độ Parcel Sorting (25/12/2026). Tham số tự chỉnh được gom trong `config.py`. Giao diện: `src/studio_ui/parcel.html`, `parcel.js`. |
+| `src/studio_server.py` & `src/studio_ui/` | FastAPI 4 tab (`Studio Capture`, `Thư viện Simulation`, `Báo cáo & Benchmarks`, **`Trạm VNPT (v10.1)`**) + link **`Parcel Sorting`** (`/static/parcel.html`); `/health` trả thật `v10_ready`, `v10_engine_version: "10.1.0"` và `parcel_ready`. |
 | `src/export_team_and_advisor_docs.py` & `src/export_proposal_docx.py` | Công cụ xuất Word thuần trắng đen (tách riêng: chạy `export_team_and_advisor_docs.py` xuất đúng `team_docs/01..05` mà **không** chạm `proposal_round1/`). |
-| `src/requirements-v10-cpu.txt` | Danh sách phụ thuộc chạy `v10.1` trên CPU (gồm chỉ mục PyTorch CPU). |
-| `tests/` (11 tệp `v10.1` = 122 bài) | `test_pipeline.py` (21 test cũ), `test_v10_*.py` (5 tệp, 12 test `v10.0`), **`test_v10_1_safety.py`, `test_v10_1_evaluation.py`, `test_v10_1_goal_teaching.py`** (15 test âm/nghiêm ngặt), **`test_v10_1_station_fixes.py`** (28 test cho lỗi sửa ngày 25/12), **`test_v10_1_talk_and_point.py`** (46 test cho phần nói và chỉ tay) -> tổng **122 bài**. |
-| `tests/test_parcel_pipeline.py`, `outputs/parcel_benchmarks/` | Kiểm thử (**145/145 đạt**) và dữ liệu đo của Parcel Sorting (532 lượt, held-out 420/420 đúng kỳ vọng), tính riêng ngoài 122 bài ở trên. |
-| `outputs/v10_1_benchmarks/` | Dữ liệu kiểm chứng `v10.1` (`benchmark_v10_1_results.json`, `benchmark_v10_1_summary.csv`, `traces.jsonl` 480 dòng, `manifest.json`, `vnpt_modem_act_mini_v10_1.pt`). |
+| `src/requirements-v10-cpu.txt` | Danh sách phụ thuộc đầy đủ chạy `v10.1` + `Parcel Sorting` trên CPU (gồm `-r requirements.txt` và PyTorch CPU; **không** chỉ cài riêng `src/requirements.txt` vì thiếu `torch` sẽ làm tắt toàn bộ `/api/v10/*`). |
+| `tests/` (12 tệp = 267 bài pytest) | `11` tệp `v10.1/v9.0` (**`122` bài**: `test_pipeline.py` [21], `test_v10_*.py` [12], 3 tệp kiểm toán `test_v10_1_*` [15], `test_v10_1_station_fixes.py` [28], `test_v10_1_talk_and_point.py` [46]) + `tests/test_parcel_pipeline.py` (**`145` bài**). Lưu ý: trên máy Python 3.12 Windows có 1 bài cũ `test_v60` trượt (`docs/parcel_sorting/BLOCKERS.md`). |
+| `outputs/parcel_benchmarks/` | Dữ liệu kiểm chứng Parcel Sorting (`532` lượt, held-out `420/420`, khớp SHA-256 `manifest.json`, kèm `live_gemini_smoke.json` và `round1_results.json`). |
+| `outputs/v10_1_benchmarks/` | Dữ liệu kiểm chứng `v10.1`: bản 24/12 (`benchmark_v10_1_results.json`, `traces.jsonl` 480 dòng, `vnpt_modem_act_mini_v10_1.pt`) và bộ 25/12 (`two_way_results.json`, `two_way_trials.jsonl`, `disturbed_results.json`, `kit_prototype_results.json`, `talk_point_results.json`). |
 | `outputs/v10_benchmarks/` | **Thư mục đóng băng `v10.0`** - tuyệt đối giữ nguyên để đối chiếu. |
 
 ### 5.5. Kiểm kê giấy phép & quyền sở hữu trí tuệ (`I12` - Cần rà soát trước khi công bố/thương mại)
@@ -249,37 +257,38 @@ Trước khi đo, đội đã sửa ba lỗi: đánh rơi đồ do mang quá nha
 
 ### 7.1. Quy tắc làm việc với 3 vai trò kỹ thuật
 
-1. **Kỹ sư AI & VNPT API:** Giữ trung thực nhãn `LOCAL_HEURISTIC` khi chưa có khóa BTC; ngay khi nhận khóa ngày 29/12 thì cấu hình `.env` (không commit) và đo thực tế độ trễ/độ chính xác.
-2. **Kỹ sư Mô phỏng & Robotics:** Giữ cho cả 122 bài `pytest` đều đạt, đối soát `traces.jsonl`; ưu tiên `v10.2` (đệm mềm ngàm kẹp hạ xung lực dưới `38 N`) và cài UPPAAL `verifyta`.
-3. **Phụ trách UI/UX & Hồ sơ:** Thuần thục kịch bản demo 5 phút bên dưới; không tự ý chèn số liệu chưa kiểm chứng hay sửa thư mục đóng băng khi chưa có quyết định của Lead.
+1. **Kỹ sư AI & VNPT API:** Giữ trung thực nhãn `LOCAL_HEURISTIC` khi chưa có khóa BTC; ngay khi nhận khóa ngày 29/12 thì cấu hình `.env` (`VNPT_API_BASE_URL`, `VNPT_API_KEY`, `VNPT_TOKEN_ID`, `VNPT_TOKEN_KEY`, `VNPT_SMARTVOICE_URL`, `VNPT_SMARTVOICE_TTS_URL` — không commit) và đo thực tế độ trễ/độ chính xác, bổ sung mock test cho `VNPTBrain`.
+2. **Kỹ sư Mô phỏng & Robotics:** Giữ cho cả **`267` bài `pytest`** (`122` `v10.1/v9.0` + `145` `Parcel Sorting`) đều đạt, kiểm tra lỗi `test_v60` trên Python 3.12, xử lý các xung đột code P0/P1 trong `team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md`, giảm xung va chạm gắp mặt bàn (`22/40 > 38 N`) và cài UPPAAL `verifyta`.
+3. **Phụ trách UI/UX & Hồ sơ:** Thuần thục kịch bản demo bên dưới; chạy `src/finalize_submission.py` để điền tên đội/MSSV/website + tạo mã QR trước hạn nộp 26/12; kiểm tra không còn `[ĐIỀN` hay `[Họ tên`.
 
-### 7.2. Kịch bản trình diễn 5 phút cho Ban Giám khảo (`docs/v10.1_upgrade/DEMO_GUIDE.md`)
+### 7.2. Kịch bản trình diễn 5 phút cho Ban Giám khảo (`docs/v10.1_upgrade/DEMO_GUIDE.md` & `V_MIMIC_DEMO_GUIDE.md`)
 
-1. Khởi chạy máy chủ bằng lệnh `.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 7860`, mở trình duyệt vào tab **`Trạm VNPT (v10 Autonomous)`** (kiểm tra `/health` trả `v10_ready: true`, `v10_engine_version: "10.1.0"`).
+1. Khởi chạy máy chủ thống nhất bằng lệnh `.\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000` (lưu ý `Dockerfile` mặc định cổng `7860`), mở trình duyệt vào tab **`Trạm VNPT (v10.1)`** (kiểm tra `/health` trả `v10_ready: true`, `v10_engine_version: "10.1.0"`, `parcel_ready: true`).
 2. **Reset với seed công khai** (`scenario = nominal`, `seed = 3001`, `obs = RGB_CAMERA_PERCEPTION`): chỉ rõ ảnh camera RGB-D và bộ đếm `#seq`.
 3. **Dạy quy tắc phân loại** (`vnpt_modem` -> `tray_red`, `"Đặt modem Wi-Fi VNPT vào khay đỏ bên trái nhẹ tay"`): chỉ rõ badge **`VNPT AI · LOCAL`** (không giả mạo live) và trạng thái `VERIFIED` sau kiểm định.
-4. **Đảo khay và hỏi làm rõ:** Bấm `Disturb -> Swap Trays`, giải thích hệ thống hỏi lại vì đa nghĩa màu vs trái vs gần nhất; đổi quy tắc làm hạ `VERIFIED -> EXPERIMENTAL` chờ kiểm định lại.
+4. **Đổi việc bằng lời nói & chỉ tay / đảo khay:** Gõ hoặc nói *"Từ nay luôn đặt vào khay xanh"* (hoặc thử chỉ tay trên tấm lót A3 nếu có webcam) -> hệ thống hỏi lại và chặn chạy cho tới khi xác nhận.
 5. **Dừng an toàn khi xung đột/thiếu khay:** Thử `"khay đỏ hoặc khay xanh"` hoặc làm mất khay đỏ -> robot dừng an toàn (`0` lệnh), tuyệt đối không đặt sang khay xanh.
-6. **Dừng khẩn cấp E-stop:** Bấm **Emergency Stop** giữa lúc đang chạy -> dừng ngay lập tức; muốn chạy tiếp phải bấm **Clear E-Stop** rõ ràng. Nhắc rõ đây là kiểm chứng phần mềm trong mô phỏng.
+6. **Dừng khẩn cấp E-stop:** Bấm **Emergency Stop** giữa lúc đang chạy -> dừng ngay lập tức; muốn chạy tiếp phải bấm **Clear E-Stop** rõ ràng.
+7. **Mở rộng kho bưu kiện (`http://127.0.0.1:8000/static/parcel.html`):** Nói/gõ *"Đưa K3 qua khay B trước, rồi chuyển sang khay A"* để cho thấy Physics Gate chấm từng chặng và E-Stop độc lập LLM. Nhắc rõ cả hai đều là kiểm chứng phần mềm trong mô phỏng.
 
 ### 7.3. 8 câu hỏi phản biện hóc búa nhất & cách trả lời thuyết phục
 
-1. **Giám khảo hỏi:** *"Tại sao `clean_completion` của hệ thống chỉ có 2,5%-5,0%?"*
-   **Cách trả lời:** Vì ở `v10.1` chúng em cố ý tháo bỏ phép làm mượt 3 bước của `v10.0` và bật đo lực đỉnh từng bước con `peak_transient_force_n`. Kết quả phơi bày trung thực rằng tiếp xúc cứng MuJoCo gây xung va chạm tức thời (`p50 = 65,7-68,1 N > 38 N`) dù robot đặt đúng khay `92,5%-100,0%` (`ordinary_success`). Đội ưu tiên nhìn thấy sự thật để tinh chỉnh độ mềm ngàm kẹp ở `v10.2` thay vì che giấu bằng trung bình trượt.
+1. **Giám khảo hỏi:** *"Tại sao xung lực va chạm tức thời (`> 38 N`) vẫn còn và trước đây `clean_completion` rất thấp?"*
+   **Cách trả lời:** Vì ở `v10.1` chúng em cố ý tháo bỏ phép làm mượt 3 bước của `v10.0` và bật đo lực đỉnh từng bước con `peak_transient_force_n`. Ở lần đo 24/12 trước khi giới hạn tốc độ mang, `clean_completion` chỉ đạt `2,5%-5,0%` (`p50 = 65,7-68,1 N`). Sau khi giới hạn tốc độ mang `0,35 m/s` (25/12), **tỷ lệ sạch hai chiều đã tăng lên `89/115 (77,4%)`** (7-DOF GT), `82/113 (72,6%)` (6-DOF GT) và `85/115 (73,9%)` (camera) — song chúng em vẫn công bố thẳng rằng xung `> 38 N` còn ở **`22/40` lượt gắp từ mặt bàn** (chỉ `4/75` lượt chuyển giữa hai khay) để làm tiếp xúc mềm hơn ở Vòng 2.
 2. **Giám khảo hỏi:** *"ACT-mini và Failure Memory có thực sự tốt hơn bộ lập kế hoạch viết tay không?"*
    **Cách trả lời:** Trả lời thẳng: **chưa**. Trên một mục tiêu cố định có quan sát ngang nhau (`n=40` và `n=50`), kiểm định McNemar đều cho `p = 1,000`. Giá trị kỹ thuật thực sự đã kiểm chứng của `v10.1` nằm ở cơ chế làm rõ quy tắc đối nghịch (`40/40`), dừng an toàn khi xung đột/thiếu khay (`24/24`, `0` tự đổi khay), cổng kiểm định bất biến HTTP `409` và E-stop không khóa (`400/400`).
 3. **Giám khảo hỏi:** *"Nhóm có đang giả lập API VNPT AI không?"*
-   **Cách trả lời:** Chúng em **không giả vờ live**. Môi trường hiện chưa có khóa tenant BTC nên giao diện và JSON gắn nhãn rõ `LOCAL_HEURISTIC` theo từng request (kèm cờ `fallback_triggered`), và hợp đồng HTTP được kiểm thử tách biệt qua `httpx.MockTransport` (`MOCK_CONTRACT`).
+   **Cách trả lời:** Chúng em **không giả vờ live**. Môi trường hiện chưa có khóa tenant BTC nên giao diện và JSON gắn nhãn rõ `LOCAL_HEURISTIC` theo từng request (kèm cờ `fallback_triggered`), và hợp đồng HTTP được kiểm thử tách biệt qua `httpx.MockTransport` (`MOCK_CONTRACT`). Riêng Parcel Sorting có thử gọi thật `gemini-3.5-flash-lite` (`5/5` HTTP 200, 2 câu lệnh) và ghi rõ huy hiệu.
 4. **Giám khảo hỏi:** *"Kiểm chứng an toàn `400/400` và BFS `P1-P7` có nghĩa là robot thật đã an toàn tuyệt đối?"*
-   **Cách trả lời:** **Không**. Đây chỉ là kiểm chứng điều khiển giám sát bằng phần mềm trong mô phỏng CPU; công cụ UPPAAL `verifyta` chính thức chưa cài trên máy và Exp C có ghi nhận `14` cảnh báo `QACC`. Khi ra phần cứng thật bắt buộc phải có cảm biến mô-men, rèm sáng, phanh hãm và rơ-le an toàn độc lập.
+   **Cách trả lời:** **Không**. Đây chỉ là kiểm chứng điều khiển giám sát bằng phần mềm trong mô phỏng CPU; công cụ UPPAAL `verifyta` chính thức chưa cài trên máy (và kiểm toán 25/12 ghi nhận 2 câu truy vấn CTL cần đồng bộ lại với `env_estop_raise`), Exp C ghi nhận `14` cảnh báo `QACC`. Khi ra phần cứng thật bắt buộc phải có cảm biến mô-men, rèm sáng, phanh hãm và rơ-le an toàn độc lập.
 5. **Giám khảo hỏi:** *"Tại sao chưa khẳng định giúp doanh nghiệp tiết kiệm bao nhiêu giờ công?"*
-   **Cách trả lời:** Vì nghiên cứu thao tác người dùng (`5 người x 8 đổi quy tắc`) vẫn đang ở trạng thái `UNVERIFIED`. Đội chỉ báo cáo bước gọi API giả lập (`manual=2`, `demo+vi=3`) và để các ước tính ROI trong phần kinh doanh ở mức giả định định hướng.
+   **Cách trả lời:** Vì nghiên cứu thao tác người dùng (và khảo sát nhân viên VNPT theo `survey_validation_questions.md`) vẫn đang ở trạng thái `UNVERIFIED`. Đội chỉ báo cáo bước gọi API giả lập (`manual=2`, `demo+vi=3`) và ghi rõ điểm hòa vốn `~131 bộ/ngày` chỉ là giả định minh họa.
 6. **Giám khảo hỏi:** *"Mã nguồn có vấn đề gì về bản quyền thư viện mở hay phần code làm trước cuộc thi?"*
-   **Cách trả lời:** Đội đã lập bảng kiểm kê minh bạch (`I12`): hiện chưa có file `LICENSE` ở thư mục gốc; `shadow_hand` là Apache-2.0; `.venv` có chứa `quadprog` (GPLv2+), `qpsolvers`/`pynput` (LGPLv3) cần rà soát pháp lý nếu đóng gói thương mại; và lịch sử Git tách bạch hoàn toàn nền `v9.0` với đóng góp `v10/v10.1` để BTC đối chiếu quy chế.
-7. **Giám khảo hỏi:** *"Tại sao trong kho mã vẫn còn số liệu `v9.0`?"*
-   **Cách trả lời:** `v9.0` là nghiên cứu nền về bàn tay robot 5 ngón, đội giữ lại để đối chiếu. Sản phẩm dự thi là trạm chuẩn bị thiết bị `v10.1`, và mọi số trong hồ sơ đều lấy từ `outputs/v10_1_benchmarks/`.
+   **Cách trả lời:** Đội đã lập bảng kiểm kê minh bạch (`I12`): hiện chưa có file `LICENSE` ở thư mục gốc; `shadow_hand` là Apache-2.0; `.venv` có chứa `quadprog` (GPLv2+), `qpsolvers`/`pynput` (LGPLv3) cần thay/rà soát pháp lý trước khi thương mại hóa; và lịch sử Git tách bạch nền `v9.0` với đóng góp `v10/v10.1/Parcel Sorting`.
+7. **Giám khảo hỏi:** *"Tại sao trong kho mã vẫn còn số liệu `v9.0` và `Parcel Sorting`?"*
+   **Cách trả lời:** `v10.1` (quầy thiết bị VNPT) là trục dự thi chính; `Parcel Sorting` chứng minh cùng cổng an toàn ngoài LLM mở rộng thẳng sang kho bưu kiện (`4,2 tỷ bưu gửi/năm`); `v9.0` là nghiên cứu nền bàn tay 5 ngón & Kho Tọa độ Vàng. Cả ba bộ số đều đo và báo cáo tách bạch.
 8. **Giám khảo hỏi:** *"Bước tiếp theo ngay sau Vòng 1 là gì?"*
-   **Cách trả lời:** 5 ưu tiên theo đúng thứ tự: (1) đệm mềm ngàm kẹp `v10.2` hạ xung lực `< 38 N`; (2) cắm API Key VNPT AI thật ngày 29/12; (3) cài UPPAAL `verifyta` chính thức; (4) thực hiện nghiên cứu `5 người x 8 đổi quy tắc`; (5) build Docker sạch từ `src/requirements-v10-cpu.txt` và thử nghiệm độ bền ánh sáng/vật gây nhiễu `B2`.
+   **Cách trả lời:** 5 ưu tiên theo đúng thứ tự: (1) cắm API Key VNPT AI thật ngày 29/12 (`VNPT_API_BASE_URL`, `SmartVoice`, `V Swift`, `V Flash`, `SmartVision`) và bổ sung mock test cho `VNPTBrain`; (2) hoàn thiện MVP Vòng 2 **tạo gói 3 món bằng nói và chỉ tay** trong Studio + thử nghiệm 5 người × 2 gói (`≥90%`, `<3s`); (3) sửa các xung đột code P0/P1 đã lập biên bản (`fonts` Docker, `v10_station.js` double-bind, `styles.css`, `/api/files/` traversal/500, `parcel.js` tooltip, UPPAAL CTL, `VNPTAIAdapter` live kwargs); (4) làm mềm ngàm kẹp cho `22/40` lượt gắp mặt bàn & build Docker sạch; (5) thay `quadprog` (GPLv2+) trước khi thương mại hóa.
 
 ### 7.4. Ba câu hỏi dễ gặp về Parcel Sorting
 

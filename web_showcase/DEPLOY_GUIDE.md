@@ -1,6 +1,6 @@
 # Hướng Dẫn Deploy Website Showcase Miễn Phí (Gắn Link Vào Proposal & Slide)
 
-Thư mục `web_showcase/` là một trang web tĩnh **Obsidian Minimalist** hoàn chỉnh (HTML + CSS + JS + Official Pitch Reel 720p + **4 Video Đồ họa 3D** + **15+ Video MuJoCo**) — **không cần máy chủ Python hay thẻ tín dụng** để đưa lên mạng công khai cho Ban Giám Khảo bấm xem!
+Thư mục `web_showcase/` gồm trang giới thiệu Vòng 1 chính **`index.html`** (nền sáng, tự chứa hoàn toàn — **không** nạp `data.js`, nhúng video chính `V-Mimic_Round1_Pitch_Demo.mp4`, video 36s `V-Mimic_Station_Demo.mp4` và 7 ảnh trạm/biểu đồ) cùng trang nghiên cứu nền cũ **`research_v9.html`** (Obsidian Minimalist + `data.js` + 4 video đồ họa 3D + 15 video MuJoCo) — **không cần máy chủ Python hay thẻ tín dụng** để đưa lên mạng công khai!
 
 > Muốn triển khai thêm **Studio chạy trực tiếp** kèm theo? Xem **[`../DEPLOY_FREE_CLOUD.md`](../DEPLOY_FREE_CLOUD.md)** và dán link backend vào `web_showcase/studio_config.js` (nút mở Studio hiện chỉ có ở trang cũ `research_v9.html`).
 >
@@ -11,7 +11,7 @@ Thư mục `web_showcase/` là một trang web tĩnh **Obsidian Minimalist** ho�
 2. Đăng nhập [vercel.com](https://vercel.com), Import kho `V-mimic` → mỗi lần `git push origin main`, trang Showcase sẽ tự cập nhật sau ~20 giây.
 
 ## Cách 2: Xem thử ngay trên máy cá nhân (0 giây)
-Chỉ cần mở trực tiếp file `web_showcase/index.html` bằng Chrome hoặc Edge (không bị lỗi CORS vì dữ liệu đã đóng gói sẵn trong `data.js`).
+Chỉ cần mở trực tiếp file `web_showcase/index.html` bằng Chrome hoặc Edge (trang chính tự chứa hoàn toàn; trang cũ `research_v9.html` cũng không bị lỗi CORS vì dữ liệu đóng gói sẵn trong `data.js`).
 
 ## Cách 3: Deploy miễn phí bằng Netlify Drop (Nhanh nhất — 30 giây!)
 1. Truy cập [app.netlify.com/drop](https://app.netlify.com/drop) (đăng nhập miễn phí bằng GitHub hoặc Google).

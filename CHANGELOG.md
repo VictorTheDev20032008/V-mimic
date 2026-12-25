@@ -33,10 +33,24 @@
 * **Sửa giao diện Studio:** dòng nhật ký dài không còn đẩy rộng trang, thông báo không còn hiện ký tự lạ `&quot;`, ô xuất dữ liệu không còn lộ đường dẫn thư mục của máy.
 * **Video đủ tính năng** `proposal_round1/V-Mimic_Full_Demo.mp4`, quay bằng `src/record_feature_demo.py`: bấm Studio thật, chỗ nào tua nhanh đều có ghi trên hình.
 * **Hồ sơ Vòng 1 viết lại** theo điểm giao dịch, song ngữ; trang giới thiệu và video mô phỏng mới.
+* **Kiểm thử tự động `v10.1/v9.0`:** **`122/122` bài pytest** (`48` bài ngày 24/12 + `28` bài sửa lỗi trạm + `46` bài nói & chỉ tay). Cộng với `145` bài `Parcel Sorting` là **`267/267`** theo hồ sơ hợp nhất *(lưu ý `test_v60` từng trượt trên Python 3.12 Windows — xem `docs/parcel_sorting/BLOCKERS.md`)*.
+
+---
+
+## Phiên bản v10.1 (24/12/2026) — Nâng Cấp Theo Kiểm Toán Độc Lập Codex (`I1–I17`)
+* **Xử lý / ghi nhận trọn bộ 17 phát hiện kiểm toán `I1–I17` (`docs/v10.1_upgrade/`):** `SafeExecutionBoundary` thống nhất; E-stop không khóa `threading.Event` (**`400/400`**, `0` lệnh sau latch, `0` tick, `14` cảnh báo `QACC`); cổng bundle bất biến SHA-256 chặn HTTP `409`; tách `ACT-mini` (`190.373` tham số) theo nguyên episode (`zero_episode_overlap=true`, `val_loss 0,4119 → 0,1785`); dừng an toàn không tự đổi khay (**`40/40`** đối nghịch đúng, **`24/24`** ca xung đột/thiếu khay/JSON lỗi dừng); kiểm chứng hình thức Python BFS `P1–P7` (`32` quy tắc, `325` trạng thái, `814` chuyển tiếp; `verifyta` chưa cài); gắn nhãn nguồn VNPT theo từng request (`LIVE_VNPT` / `LOCAL_HEURISTIC` / `MOCK_CONTRACT`).
+* **Kết quả kiểm toán 24/12 (`v10_1_27e9317779`):** `48/48` pytest PASS, đối soát `480/480` dòng JSONL (`0` lệch). Lần đo 1 chiều trước bản vá tốc độ mang `0,35 m/s` có `clean_completion = 2,5%–5,0%`; `ACT-mini` & Failure Memory chưa vượt planner cố định (`McNemar p = 1,0`).
+
+---
+
+## Phiên bản v10.0 (24/12/2026) — Trạm Chuẩn Bị Thiết Bị Internet VNPT & Kiến Trúc 2 Tầng
+* **Chuyển trục Hero MVP sát Đề bài 05:** dựng Trạm chuẩn bị thiết bị VNPT (`vnpt_modem`, `power_adapter`, `cable_pack`, `sim_kit`, `vnpt_arm_7dof` & `compact_arm_6dof`), nhận thức RGB-D (`1,46 mm`), Object-Centric Skill, ACT-mini, phục hồi BT, Safety Monitor, Verified Vault và Active Clarifier (`33/33` pytest PASS).
+* Đóng băng dữ liệu gốc tại `outputs/v10_benchmarks/` và lưu hồ sơ tại `docs/overnight_upgrade/` *(ghi chú kiểm toán: các số `95%/100%` cũ của `v10.0` đã được thay bằng chuẩn đánh giá nghiêm ngặt hơn ở `v10.1`)*.
 
 ---
 
 ## Phiên bản v9.0 (23/12/2026) — Sửa Sai Quỹ Đạo Bằng Lời Nói, Kho Kinh Nghiệm Tự Học (`Experience Vault`) & Tự Nhận Diện Live Recall (`< 2 ms`)
+* *(Ghi chú kiểm toán 24/12/2026: xem `docs/overnight_upgrade/AUDIT_REPORT.md` — phát hiện lỗ hổng ở fallback VNPT, export 0-pass và `14_voice_intent_repair.py` bỏ qua demo gốc ở nhánh `pick_and_place`, đã được khắc phục từ `v10.0`/`v10.1`.)*
 * **Hoàn thiện kiến trúc 2 vòng lặp khép kín *Talk · Show · Heal · Remember · Recall*:**
   * **Vòng lặp 1 (Dạy + Lời nói → Tự sửa sai → Nhân bản → Ghi nhớ):** Thu lời nói tiếng Việt song song lúc quay (`Web Speech API vi-VN` + cổng **`VNPT SmartVoice STT`**) → **`VNPT V Swift (120B)`** phân giải mục đích thật (`VoiceIntentSpec`, hỗ trợ cả *Emote 5 ngón* lẫn *thao tác vật lý công nghiệp*) → Chạy lại bản gốc trong MuJoCo để chẩn đoán lỗi CV/độ sâu webcam → **`14_voice_intent_repair.py`** tự sửa quỹ đạo bảo toàn phong cách người (Sim-in-the-Loop + render video **`before_raw.mp4`** đối chiếu Trước/Sau) → Nhân bản song song `30–300` lượt với **piecewise MimicGen** → **`VNPT V Flash (35B)` AI Critic 5 Trục** chọn Best-of-N & xuất gói **`LeRobotDataset v2.1`** kèm `meta/voice_intent.json`.
   * **Vòng lặp 2 (Nhớ & Tự chạy chuẩn ở các lần sau):** **`15_experience_vault.py`** lưu **Quỹ Đạo Vàng 48-DOF** (`golden_traj.npz`), **Chữ Ký CV 16 Chiều** (bản thô lẫn bản sửa chuẩn), và cập nhật dần **sai lệch hệ thống của webcam (`global_cv_bias`, EMA `α=0,35`)**. Lần sau người dùng làm lại cử chỉ đã học (như vẫy tay *"Say Hi"*), **`LiveSkillRecognizer`** (`< 2 ms/frame`, chống rung **Hysteresis 5 khung hình**) tự nhận diện và gọi thẳng Quỹ Đạo Vàng mượt mà mà không cần bắt chước mơ hồ.
@@ -103,7 +117,7 @@
   * Bổ sung chế độ mặc định **`Trình duyệt (Cloud)`** (`getUserMedia` → `480×360` JPEG → WebSocket **`/ws/camera`** kèm ACK 1-byte chống dồn lag và fallback `POST /api/camera/frame`) hỗ trợ cả **Cam Trước (Laptop)** lẫn **Cam Sau (Điện thoại)** mà không cần cài OpenCV cục bộ hay DroidCam.
   * Bổ sung endpoint **`GET /health`** và header chống đệm proxy **`X-Accel-Buffering: no`** cho luồng MJPEG `/api/stream/camera` & `/api/stream/robot`.
 * **Đóng gói chuẩn triển khai miễn phí trên Hugging Face Spaces (2 vCPU · 16 GB RAM · 0 USD) & Kết nối Vercel Showcase:**
-  * Nâng cấp `Dockerfile` sang `python:3.10-slim-bookworm` (đảm bảo `libosmesa6-dev` cho MuJoCo headless), tạo non-root `user` (UID `1000`), mở cổng `7860`, bổ sung `websockets>=12.0` vào `src/requirements.txt` và cấu hình YAML Docker trên `README.md` kèm hướng dẫn 2 phút `DEPLOY_HF_SPACES.md`.
+  * Nâng cấp `Dockerfile` sang `python:3.10-slim-bookworm` (đảm bảo `libosmesa6-dev` cho MuJoCo headless), tạo non-root `user` (UID `1000`), mở cổng `7860`, bổ sung `websockets>=12.0` vào `src/requirements.txt` và cấu hình YAML Docker trên `README.md` kèm hướng dẫn 2 phút `DEPLOY_HF_SPACES.md` *(tệp này hiện không còn trên kho — đã thay bằng `DEPLOY_FREE_CLOUD.md`)*.
   * Giữ `vercel.json` triển khai trang Showcase siêu nhẹ (`web_showcase/`) kèm nút **`⚡ Mở Live Studio 3D (48-DOF)`** cấu hình nhanh qua `web_showcase/studio_config.js`.
 * **Kiểm thử tự động mở rộng lên 18/18 PASS (`tests/test_pipeline.py`)** (thêm bài test end-to-end `/health`, `browser_webcam`, WebSocket `/ws/camera` nhận khung JPEG + trả ACK và HTTP fallback `/api/camera/frame`).
 

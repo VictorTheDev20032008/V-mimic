@@ -1,4 +1,4 @@
-"""
+r"""
 Xuất bộ 5 tài liệu Microsoft Word (.docx) thuần TRẮNG ĐEN chuẩn văn bản học thuật Việt Nam:
   - Font: Times New Roman, chữ đen #000000, nền trắng 100% (không màu sắc, không tô nền)
   - Không có ký hiệu đầu dòng (không bullet, không gạch đầu dòng)
@@ -13,7 +13,7 @@ Gồm 5 file trong `team_docs/`:
   4. 04_Nhat_Ky_Cap_Nhat_Du_An.docx
   5. 05_Cam_Nang_Ban_Giao_Du_An_A_Den_Z_Cho_Lead.docx (sinh từ HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md)
 
-Lưu ý: Không đụng tới thư mục đóng băng `proposal_round1/` hay `outputs/v10_benchmarks/`.
+Lưu ý: Tệp này chỉ xuất `team_docs/01..05_*.docx`, không chạm `proposal_round1/` hay `outputs/`.
 Chạy bằng: .\.venv\Scripts\python.exe src\export_team_and_advisor_docs.py
 """
 
@@ -21,7 +21,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import cv2
+try:
+    import cv2
+except ImportError:  # Cho phép chạy trên môi trường Python chỉ có Pillow + python-docx
+    cv2 = None
+
+from PIL import Image
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -294,22 +299,22 @@ def build_advisor_invitation(out_path: Path) -> None:
 
     _add_bw_box(
         doc,
-        "TÓM TẮT ĐỀ TÀI: V-MIMIC STUDIO (v10.1 - PHYSICAL AI CÓ CHỦ QUYỀN)",
+        "TÓM TẮT ĐỀ TÀI: V-MIMIC - DẠY ROBOT MỘT LẦN, ĐỔI VIỆC BẰNG LỜI NÓI (25/12/2026)",
         [
             (
-                "Ý tưởng: ",
-                "Nguyên mẫu mô phỏng Physical AI cho trạm chuẩn bị thiết bị Internet VNPT (modem, nguồn 12V, hộp cáp, SIM) và nhà máy dữ liệu Robot AI có chủ quyền trên MuJoCo CPU (0 USD phần cứng thu thập), chuẩn hóa LeRobotDataset v2.1 và phân biệt rõ chế độ LIVE_VNPT / LOCAL_HEURISTIC / MOCK_CONTRACT theo từng yêu cầu.",
+                "Ý tưởng & tuân thủ: ",
+                "Nguyên mẫu mô phỏng Physical AI gồm 3 lớp kiểm chứng độc lập: (1) Trạm lõi chuẩn bị thiết bị Internet VNPT (v10.1: modem, nguồn 12V, hộp cáp, SIM) đổi quy tắc bằng tiếng Việt và chỉ tay trên tấm lót A3; (2) Mở rộng kho bưu kiện Franka Panda (Parcel Sorting: 6 kiện, 4 khay, LLM đề xuất bước qua cổng vật lý ngoài LLM); (3) Nền nghiên cứu 5 ngón Shadow Hand 48-DOF và Kho Tọa độ Vàng (v9.0, LeRobotDataset v2.1). Thiết kế cho Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP trên VNPT Cloud.",
             ),
             (
-                "Kết quả kiểm chứng (v10.1): ",
-                "48/48 pytest PASS, đối soát 480/480 dòng JSONL (0 sai lệch). Dừng khẩn cấp (E-stop) không khóa đạt 400/400 (0 lệnh sau latch, 0 tick); cổng kỹ năng bất biến chặn HTTP 409; 40/40 bố cục đối nghịch suy luận đúng và 24/24 ca xung đột/thiếu khay dừng an toàn (0 tự đổi khay); nhận thức RGB-D 1,42 mm (92,5%-95,0% ordinary); kiểm chứng hình thức Python BFS P1-P7 đạt (325 trạng thái, 814 chuyển tiếp).",
+                "Kết quả kiểm chứng (25/12/2026): ",
+                "Tổng 267/267 bài pytest theo hồ sơ hợp nhất (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12). Trạm lõi v10.1 hai chiều đạt 112/115 (tay 7-DOF, sạch 89/115 = 77,4%), 109/113 (6-DOF, sạch 82/113), 109/115 (camera RGB-D 1,42 mm, sạch 85/115); bị quấy giữa chừng 44/50 (GT) và 42/50 (camera); E-stop không khóa 400/400 (0 lệnh sau latch, 0 tick); dừng hỏi khi xung đột/thiếu khay 24/24; nói và chỉ tay (tay 3D) 92/120 (0 nhầm); bản thử gói 3 món 24/25. Parcel Sorting held-out đạt 420/420 (0 nguy hiểm, 0,0 N va chạm khay/vật cản, K1 <= 14,4 N, chặn LLM khai gian 30/30 held-out / 38/38 tổng).",
             ),
             (
                 "Phạm vi minh bạch: ",
-                "Chỉ chạy mô phỏng CPU; chưa gọi API VNPT live, chưa cài UPPAAL verifyta, chưa thử robot thật hay nghiên cứu nhân công. Kết quả âm được công bố rõ: clean_completion đạt 2,5%-5,0% do xung lực va chạm tức thời (> 38 N) của tiếp xúc cứng MuJoCo.",
+                "Chỉ chạy mô phỏng CPU; chưa có robot thật, chưa thử với người dùng thật (khảo sát/webcam/micro), chưa chạy khóa API VNPT live (mới kiểm thử hợp đồng mock trên v10.1 và 5/5 HTTP 200 Gemini gemini-3.5-flash-lite cho 2 câu lệnh ở Parcel Sorting), chưa cài UPPAAL verifyta. Xung lực >38 N vẫn còn ở 22/40 lượt gắp từ mặt bàn; ACT-mini chưa vượt bộ lập kế hoạch cố định (McNemar p = 1,0).",
             ),
         ],
-        font_size_pt=10.5,
+        font_size_pt=10.2,
     )
 
     _add_para(
@@ -322,8 +327,8 @@ def build_advisor_invitation(out_path: Path) -> None:
         space_after_pt=4,
     )
 
-    _add_para(doc, "1. Trước 26/12/2026 (Vòng 1): ", "Góp ý hoàn thiện tính chặt chẽ khoa học của bản Đề xuất ý tưởng.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
-    _add_para(doc, "2. Giai đoạn 29/12 - 02/01/2027 (Vòng 2): ", "Định hướng đánh giá mô phỏng, giảm xung lực tiếp xúc và kế hoạch tích hợp API VNPT.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
+    _add_para(doc, "1. Trước 26/12/2026 (Vòng 1): ", "Góp ý hoàn thiện tính chặt chẽ khoa học của bản Đề xuất ý tưởng hợp nhất (v10.1 + Parcel Sorting + nền 5 ngón).", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
+    _add_para(doc, "2. Giai đoạn 29/12 - 02/01/2027 (Vòng 2): ", "Định hướng tích hợp API VNPT live, hoàn thiện MVP tạo gói 3 món bằng nói và chỉ tay (thử 5 người dùng) và tinh chỉnh an toàn tiếp xúc.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=3)
     _add_para(doc, "3. Trước 07/01/2027 (Chung kết): ", "Gợi ý các câu hỏi phản biện chuyên sâu trước Hội đồng Giám khảo.", indent_cm=0.8, font_size_pt=11.5, space_after_pt=6)
 
     _add_para(
@@ -394,7 +399,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
 
     _add_title(
         doc,
-        "TÀI LIỆU GIỚI THIỆU TỔNG QUAN DỰ ÁN: V-MIMIC STUDIO (v10.1)",
+        "TÀI LIỆU GIỚI THIỆU TỔNG QUAN DỰ ÁN: V-MIMIC STUDIO (25/12/2026)",
         "Tài liệu nội bộ dành cho thành viên đội thi - VNPT AI Hackathon 2026 (Track 1: The Dreamer - Physical AI)",
     )
 
@@ -404,58 +409,67 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
         [
             (
                 "",
-                "V-Mimic Studio v10.1 là nguyên mẫu mô phỏng Physical AI trên CPU cho bài toán sắp xếp và chuẩn bị bộ thiết bị Internet tại điểm giao dịch VNPT (modem Wi-Fi, nguồn 12V, hộp cáp, SIM) dưới các quy tắc phân loại thay đổi, đồng thời giữ nền tảng nhà máy dữ liệu Robot AI đa hình thái từ v9.0. "
-                "Thay vì phóng đại tỷ lệ thành công, phiên bản v10.1 (nâng cấp từ kiểm toán độc lập Codex gồm 17 phát hiện I1-I17) tập trung vào độ tin cậy kỹ thuật: dừng khẩn cấp E-stop không bị khóa phản hồi 0 tick, chặn kỹ năng lỗi bằng HTTP 409, tuyệt đối không tự đổi khay đích khi thiếu khay hay xung đột lệnh, gắn nhãn trung thực nguồn VNPT AI theo từng request và công bố công khai mọi kết quả âm.",
+                "V-Mimic Studio (cập nhật 25/12/2026) là nền tảng mô phỏng Physical AI có chủ quyền gồm 3 lớp kiểm chứng độc lập trên MuJoCo CPU: "
+                "(1) Trạm lõi chuẩn bị thiết bị Internet VNPT (v10.1: modem Wi-Fi, nguồn 12V, hộp cáp, SIM) với đổi quy tắc bằng tiếng Việt, nói kèm chỉ tay trên tấm lót A3 và cổng an toàn tách ngoài LLM; "
+                "(2) Mở rộng kho bưu kiện Franka Panda (Parcel Sorting, /static/parcel.html) cho phép LLM gọi công cụ đa chặng dưới sự giám sát cứng của Physics Envelope, E-stop lock-free và Physics Gate; "
+                "(3) Nền nghiên cứu 5 ngón Shadow Hand 48-DOF và Kho Tọa độ Vàng (v9.0, LeRobotDataset v2.1). Toàn đội giữ kỷ luật công bố trung thực cả kết quả đạt lẫn kết quả âm/chưa kiểm chứng.",
             )
         ],
-        font_size_pt=11.0,
+        font_size_pt=10.8,
     )
 
     _add_heading(doc, "1. Thông tin cuộc thi và mục tiêu của đội")
     _add_para(doc, "Cuộc thi: ", 'VNPT AI Hackathon 2026 với chủ đề "Sovereign Intelligence, NOW!" (Trí tuệ nhân tạo có chủ quyền do người Việt làm chủ).', indent_cm=0.7)
-    _add_para(doc, "Đường đua và đề bài: ", "Track 1 - The Dreamer (xây dựng sản phẩm ứng dụng MVP dựa trên hệ sinh thái VNPT AI), chọn Đề bài 05: Physical AI (ứng dụng Robot AI và Camera AI tại điểm giao dịch VNPT, cửa hàng bán lẻ và không gian dịch vụ, mở rộng sang nhà xưởng SME).", indent_cm=0.7)
-    _add_para(doc, "Chế độ mới Parcel Sorting (25/12/2026): ", "Một trạm thứ hai trong Studio, nơi người dùng nói tiếng Việt và LLM tự chọn từng bước cho tay Franka Panda phân loại kiện hàng. Chế độ này tách khỏi v10.1: các mục dưới đây, kể cả câu về việc LLM không điều khiển động cơ, chỉ nói về trạm v10.1. Xem V_MIMIC_DEMO_GUIDE.md.", indent_cm=0.7)
+    _add_para(doc, "Đường đua và đề bài: ", "Track 1 - The Dreamer (xây dựng sản phẩm ứng dụng MVP dựa trên hệ sinh thái VNPT AI), chọn Đề bài 05: Physical AI (điểm giao dịch VNPT, cửa hàng bán lẻ và không gian dịch vụ; mở rộng sang kho bưu kiện TMĐT và nhà xưởng SME).", indent_cm=0.7)
+    _add_para(doc, "Ba lớp kết quả tách bạch (25/12/2026): ", "Số liệu của Trạm VNPT (v10.1), Parcel Sorting (Franka Panda) và Hand Mimic (v9.0) được đo riêng biệt và không trộn lẫn với nhau. Xem thêm team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md.", indent_cm=0.7)
+    _add_para(doc, "Tuân thủ pháp lý dữ liệu: ", "Thiết kế hướng tới Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (hiệu lực 01/01/2026, thay thế Nghị định 13/2023/NĐ-CP), chạy trên hạ tầng VNPT Cloud.", indent_cm=0.7)
     _add_para(doc, "Cơ cấu giải thưởng Track 1: ", "Giải Nhất gồm 150 triệu đồng tiền mặt và 210 triệu đồng voucher VNPT AI/Cloud; Giải Nhì gồm 100 triệu đồng tiền mặt và 140 triệu đồng voucher; Giải Ba gồm 50 triệu đồng tiền mặt và 80 triệu đồng voucher.", indent_cm=0.7)
-    _add_para(doc, "Nguyên tắc khoa học của đội (v10.1): ", "Mọi con số đều gắn nhãn VERIFIED (đã chạy kiểm chứng), INFERRED (suy ra từ bằng chứng), UNVERIFIED (chưa kiểm chứng ngoài môi trường thực) hoặc PROPOSED (định hướng tương lai). Không tuyên bố tiết kiệm nhân công hay chứng nhận an toàn vật lý khi chưa có dữ liệu thực.", indent_cm=0.7)
+    _add_para(doc, "Nguyên tắc khoa học của đội: ", "Mọi con số đều gắn nhãn VERIFIED (đã đo kiểm chứng), INFERRED (suy ra), UNVERIFIED (chưa kiểm chứng ngoài thực tế) hoặc PROPOSED (đề xuất). Không tuyên bố tiết kiệm nhân công hay chứng nhận an toàn vật lý khi chưa có dữ liệu thực.", indent_cm=0.7)
 
-    _add_heading(doc, "2. Kiến trúc 2 tầng và quy trình 5 công đoạn (v10.1)")
+    _add_heading(doc, "2. Kiến trúc hệ thống hợp nhất (v10.1 + Parcel Sorting + Kho Tọa độ Vàng)")
     _add_bw_table(
         doc,
-        ["Công đoạn", "Tên tầng / chức năng", "Mô tả dễ hiểu", "Mô-đun và công nghệ chính"],
+        ["Tầng / Nhánh", "Tên tầng / chức năng", "Mô tả dễ hiểu", "Mô-đun và công nghệ chính"],
         [
             [
-                "Bước 1",
-                "Ngôn ngữ Việt và bảo mật NĐ 13",
-                "Ẩn danh khuôn mặt theo NĐ 13 và phân giải quy tắc phân loại tiếng Việt. Mọi request đều gắn nhãn nguồn LIVE_VNPT, LOCAL_HEURISTIC hoặc MOCK_CONTRACT (kèm fallback_triggered và schema_valid); không điều khiển động cơ trực tiếp bằng LLM.",
+                "Bước 1 (v10.1)",
+                "Ngôn ngữ Việt và bảo mật Luật 91/2025",
+                "Ẩn danh khuôn mặt theo Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP; định tuyến VNPT SmartVoice, V Swift (120B), V Flash (35B), SmartVision. Mọi request gắn nhãn LIVE_VNPT, LOCAL_HEURISTIC hoặc MOCK_CONTRACT; LLM không chạm động cơ.",
                 "src/01_privacy_and_vnpt_adapter.py (VNPTAIAdapter)",
             ],
             [
-                "Bước 2",
-                "Dạy mục tiêu và làm rõ xung đột",
-                "Hỗ trợ 3 chế độ công bằng (manual_config, demo_derived, demo_plus_vi_confirm). Tự phát hiện câu phủ định/mâu thuẫn, thiếu khay đích, JSON lỗi hoặc phiên cũ để dừng an toàn (ABSTAIN_CONFLICT / ABSTAIN_MISSING_TARGET) mà không tự đổi khay.",
-                "goal_teaching.py và active_clarifier.py",
+                "Bước 2 (v10.1)",
+                "Dạy mục tiêu, hỏi lại & Nói kèm chỉ tay",
+                "Phát hiện câu phủ định/mâu thuẫn, thiếu khay đích, JSON lỗi để dừng an toàn (ABSTAIN_*). Nhận lệnh nói tiếng Việt và chỉ tay trên tấm lót A3 (MediaPipe cục bộ), nhắc lại chờ xác nhận mới chạy.",
+                "goal_teaching.py, active_clarifier.py, pointing.py, station_commands.py",
             ],
             [
-                "Bước 3",
-                "Nhận thức RGB-D và kỹ năng theo vật",
-                "Phát hiện vị trí vật và khay bằng camera RGB-D từ trên xuống (sai số XY trung bình 1,42 mm) hoặc chế độ privileged. Trích xuất Object-Centric Skill băm SHA-256 toàn bộ quỹ đạo cho vnpt_arm_7dof và compact_arm_6dof (song song nền tảng v9.0: Shadow 48/24-DOF, DexArm-22, Panda/UR5e).",
+                "Bước 3 (v10.1)",
+                "Nhận thức RGB-D & Kỹ năng theo vật",
+                "Nhận diện vật/khay từ camera RGB-D từ trên xuống (sai số XY trung bình 1,42 mm). Trích xuất Object-Centric Skill băm SHA-256 cho vnpt_arm_7dof và compact_arm_6dof (tốc độ mang giới hạn 0,35 m/s).",
                 "perception.py, object_centric_skill.py, vnpt_station_env.py",
             ],
             [
-                "Bước 4",
-                "An toàn thống nhất và kiểm chứng hình thức",
-                "Mọi lệnh chuyển động (kể cả raw_replay, retreat, settle, teacher_demo) đi qua một cổng SafeExecutionBoundary duy nhất với E-stop không khóa (threading.Event). Behavior Tree phục hồi nhiễu kết hợp đặc tả 32 quy tắc sinh đồng thời Python BFS và UPPAAL XML.",
+                "Bước 4 (v10.1)",
+                "An toàn thống nhất & Kiểm chứng hình thức",
+                "Mọi lệnh đi qua SafeExecutionBoundary duy nhất với E-stop không khóa (threading.Event). Behavior Tree phục hồi nhiễu kết hợp đặc tả 32 quy tắc Python BFS P1-P7 (325 trạng thái, 814 chuyển tiếp) và xuất UPPAAL XML.",
                 "safety_monitor.py, recovery_bt.py, formal_verifier.py",
             ],
             [
-                "Bước 5",
-                "Kho kỹ năng bất biến, ACT-mini và đánh giá",
-                "Verified Skill Vault kiểm tra bundle SHA-256, chặn HTTP 409 nếu kỹ năng REJECTED/DEPRECATED/EXPERIMENTAL hoặc bị sửa quy tắc. ACT-mini (190.373 tham số CPU) tách train/val theo nguyên episode (0% rò rỉ), xuất chuẩn LeRobotDataset v2.1 khi hợp lệ.",
-                "verified_vault.py, neural_policy.py, evaluator.py, 04_export_lerobot.py",
+                "Bước 5 (v10.1)",
+                "Kho kỹ năng bất biến & ACT-mini",
+                "VerifiedSkillVault kiểm tra bundle SHA-256, chặn HTTP 409 nếu bị sửa/lỗi. ACT-mini (190.373 tham số CPU) tách train/val theo nguyên episode (0% rò rỉ), xuất chuẩn LeRobotDataset v2.1.",
+                "verified_vault.py, neural_policy.py, evaluator.py",
+            ],
+            [
+                "Nhánh mở rộng",
+                "Parcel Sorting 7 tầng (Franka Panda)",
+                "Trạm /static/parcel.html gồm 6 kiện (K1-K6, ly thủy tinh K1) và 4 khay. LLM (Gemini/local/VNPT/offline rule) gọi công cụ từng bước, nhưng bị Physics Envelope, E-stop lock-free, Physics Gate và ParcelVault SHA-256 chặn ngoài.",
+                "src/parcel_sorting/ (15 mô-đun + __init__.py), parcel.html/js",
             ],
         ],
-        col_widths_cm=[1.7, 3.2, 7.3, 4.3],
-        font_size_pt=9.6,
+        col_widths_cm=[2.0, 3.2, 7.1, 4.2],
+        font_size_pt=9.3,
     )
 
     _add_heading(doc, "3. Cả nhóm có cần tự huấn luyện (train) mô hình AI phức tạp không?")
@@ -468,73 +482,73 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
         indent_cm=0.7,
     )
 
-    _add_heading(doc, "4. Kết quả thực nghiệm kiểm chứng (v10.1) và giới hạn trung thực")
+    _add_heading(doc, "4. Kết quả thực nghiệm kiểm chứng (25/12/2026) và giới hạn trung thực")
     _add_para(
         doc,
         "",
-        "Toàn bộ số liệu dưới đây trích từ outputs/v10_1_benchmarks/benchmark_v10_1_results.json (run_id = v10_1_27e9317779, 480/480 dòng JSONL đối soát 0 sai lệch, seed mới tách biệt hoàn toàn với v10.0 và Codex audit). Bộ kiểm thử tự động đạt 48/48 pytest PASS (257,57s, gồm 33/33 test cũ v9.0/v10.0 và 15/15 test âm/an toàn/đánh giá/dạy mục tiêu mới).",
+        "Số liệu dưới đây tổng hợp từ outputs/v10_1_benchmarks/ (bộ 25/12: two_way_results.json, disturbed_results.json, talk_point_results.json, kit_prototype_results.json và bộ kiểm toán 24/12 v10_1_27e9317779 đối soát 480/480 JSONL) cùng outputs/parcel_benchmarks/results.json (532/532 lượt khớp SHA-256). Tổng kiểm thử tự động theo hồ sơ hợp nhất là 267/267 pytest (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12 Windows).",
         indent_cm=0.7,
         space_after_pt=4,
     )
     _add_bw_table(
         doc,
-        ["Thí nghiệm / Hạng mục", "Kết quả VERIFIED", "Ghi chú trung thực"],
+        ["Thí nghiệm / Hạng mục", "Kết quả VERIFIED (mô phỏng MuJoCo)", "Ghi chú trung thực"],
         [
             [
-                "Exp A: Tổng quát hóa (n=40 seed 5100..5139)",
-                "Privileged ordinary_success: 97,5% (manual), 97,5% (demo), 100,0% (demo+ACT); Camera RGB-D (1,42 mm): 92,5%-95,0%; raw_replay_shielded: 7,5%.",
-                "clean_completion chỉ đạt 2,5%-5,0% do xung lực va chạm tức thời peak_transient_force_n (p50 = 65,7-68,1 N > 38 N). McNemar p = 1,000.",
+                "Trạm v10.1 hai chiều (25/12, tốc độ mang 0,35 m/s)",
+                "7-DOF GT: 112/115 (CI 92,6-99,1%, sạch 89/115 = 77,4%); 6-DOF GT: 109/113 (sạch 82/113); 7-DOF camera RGB-D (1,42 mm): 109/115 (sạch 85/115).",
+                "Sửa 3 lỗi: rơi modem (4/10 -> 11/11), tay che camera (~1 cm), góc hộp cáp (26,4° -> 0,2°, nâng cam 68/82 -> 109/115). Nguồn 12V yếu nhất (25/29).",
             ],
             [
-                "Exp B: Dạy mục tiêu đối nghịch và xung đột",
-                "40/40 (100,0%) bố cục đối nghịch rõ ràng suy luận đúng; 24/24 (100,0%) ca xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ dừng an toàn; 0 tự đổi khay.",
-                "Kiểm tra bằng LOCAL_HEURISTIC và mock transport; API VNPT live chưa xác thực (UNVERIFIED).",
+                "Bị quấy giữa chừng (disturbed, 25/12)",
+                "GT: 44/50 (CI 76,2-94,4%, sạch 23/50); Camera: 42/50 (CI 71,5-91,7%, sạch 16/50). Tăng từ 31/50 (62%) ở Exp D ngày 24/12.",
+                "Mọi lượt không hoàn thành đều tự dừng SAFE_STOP. Failure Memory chưa hơn phục hồi xác định (McNemar p = 1,000).",
             ],
             [
-                "Exp C: An toàn E-stop và kiểm chứng hình thức",
-                "400/400 thử nghiệm ngẫu nhiên trên 4 đường (100 mỗi đường) dừng ở ESTOP, 0 lệnh sau latch, max_ticks = 0. Python BFS P1-P7 đạt (325 trạng thái, 814 chuyển tiếp, 32 quy tắc).",
-                "Phát sinh 14 cảnh báo MuJoCo QACC trên stderr khi ngắt đột ngột. Công cụ chính thức UPPAAL verifyta chưa cài (đã rút tuyên bố tương đương).",
+                "Nói & chỉ tay + Gói 3 món CLI (25/12)",
+                "Chỉ tay đơn món (tay 3D, 20 bố cục): 92/120 trúng (70/80 món, 22/40 khay), 28 không đọc được, 0 nhầm; câu đôi 76/160. Gói 3 món CLI: đóng đủ 24/25, trả <=2 cm 24/24 GT / 18/24 cam.",
+                "Chưa thử với người thật, webcam thật và giọng nói thật. Gói 3 món chưa nối vào Studio (mục tiêu MVP Vòng 2).",
             ],
             [
-                "Exp D: Phục hồi nhiễu (n=50, 200/200 đã kiểm)",
-                "no_recovery: 0,0% (69 va chạm); recovery_no_memory: 62,0% ordinary / 6,0% clean (13 va chạm); recovery_with_memory: 62,0% / 6,0%; shuffled: 52,0%.",
-                "Failure Memory chưa cho thấy lợi thế so với phục hồi xác định (McNemar p = 1,000); giữ phục hồi xác định làm mặc định.",
+                "An toàn, mục tiêu & kiểm toán (24/12, I1-I17)",
+                "E-stop lock-free: 400/400 (0 lệnh sau latch, 0 tick); mục tiêu rõ 40/40, xung đột/thiếu khay 24/24 dừng an toàn (0 tự đổi khay); BFS P1-P7 đạt (325 trạng thái, 814 chuyển tiếp); HTTP 409 SHA-256.",
+                "Lần đo 24/12 trước bản vá 0,35 m/s có clean 2,5%-5,0% do xung >38 N; hiện vẫn còn 22/40 lượt gắp mặt bàn >38 N (vs 4/75 khay-khay). Exp C có 14 cảnh báo QACC; UPPAAL verifyta chưa cài (và có 2 CTL lệch self-loop).",
             ],
             [
-                "Exp E & Exp F: Cold-start và năng suất người",
-                "Exp E (3/3): VERIFIED, ordinary_success = true, clean_completion = false, từ chối an toàn khi thiếu tray_red (0 lệnh). Proxy API: manual=2, demo+vi=3.",
-                "Nghiên cứu thao tác người dùng (5 người x 8 đổi quy tắc) chưa thực hiện (UNVERIFIED): không tuyên bố tiết kiệm nhân công.",
+                "Parcel Sorting Franka Panda (25/12)",
+                "Held-out: 420/420 (14 kịch bản x 30 seed, CI 88,6-100,0%, 0 nguy hiểm, 0,0 N va chạm khay/vật cản); validation 112/112; ly K1 <= 14,4 N (<18 N); chặn LLM khai gian & giữ kiện sau E-Stop 30/30 held-out (38/38 tổng).",
+                "Đo lớp vật lý bằng bộ luật offline trên tọa độ MuJoCo (chưa dùng camera). Gemini thật (gemini-3.5-flash-lite): 5/5 HTTP 200 (1,1-3,9s), 2 câu lệnh thử (trước sửa code review).",
             ],
         ],
-        col_widths_cm=[4.2, 6.2, 6.1],
-        font_size_pt=9.5,
+        col_widths_cm=[3.9, 6.5, 6.1],
+        font_size_pt=9.2,
     )
     _add_para(
         doc,
         "Hạng mục chưa kiểm chứng (UNVERIFIED / PROPOSED): ",
-        "API VNPT live (chưa có khóa tenant BTC), nghiên cứu người dùng 5 x 8 đổi quy tắc, UPPAAL verifyta chính thức, build Docker sạch với src/requirements-v10-cpu.txt, độ bền camera dưới ánh sáng/vật gây nhiễu (B2), tổ hợp đa kỹ năng (B4), và triển khai robot thật (C1). Các kết quả v9.0 (Bimanual Shadow 48-DOF 22/30, Shadow-24 18/20, DexArm-22 20/20, Say Hi và Ball Sorting) được giữ nguyên làm nền tảng đa hình thái lịch sử.",
+        "API VNPT live (chưa có khóa BTC; VNPTBrain ở Parcel Sorting chưa có mock test riêng), khảo sát nhân viên quầy & thử nghiệm người dùng thật (5 người x 2 gói 3 món), UPPAAL verifyta chính thức, build Docker sạch (cần cài fonts-dejavu-core cho Parcel Sorting), độ bền ánh sáng/vật nhiễu B2 và robot thật C1. Nền tảng v9.0 (Shadow 48-DOF 22/30, Shadow-24 18/20, DexArm-22 20/20, ExperienceVault golden_traj.npz <2 ms) giữ tách bạch làm nghiên cứu nền.",
         indent_cm=0.7,
-        font_size_pt=10.8,
+        font_size_pt=10.5,
     )
 
-    # Chuyển ảnh bằng chứng sang trắng đen (grayscale) trước khi nhúng vào file Word
+    # Chuyển ảnh bằng chứng sang trắng đen (grayscale) bằng PIL (tương thích cả khi không có cv2)
     if proof_img_color.exists():
         bw_img_path = out_path.parent / "_tmp_proof_bw.png"
-        img_gray = cv2.imread(str(proof_img_color), cv2.IMREAD_GRAYSCALE)
-        if img_gray is not None:
-            cv2.imwrite(str(bw_img_path), img_gray)
+        try:
+            Image.open(proof_img_color).convert("L").save(bw_img_path)
             p_img = doc.add_paragraph()
             p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p_img.paragraph_format.space_after = Pt(2)
-            p_img.add_run().add_picture(str(bw_img_path), width=Inches(5.8))
+            p_img.add_run().add_picture(str(bw_img_path), width=Inches(6.0))
             p_cap = doc.add_paragraph()
             p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p_cap.paragraph_format.space_after = Pt(6)
-            rc = p_cap.add_run("Hình 1: Nền tảng mô phỏng đa hình thái MuJoCo (v9.0: DexArm-22, UR5e Cross-Embodiment và Neural Policy) song hành cùng Trạm chuẩn bị thiết bị Internet VNPT (v10.1).")
+            rc = p_cap.add_run("Hình 1: Ảnh chụp trực tiếp từ mô phỏng MuJoCo trạm Franka Panda Parcel Sorting (trái) và tổng hợp kiểm chứng an toàn độc lập trên cả hai trạm v10.1 & Parcel Sorting (phải).")
             rc.italic = True
             rc.font.name = "Times New Roman"
-            rc.font.size = Pt(10)
+            rc.font.size = Pt(9.8)
             rc.font.color.rgb = BLACK
+        finally:
             bw_img_path.unlink(missing_ok=True)
 
     _add_heading(doc, "5. Giải nghĩa nhanh 12 thuật ngữ cốt lõi (v10.1)")
@@ -573,7 +587,7 @@ def build_roles_and_roadmap(out_path: Path) -> None:
 
     _add_title(
         doc,
-        "PHÂN CÔNG CÔNG VIỆC VÀ LỊCH TRÌNH TRIỂN KHAI ĐỘI THI (v10.1)",
+        "PHÂN CÔNG CÔNG VIỆC VÀ LỊCH TRÌNH TRIỂN KHAI ĐỘI THI (25/12/2026)",
         "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Thời gian: 22/12/2026 đến 07/01/2027)",
     )
 
@@ -581,46 +595,46 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         doc,
         "BỐN QUY TẮC BẮT BUỘC MỌI THÀNH VIÊN CẦN GHI NHỚ",
         [
-            ("1. Hạn nộp Vòng 1 là ngày 26/12/2026: ", "Toàn đội hoàn tất và nộp bài trước hạn ít nhất 4 đến 6 tiếng để tránh nghẽn hệ thống."),
+            ("1. Hạn nộp Vòng 1 là ngày 26/12/2026: ", "Hồ sơ proposal_round1/ đã viết lại đồng bộ (v10.1 + Parcel Sorting + nền 5 ngón). Đội cần deploy web_showcase/, chạy finalize_submission.py để điền chỗ trống + tạo QR và nộp sớm trước hạn 4-6 tiếng."),
             ("2. Khóa danh sách thành viên: ", "Không được phép thay đổi thành viên sau khi Ban Tổ Chức đã xác nhận đăng ký (100% đủ 18 tuổi)."),
-            ("3. Chuẩn bị sớm cho Vòng 2 (hạn 02/01/2027): ", "Ưu tiên nộp sớm nếu đồng điểm; tận dụng 27-28/12 để xử lý tuân thủ lực kẹp v10.2 và chuẩn bị kiểm thử API VNPT thật."),
-            ("4. Rà soát giấy phép và quyền sở hữu trí tuệ (I12): ", "Hiện chưa có file LICENSE gốc; cần xác nhận điều khoản với BTC trước khi công bố/phân phối lại do .venv chứa quadprog (GPLv2+), qpsolvers và pynput (LGPLv3)."),
+            ("3. Chuẩn bị sớm cho Vòng 2 (29/12 - 02/01/2027): ", "Nối khóa API VNPT live (VNPT_API_BASE_URL), hoàn thiện MVP tạo gói 3 món bằng nói và chỉ tay (5 người x 2 gói, >=90%, <3s) và sửa các lỗi code P0/P1 tại team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md."),
+            ("4. Pháp lý dữ liệu & giấy phép mở (I12): ", "Tuân thủ Luật 91/2025/QH15 & Nghị định 356/2025/NĐ-CP (hiệu lực 01/01/2026). Hiện chưa có file LICENSE gốc; cần thay quadprog (GPLv2+) và rà soát qpsolvers/pynput (LGPLv3) trước khi thương mại hóa."),
         ],
-        font_size_pt=10.2,
+        font_size_pt=10.0,
     )
 
-    _add_heading(doc, "1. Bảng phân công 4 vai trò chính trong nhóm")
+    _add_heading(doc, "1. Bảng phân công 4 vai trò chính trong nhóm (đồng bộ Proposal mục 9 & Slide 12)")
     _add_bw_table(
         doc,
-        ["Vai trò", "Thành viên", "Nhiệm vụ Vòng 1 (22/12 - 26/12)", "Nhiệm vụ Vòng 2 và Chung kết (27/12 - 07/01)"],
+        ["Vai trò", "Thành viên", "Nhiệm vụ hoàn tất Vòng 1 (25 - 26/12)", "Nhiệm vụ Vòng 2 và Chung kết (29/12 - 07/01)"],
         [
             [
-                "1. Trưởng nhóm - Product & Compliance",
+                "1. Sản phẩm, trưởng nhóm",
                 "[Điền tên]",
-                "Đăng ký đội, gửi Thư mời GVHD (tệp 01). Xác nhận quy chế IP/giấy phép (I12) với BTC. Quyết định có mở khóa đồng bộ proposal_round1/ từ v9.0 sang v10.1 và merge nhánh feat/v10.1-audit-driven-upgrade lên main hay không.",
-                "Tổ chức nghiên cứu người dùng có đăng ký trước (5 người x 8 đổi quy tắc) trước khi nêu bất kỳ tuyên bố tiết kiệm thời gian nào. Điều phối thuyết trình và luyện phản biện kết quả âm.",
+                "Kiểm tra điều kiện >=18 tuổi, gửi Thư mời GVHD (tệp 01), triển khai web_showcase/ lấy link HTTPS, chạy finalize_submission.py và kiểm tra sạch [ĐIỀN / [Họ tên + QR. Nếu kịp, gửi khảo sát survey_validation_questions.md cho 3-5 nhân viên.",
+                "Tổ chức thử nghiệm 5 người x 2 gói 3 món (chưa có dữ liệu thật thì không tuyên bố tiết kiệm nhân công), hoàn thiện Unit Economics/GTM, điều phối thuyết trình & phản biện.",
             ],
             [
-                "2. Kỹ sư AI & Tích hợp VNPT API",
+                "2. AI ngôn ngữ và VNPT API",
                 "[Điền tên]",
-                "Rà soát nhãn LIVE_VNPT / LOCAL_HEURISTIC / MOCK_CONTRACT và hợp đồng mock transport trong src/01_privacy_and_vnpt_adapter.py và docs/v10.1_upgrade/VNPT_INTEGRATION_STATUS.md. Kiểm tra các tình huống xung đột ngôn ngữ.",
-                "Ngày 29/12 cắm API Key VNPT AI thật vào .env (không commit lên Git). Đo độ chính xác SmartVoice multipart và V Swift JSON live, đo độ trễ và chi phí mỗi kit thành công.",
+                "Hỏi BTC tên model chính thức dòng V Swift/V Flash/SmartVoice và quy trình cấp key. Kiểm tra các nhãn LIVE_VNPT / LOCAL_HEURISTIC / MOCK_CONTRACT và kịch bản câu hỏi khi mâu thuẫn.",
+                "Ngày 29/12 cấu hình .env (VNPT_API_BASE_URL, VNPT_API_KEY, VNPT_TOKEN_ID, VNPT_TOKEN_KEY, VNPT_SMARTVOICE_URL — không commit). Sửa TypeError live kwargs trong module 01, bổ sung mock test cho VNPTBrain và đo độ trễ/chi phí thật.",
             ],
             [
-                "3. Kỹ sư Mô phỏng, An toàn & Robotics",
+                "3. Robot và mô phỏng",
                 "[Điền tên]",
-                "Chạy xác nhận pytest 48/48 PASS, formal_verifier (P1-P7) và rà soát đối soát 480/480 JSONL trong outputs/v10_1_benchmarks/. Kiểm chứng demo 0 lệnh khi thiếu khay và E-stop 0 tick.",
-                "Hạ xung lực va chạm tức thời (solref/solimp đệm mềm và giảm tốc độ khép kẹp) để nâng clean_completion từ 2,5%-5,0%. Cài UPPAAL verifyta chính thức và xử lý 14 cảnh báo QACC trong Exp C.",
+                "Xác nhận bộ kiểm thử 267/267 pytest (122 v10.1/v9.0 + 145 Parcel Sorting), đối soát outputs/v10_1_benchmarks/ và outputs/parcel_benchmarks/ (--check). Lưu ý kiểm tra lỗi test_v60 trên Python 3.12.",
+                "Đưa xếp gói 3 món từ CLI vào Studio, làm mềm tiếp xúc kẹp giảm xung >38 N (22/40 lượt gắp mặt bàn), sửa CTL UPPAAL (env_estop_raise) + cài verifyta, sửa các lỗi P0/P1 ở tệp 06.",
             ],
             [
-                "4. Phụ trách UI/UX, Demo & Đóng gói",
+                "4. Thị giác và giao diện",
                 "[Điền tên]",
-                "Tập kịch bản 5 phút trên cổng 7860 tab Trạm VNPT (v10 Autonomous) theo docs/v10.1_upgrade/DEMO_GUIDE.md. Đảm bảo badge VNPT AI LOCAL, bộ đếm X-Frame-Seq/Stale và nút Clear E-Stop hiển thị rõ ràng.",
-                "Kiểm thử build Docker sạch từ src/requirements-v10-cpu.txt. Quay video dự phòng 1080p khi mất mạng và hoàn thiện hồ sơ trình bày trung thực không phóng đại số liệu.",
+                "Tập kịch bản demo 2 phút trên cổng 8000 (tab Trạm VNPT (v10.1) + /static/parcel.html). Kiểm tra video chính V-Mimic_Round1_Pitch_Demo.mp4, bản 36s V-Mimic_Station_Demo.mp4 và tab Ẩn danh mọi link trước khi nộp.",
+                "Thử webcam thật trên tấm lót A3 (bắt buộc >90% lần chỉ, <3s), sửa double-binding v10_station.js, CSS styles.css, tooltip parcel.js, XSS app.js, font Linux trong Dockerfile và build Docker sạch.",
             ],
         ],
-        col_widths_cm=[3.0, 2.1, 5.7, 5.7],
-        font_size_pt=9.6,
+        col_widths_cm=[3.0, 2.0, 5.7, 5.8],
+        font_size_pt=9.4,
     )
 
     _add_heading(doc, "2. Lịch trình chi tiết theo ngày (22/12/2026 - 07/01/2027)")
@@ -628,26 +642,26 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         doc,
         ["Thời gian", "Giai đoạn", "Mục tiêu hoàn thành bắt buộc"],
         [
-            ["22/12/2026", "Khởi động", "Chốt danh sách đội trên cổng BTC, gửi Thư mời GVHD, đọc tổng quan dự án và thống nhất phân công 4 vai trò."],
-            ["23/12/2026", "Vòng 1 (v9.0)", "Hoàn tất gói Vòng 1 nền tảng v9.0 (Proposal, 12 Slide, Video 1080p, Bimanual 48-DOF, Voice Repair và Experience Vault)."],
-            ["24/12/2026", "Nâng cấp v10.0 - v10.1", "Hoàn thiện Trạm Thiết bị VNPT (v10.0) và nhánh kiểm toán v10.1 (xử lý/ghi nhận I1-I17, 48/48 pytest PASS, 480/480 JSONL, cập nhật toàn bộ team_docs/01..05 sang v10.1)."],
-            ["25/12/2026", "Rà soát trước nộp", "Xác nhận >= 18 tuổi, điền tên đội/MSSV, xác nhận giấy phép I12 với BTC, quyết định đồng bộ proposal_round1/ và merge nhánh lên main, kiểm thử DEMO_GUIDE 5 phút."],
-            ["26/12/2026", "Nộp Vòng 1", "Nộp hồ sơ (Proposal DOCX/PDF, Slide, Video PoC và Link Showcase/GitHub) lên cổng BTC trước hạn 4-6 tiếng; kiểm tra lại bằng Tab Ẩn danh."],
-            ["27 - 28/12/2026", "Chuẩn bị Vòng 2", "Tinh chỉnh độ mềm kẹp (v10.2) giảm peak_transient_force_n dưới 38 N; cài UPPAAL verifyta và thử build Docker sạch với requirements-v10-cpu.txt."],
-            ["29/12/2026", "Top 20 - Vòng 2", "Nhận API Key VNPT AI chính thức từ BTC, cấu hình .env và kiểm chứng trực tiếp SmartVoice/LLM trên tenant thật."],
-            ["30 - 31/12/2026", "Hoàn thiện MVP", "Chạy benchmark v10.2 seed tách biệt mới, bổ sung kiểm thử ánh sáng/vật nhiễu B2 và thực hiện nghiên cứu thao tác người dùng (5 người x 8 đổi quy tắc)."],
-            ["01 - 02/01/2027", "Nộp Vòng 2", "Đóng gói sạch mã nguồn, Docker, tài liệu kỹ thuật trung thực và hồ sơ GTM. Nộp sớm tối 01/01 hoặc sáng 02/01."],
-            ["04 - 07/01/2027", "Chung kết", "Công bố Top 05 ngày 04/01. Diễn tập kịch bản Demo 5 phút + 10 phút thuyết trình và luyện 8 câu hỏi phản biện chuyên sâu. Thi Chung kết ngày 07/01."],
+            ["22/12/2026", "Khởi động", "Chốt danh sách đội trên cổng BTC, nghiên cứu thể lệ/thị trường (01-06) và hoàn tất PoC ban đầu."],
+            ["23/12/2026", "Nền 5 ngón (v9.0)", "Hoàn tất Shadow Hand 48/24-DOF, DexArm-22, Voice Repair và ExperienceVault golden_traj.npz (21/21 pytest)."],
+            ["24/12/2026", "v10.0 & Kiểm toán v10.1", "Dựng Trạm VNPT (v10.0) và sửa 17 phát hiện Codex I1-I17 (v10.1: E-stop 400/400, HTTP 409, 48/48 pytest, 480/480 JSONL)."],
+            ["25/12/2026", "Hợp nhất & Nộp thử", "Đo hai chiều v10.1 (112/115), bị quấy (44/50), nói & chỉ tay (92/120), gói 3 món CLI (24/25) -> 122 bài; tích hợp Parcel Sorting (420/420, 145 bài -> tổng 267/267); viết lại proposal_round1/ + web_showcase/index.html; lập báo cáo kiểm toán & chấm điểm VNPT AI (tệp 06)."],
+            ["26/12/2026", "Nộp Vòng 1", "Deploy web_showcase/, chạy finalize_submission.py, kiểm tra [ĐIỀN / [Họ tên / QR và nộp Proposal + 12 Slide + V-Mimic_Round1_Pitch_Demo.mp4 sớm 4-6 tiếng."],
+            ["27 - 28/12/2026", "Sửa P0/P1 & chuẩn bị Vòng 2", "Sửa các lỗi P0/P1 (font Docker, v10_station.js double-bind, styles.css, /api/files/, parcel.js tooltip, VNPTAIAdapter live kwargs, UPPAAL CTL), kiểm tra test_v60 trên Py3.12 và chuẩn bị sẵn bài đo gói 3 món."],
+            ["29/12/2026", "Top 20 - Vòng 2", "Nhận API Key VNPT AI chính thức, nối live (VNPT_API_BASE_URL) và thử webcam/micro người thật trên tấm lót A3."],
+            ["30 - 31/12/2026", "Hoàn thiện MVP gói 3 món", "Nhận câu lệnh nhiều món trong Studio, đặt tên gói, tô sáng xác nhận, thực hiện thử nghiệm 5 người x 2 gói và khảo sát quầy."],
+            ["01 - 02/01/2027", "Nộp Vòng 2", "Đo lại benchmark, build Docker sạch, quay video E2E mới, cập nhật Unit Economics & GTM và nộp sớm tối 01/01 hoặc sáng 02/01."],
+            ["04 - 07/01/2027", "Chung kết", "Công bố Top 05 ngày 04/01. Diễn tập Pitch 10 phút + Demo 2 phút + Q&A phản biện. Thi Chung kết ngày 07/01."],
         ],
-        col_widths_cm=[2.8, 3.0, 10.7],
-        font_size_pt=9.6,
+        col_widths_cm=[2.8, 3.1, 10.6],
+        font_size_pt=9.4,
     )
 
     _add_heading(doc, "3. Hướng dẫn cài đặt, chạy thử và kiểm chứng (Windows PowerShell)")
     _add_para(
         doc,
         "",
-        "Các lệnh chính thức theo docs/v10.1_upgrade/DEMO_GUIDE.md tại thư mục gốc d:\\code\\V-mimic:",
+        "Các lệnh thống nhất tại thư mục gốc dự án (<thu_muc_du_an>, chạy cổng 8000 dùng chung cho cả v10.1 lẫn Parcel Sorting; lưu ý Dockerfile mặc định cổng 7860):",
         indent_cm=0.7,
         space_after_pt=4,
     )
@@ -655,22 +669,23 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         doc,
         "CÂU LỆNH CHẠY TRÊN WINDOWS POWERSHELL",
         [
-            ("Bước 1 (Vào thư mục và kiểm tra nhánh): ", 'Set-Location -LiteralPath "d:\\code\\V-mimic"  ;  git branch --show-current  (mong đợi: feat/v10.1-audit-driven-upgrade)'),
-            ("Bước 2 (Cài đặt lần đầu nếu máy mới): ", "uv venv --python 3.10 .venv  ;  uv pip install --python .\\.venv\\Scripts\\python.exe -r src\\requirements-v10-cpu.txt"),
-            ("Bước 3 (Mở Studio cổng 7860, tab Trạm VNPT (v10 Autonomous)): ", ".\\.venv\\Scripts\\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 7860"),
-            ("Bước 4 (Kiểm tra /health): ", "Invoke-RestMethod http://127.0.0.1:7860/health | ConvertTo-Json  (v10_ready: true, v10_engine_version: 10.1.0)"),
-            ("Bước 5 (Kiểm thử tự động 48/48 PASS): ", ".\\.venv\\Scripts\\python.exe -m pytest tests\\ -v --tb=short"),
-            ("Bước 6 (Kiểm chứng hình thức & benchmark độc lập): ", ".\\.venv\\Scripts\\python.exe -m src.vmimic_v10.formal_verifier --export-uppaal docs/v10.1_upgrade  ;  .\\.venv\\Scripts\\python.exe -m src.vmimic_v10.benchmark_v10_1 --n-gen 40 --n-dist-per-mode 10 --n-estop-per-path 100"),
+            ("Bước 1 (Vào thư mục dự án): ", 'Set-Location -LiteralPath "<thu_muc_du_an>"'),
+            ("Bước 2 (Cài đặt đầy đủ cả v10.1 + Parcel Sorting): ", "uv venv --python 3.10 .venv  ;  uv pip install --python .\\.venv\\Scripts\\python.exe -r src\\requirements-v10-cpu.txt"),
+            ("Bước 3 (Mở Studio cổng 8000): ", ".\\.venv\\Scripts\\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000   (tab Trạm VNPT (v10.1) tại / và Parcel Sorting tại /static/parcel.html)"),
+            ("Bước 4 (Kiểm tra /health): ", "Invoke-RestMethod http://127.0.0.1:8000/health | ConvertTo-Json   (v10_ready: true, v10_engine_version: 10.1.0, parcel_ready: true)"),
+            ("Bước 5 (Kiểm thử tự động 267/267): ", ".\\.venv\\Scripts\\python.exe -m pytest tests\\ -q --basetemp=.venv\\pytest-tmp"),
+            ("Bước 6 (Đối soát benchmark): ", ".\\.venv\\Scripts\\python.exe -m src.parcel_sorting.benchmark --check  ;  .\\.venv\\Scripts\\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4"),
+            ("Bước 7 (Chốt nộp Vòng 1 & tạo QR): ", '.\\.venv\\Scripts\\python.exe src\\finalize_submission.py --team-name "TÊN ĐỘI" --leader "Họ tên - SĐT - Email" --members "A - MSSV; B - MSSV; C - MSSV; D - MSSV" --website-url "https://link-cua-doi"'),
         ],
-        font_size_pt=9.5,
+        font_size_pt=9.2,
     )
 
     _add_heading(doc, "4. Danh mục tài liệu làm việc chính trong kho dự án")
-    _add_para(doc, "1. docs/v10.1_upgrade/ (16 tệp): ", "Nguồn sự thật duy nhất của v10.1 gồm FINAL_REPORT.md, BENCHMARK_RESULTS.md, ISSUE_RESOLUTION_MATRIX.md, SAFETY_VERIFICATION.md, NEGATIVE_RESULTS.md, DEMO_GUIDE.md, COMPETITION_PROPOSAL_VI.md/EN.md, VNPT_INTEGRATION_STATUS.md và UPPAAL XML/Q.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. src/vmimic_v10/ (15 mô-đun Python + __init__.py): ", "Lõi v10.1 gồm safety_monitor.py, recovery_bt.py, goal_teaching.py, active_clarifier.py, evaluator.py, neural_policy.py, verified_vault.py, formal_verifier.py, perception.py, vnpt_station_env.py, studio_v10_router.py và benchmark_v10_1.py.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "3. outputs/v10_1_benchmarks/: ", "Kết quả thực nghiệm v10.1 độc lập (benchmark_v10_1_results.json, traces.jsonl 480 dòng, CSV, manifest.json và checkpoint ACT-mini). Lưu ý outputs/v10_benchmarks/ là bản đóng băng v10.0.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. proposal_round1/ (Đóng băng v9.0): ", "Bộ hồ sơ Vòng 1 gốc v9.0 gồm Proposal DOCX, 12 Slide PPTX và Video PoC 1080p. Giữ nguyên chưa chỉnh sửa cho tới khi trưởng nhóm quyết định đồng bộ sang v10.1.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "5. Các tệp 01 đến 06 (*.md) và HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md: ", "Nghiên cứu nền tảng thể lệ/thị trường/đối thủ và Cẩm nang bàn giao A-Z đã cập nhật sang v10.1.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. proposal_round1/ (đã đồng bộ 25/12/2026): ", "Hồ sơ Vòng 1 chính thức (Proposal DOCX song ngữ, 12 Slide PPTX, video chính V-Mimic_Round1_Pitch_Demo.mp4, bản 36s V-Mimic_Station_Demo.mp4, video phụ V-Mimic_Full_Demo.mp4, CHECKLIST_NOP_BAI_VONG_1.md, survey_validation_questions.md).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. src/vmimic_v10/ (22 mô-đun Python + __init__.py = 23 tệp): ", "Lõi Trạm VNPT v10.1 gồm an toàn/kiểm chứng/dạy mục tiêu/ACT-mini cùng pointing.py, station_commands.py, station_command_routes.py và 4 bộ đo 25/12.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "3. src/parcel_sorting/ (15 mô-đun Python + __init__.py = 16 tệp): ", "Toàn bộ chế độ Parcel Sorting (Franka Panda) tại /static/parcel.html; tài liệu tại V_MIMIC_DEMO_GUIDE.md, V_MIMIC_STUDIO_REPORT.md, V_MIMIC_PARCEL_BENCHMARK.md và docs/parcel_sorting/ (9 tệp).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. docs/v10.1_upgrade/ (16 tệp) & outputs/: ", "Hồ sơ kiểm toán I1-I17 và kết quả đo độc lập tại outputs/v10_1_benchmarks/ và outputs/parcel_benchmarks/ (giữ nguyên đóng băng outputs/v10_benchmarks/).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "5. team_docs/ (tệp 01..06 & zalo_update_message.txt) & HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md: ", "Bộ tài liệu nội bộ đồng bộ 25/12/2026 kèm báo cáo kiểm toán xung đột code và bảng chấm điểm theo thang VNPT AI (tệp 06). Các tệp 01..06_*.md ở thư mục gốc là tài liệu nghiên cứu nền ngày 22/12/2026.", indent_cm=0.7, space_after_pt=3)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
@@ -687,18 +702,18 @@ def build_update_log(out_path: Path) -> None:
     _add_title(
         doc,
         "NHẬT KÝ CẬP NHẬT TIẾN ĐỘ DỰ ÁN (UPDATE LOG)",
-        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật mới nhất: 25/12/2026 - v10.1 và chế độ Parcel Sorting)",
+        "Dự án V-Mimic Studio - VNPT AI Hackathon 2026 (Cập nhật đồng bộ: 25/12/2026 - v10.1 + Parcel Sorting)",
     )
 
     _add_bw_box(
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Mới ngày 25/12, chế độ Parcel Sorting (chưa merge vào main): ", "Ra lệnh bằng tiếng Việt, LLM tự chọn từng bước cho tay Franka Panda phân loại kiện hàng trong mô phỏng. 145/145 test đạt; benchmark held-out 420/420 lượt đúng kỳ vọng, 0 lượt nguy hiểm, chạy bằng bộ luật offline và kịch bản cố định. Gemini thật mới thử 2 câu lệnh. Cách mở: V_MIMIC_DEMO_GUIDE.md."),
-            ("Trạng thái kỹ thuật v10.1 (nhánh feat/v10.1-audit-driven-upgrade): ", "Đã hoàn tất nâng cấp dựa trên kiểm toán độc lập Codex (17 phát hiện I1-I17), đạt 48/48 pytest PASS (257,57s), đối soát 480/480 dòng JSONL (0 sai lệch). E-stop không khóa đạt 400/400 (0 lệnh sau latch, 0 tick); cổng kỹ năng bất biến chặn HTTP 409; 40/40 bố cục đối nghịch suy luận đúng và 24/24 ca xung đột/thiếu khay dừng an toàn (0 tự đổi khay); Python BFS kiểm chứng P1-P7 (325 trạng thái, 814 chuyển tiếp). Hai thư mục đóng băng proposal_round1/ và outputs/v10_benchmarks/ giữ nguyên tuyệt đối."),
-            ("Giới hạn trung thực và việc cần chốt trước 26/12: ", "clean_completion hiện đạt 2,5%-5,0% do xung lực va chạm tức thời (> 38 N), chưa chứng minh ACT hay Failure Memory vượt trội planner cố định (McNemar p = 1,000), chưa có API VNPT live, verifyta, nghiên cứu nhân công hay robot thật. Đội cần: xác nhận >= 18 tuổi, điền tên đội/MSSV/GVHD, rà soát giấy phép I12 với BTC, quyết định có đồng bộ proposal_round1/ + merge nhánh lên main không, và nộp sớm trước 26/12."),
+            ("Trạng thái hợp nhất ngày 25/12/2026: ", "Cả 3 lớp đã nằm chung trong kho mã V-mimic-main: tab Trạm VNPT (v10.1) (hai chiều 112/115, bị quấy 44/50, nói & chỉ tay 92/120, gói 3 món CLI 24/25), mở rộng Parcel Sorting Franka Panda (held-out 420/420, 0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 30/30 held-out / 38/38 tổng, Gemini live 5/5 HTTP 200 cho 2 câu lệnh) và nền 5 ngón Shadow Hand 48-DOF / Kho Tọa độ Vàng (v9.0). Tuân thủ thiết kế theo Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP. Tổng kiểm thử theo hồ sơ hợp nhất: 267/267 pytest (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12)."),
+            ("Đồng bộ hồ sơ & kết quả chấm điểm VNPT AI: ", "proposal_round1/ và web_showcase/index.html đã được viết lại đồng bộ sang câu chuyện 3 lớp (không còn đóng băng ở v9.0). Đánh giá nội bộ (team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md): Vòng 1 hiện đạt 84,5/100 (lên 89-92/100 khi điền chỗ trống + QR + khảo sát); mức sẵn sàng Vòng 2 đạt 69,0/100 trước khi có khóa API VNPT live ngày 29/12."),
+            ("Giới hạn trung thực & việc cần chốt trước 26/12: ", "Xung >38 N còn ở 22/40 lượt gắp mặt bàn (vs 4/75 khay-khay); ACT/Failure Memory chưa hơn planner cố định (p = 1,0); Parcel Sorting chưa dùng camera; chưa có API VNPT live, verifyta, người dùng thật hay robot thật. Việc gấp: deploy web_showcase/, chạy finalize_submission.py (điền [ĐIỀN / [Họ tên & tạo QR), xác nhận >=18 tuổi, và nộp sớm trước hạn 26/12."),
         ],
-        font_size_pt=10.2,
+        font_size_pt=9.9,
     )
 
     _add_heading(doc, "1. Lịch sử các phiên bản đã hoàn thành")
@@ -709,12 +724,12 @@ def build_update_log(out_path: Path) -> None:
             [
                 "v0.1 - v1.0",
                 "22/12/2026\n(Lõi PoC)",
-                "Nghiên cứu toàn tập VNPT AI 2026 (01-06). Dựng Python 3.10 sạch qua uv, hoàn thiện src/01..04, chạy lô đa robot Panda/UR5e (8/10 PASS), xuất LeRobotDataset v2.1 và chuẩn hóa văn bản Word trắng đen.",
+                "Nghiên cứu nền VNPT AI 2026 (01-06). Dựng Python 3.10 qua uv, hoàn thiện src/01..04, chạy lô đa robot Panda/UR5e (8/10 PASS), xuất LeRobotDataset v2.1 và chuẩn hóa văn bản Word trắng đen.",
             ],
             [
                 "v2.0 - v4.0",
                 "22 - 23/12/2026\n(Studio & DexArm-22)",
-                "PickPlaceCan 5/5 PASS, Ablation 0,0% -> 91,7% Unseen, OOD 82,5%; DexArm-22 đạt 20/20 PASS và 12/12 OOD; dựng 12 Slide Keynote và Proposal Vòng 1 gốc.",
+                "PickPlaceCan 5/5 PASS, Ablation 0,0% -> 91,7% Unseen, OOD 82,5%; DexArm-22 đạt 20/20 PASS và 12/12 OOD; dựng bộ Proposal & Slide gốc.",
             ],
             [
                 "v5.0 - v8.1",
@@ -723,43 +738,47 @@ def build_update_log(out_path: Path) -> None:
             ],
             [
                 "v9.0",
-                "24/12/2026\n(Voice Repair & Vault)",
-                "Bổ sung 2 vòng lặp sửa sai bằng lời nói và Experience Vault (21/21 pytest PASS), đồng bộ gói proposal_round1/. Ghi chú kiểm toán sau đó phát hiện lỗ hổng ở fallback VNPT, 0-pass export và pick_and_place cứng (đã khắc phục ở v10.0).",
+                "23/12/2026\n(Voice Repair & Vault)",
+                "Bổ sung 2 vòng lặp sửa sai bằng lời nói và ExperienceVault golden_traj.npz (21/21 pytest PASS). Lưu ý kiểm toán 24/12 sau đó phát hiện lỗ hổng fallback VNPT, 0-pass export và pick_and_place cứng (đã khắc phục từ v10.0).",
             ],
             [
                 "v10.0",
                 "24/12/2026\n(Trạm VNPT & 2 tầng)",
-                "Dựng Trạm chuẩn bị thiết bị Internet VNPT (vnpt_arm_7dof & compact_arm_6dof), RGB-D perception (1,46 mm), Object-Centric Skill, ACT-mini, BT recovery, Safety Monitor, Verified Vault và Active Clarifier (33/33 pytest PASS). Đóng băng tại outputs/v10_benchmarks/ (commit 8eb66bfc).",
+                "Dựng Trạm chuẩn bị thiết bị Internet VNPT (vnpt_arm_7dof & compact_arm_6dof), RGB-D perception (1,46 mm), Object-Centric Skill, ACT-mini, BT recovery, Safety Monitor, Verified Vault và Active Clarifier (33/33 pytest PASS). Đóng băng tại outputs/v10_benchmarks/.",
             ],
             [
-                "v10.1",
-                "24/12/2026\n(Kiểm toán I1-I17)",
-                "Nhánh feat/v10.1-audit-driven-upgrade: SafeExecutionBoundary thống nhất, E-stop lock-free 400/400 (0 lệnh sau latch, 0 tick), cổng bundle bất biến HTTP 409, tách ACT-mini 190.373 tham số theo nguyên episode (0% rò rỉ), không tự đổi khay (24/24 ca xung đột dừng an toàn, 40/40 đối nghịch đúng), kiểm chứng hình thức 32 quy tắc Python BFS P1-P7 (verifyta chưa cài), per-call VNPT provenance, 48/48 pytest PASS và đối soát 480/480 JSONL. Đồng bộ toàn bộ team_docs/01..05 sang v10.1.",
+                "v10.1\n(Kiểm toán)",
+                "24/12/2026\n(I1-I17)",
+                "SafeExecutionBoundary thống nhất, E-stop lock-free 400/400 (0 lệnh sau latch, 0 tick), cổng bundle bất biến HTTP 409, tách ACT-mini 190.373 tham số theo nguyên episode (0% rò rỉ), không tự đổi khay (24/24 xung đột dừng an toàn, 40/40 đối nghịch đúng), kiểm chứng BFS P1-P7 (325 trạng thái, 814 chuyển tiếp), 48/48 pytest PASS và đối soát 480/480 JSONL.",
             ],
             [
-                "Parcel\n(Mới nhất)",
+                "v10.1\n(Hoàn thiện)",
+                "25/12/2026\n(2 chiều & Chỉ tay)",
+                "Giới hạn tốc độ mang 0,35 m/s (rơi modem 4/10 -> 11/11), sửa 2 lỗi nhìn camera (68/82 -> 109/115), đo hai chiều 112/115 (sạch 89/115) & 109/113 & 109/115, bị quấy 44/50 GT / 42/50 cam, nói & chỉ tay A3 (tay 3D: 92/120 trúng, 0 nhầm), gói 3 món CLI (24/25 đóng đủ, 18/24 cam trả đủ). Thêm 74 test -> 122 bài v10.1/v9.0. Viết lại proposal_round1/ (bilingual, 12 Slide, video điện ảnh ~3m08s) & web_showcase/index.html.",
+            ],
+            [
+                "Parcel Sorting\n& Kiểm toán",
                 "25/12/2026\n(Franka Panda)",
-                "Chế độ Parcel Sorting tại /static/parcel.html: giọng nói tiếng Việt, LLM gọi công cụ từng bước (Gemini, LLM cục bộ, VNPT hoặc bộ luật offline), lớp kiểm tra vật lý, E-stop không qua LLM, phép đo độc lập và kho kinh nghiệm riêng. 145/145 test đạt; benchmark 532 lượt trên 14 kịch bản, held-out 420/420 đúng kỳ vọng. Robot đọc vị trí hàng từ mô phỏng, chưa dùng camera. Không đổi mã và số liệu v10/v10.1.",
+                "Chế độ Parcel Sorting (/static/parcel.html): 6 kiện, 4 khay, LLM từng bước (Gemini/local/VNPT/rule), Physics Envelope, E-stop lock-free, Physics Gate, ParcelVault SHA-256. 145/145 test đạt (tổng 267/267); benchmark held-out 420/420 (0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 38/38); Gemini live 5/5 HTTP 200 (2 lệnh). Đã hoàn tất kiểm toán chéo toàn bộ code/docs và đồng bộ team_docs/01..06.",
             ],
         ],
-        col_widths_cm=[2.1, 2.7, 11.7],
-        font_size_pt=9.3,
+        col_widths_cm=[2.2, 2.7, 11.6],
+        font_size_pt=9.1,
     )
 
     _add_heading(doc, "2. Danh mục tệp mới nhất từng thành viên cần mở xem")
-    _add_para(doc, "0. V_MIMIC_DEMO_GUIDE.md, V_MIMIC_STUDIO_REPORT.md, V_MIMIC_PARCEL_BENCHMARK.md: ", "Cách demo 2 phút, cách hoạt động và số đo của chế độ Parcel Sorting.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "1. docs/v10.1_upgrade/FINAL_REPORT.md & ISSUE_RESOLUTION_MATRIX.md: ", "Báo cáo tổng kết song ngữ và ma trận xử lý đủ 17 phát hiện kiểm toán I1-I17 kèm bằng chứng.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "2. docs/v10.1_upgrade/BENCHMARK_RESULTS.md & NEGATIVE_RESULTS.md: ", "Bảng số liệu v10.1 (480/480 JSONL đối soát) và báo cáo trung thực xung lực tức thời, McNemar p = 1,000, 14 cảnh báo QACC và các mục UNVERIFIED.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "3. docs/v10.1_upgrade/DEMO_GUIDE.md: ", "Kịch bản dẫn dắt 5 phút cho Ban Giám khảo trên cổng 7860, tab Trạm VNPT (v10 Autonomous).", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "4. team_docs/01..05_*.docx và zalo_update_message.txt: ", "Trọn bộ tài liệu nội bộ, Thư mời GVHD 1 trang A4, phân công, nhật ký và Cẩm nang A-Z đã cập nhật đồng bộ sang v10.1.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "5. proposal_round1/ (đóng băng v9.0): ", "Bộ hồ sơ Vòng 1 gốc giữ nguyên chưa sửa; chờ quyết định có đồng bộ sang v10.1 trước ngày nộp 26/12 hay không.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "1. team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md: ", "Báo cáo kiểm toán toàn diện 25/12/2026: đối chiếu JSON/CSV gốc, danh sách xung đột code P0-P3 (kèm vị trí dòng & cách sửa) và bảng chấm điểm theo thang VNPT AI (Vòng 1 & Vòng 2).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "2. proposal_round1/ (đã đồng bộ Vòng 1): ", "Proposal_V-Mimic_Studio_VNPT_AI_2026.docx (song ngữ), Slide_V-Mimic_Studio_VNPT_AI_2026.pptx (12 slide), V-Mimic_Round1_Pitch_Demo.mp4 (~3m08s, video chính), V-Mimic_Station_Demo.mp4 (36s có thuyết minh) và CHECKLIST_NOP_BAI_VONG_1.md.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "3. V_MIMIC_DEMO_GUIDE.md, V_MIMIC_STUDIO_REPORT.md, V_MIMIC_PARCEL_BENCHMARK.md: ", "Cách demo 2 phút, kiến trúc 7 tầng và số đo của chế độ Parcel Sorting (/static/parcel.html).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "4. docs/v10.1_upgrade/BENCHMARK_RESULTS.md & NEGATIVE_RESULTS.md: ", "Bảng số liệu v10.1 mới nhất (25/12 hai chiều, bị quấy, chỉ tay) kèm hồ sơ 24/12 (480/480 JSONL) và kết quả âm trung thực.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "5. team_docs/01..05_*.docx và zalo_update_message.txt: ", "Trọn bộ tài liệu nội bộ, Thư mời GVHD 1 trang A4, phân công, nhật ký và Cẩm nang A-Z đã đồng bộ 25/12/2026.", indent_cm=0.7, space_after_pt=3)
 
-    _add_heading(doc, "3. Hành động ngay ngày 24 - 26/12 cho cả đội")
-    _add_para(doc, "Bước 1 (Điều kiện hợp lệ và thông tin đội): ", "Xác nhận 100% thành viên đủ 18 tuổi, điền tên đội/họ tên/MSSV/GVHD vào các dấu [...] trong team_docs/01 và 03.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 2 (Giấy phép và IP - I12): ", "Hỏi xác nhận BTC về file LICENSE gốc, quyền sở hữu phần nền v9.0 vs đóng góp v10/v10.1 và rà soát phụ thuộc quadprog (GPLv2+), qpsolvers/pynput (LGPLv3).", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 3 (Kiểm thử và tập demo 5 phút): ", "Chạy pytest tests\\ -v --tb=short (48/48 PASS) và tập theo docs/v10.1_upgrade/DEMO_GUIDE.md trên cổng 7860.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 4 (Quyết định nhánh Git và hồ sơ Vòng 1): ", "Chốt việc commit/push hoặc merge feat/v10.1-audit-driven-upgrade lên main (trên GitHub ảnh chụp đang ở main v9.0) và có đồng bộ proposal_round1/ sang v10.1 không.", indent_cm=0.7, space_after_pt=3)
-    _add_para(doc, "Bước 5 (Kiểm tra Ẩn danh và nộp sớm): ", "Mở toàn bộ link nộp bằng tab Ẩn danh trước khi bấm Submit sớm 4-6 tiếng trước hạn 26/12.", indent_cm=0.7, space_after_pt=3)
+    _add_heading(doc, "3. Hành động ngay ngày 25 - 26/12/2026 cho cả đội")
+    _add_para(doc, "Bước 1 (Điều kiện hợp lệ & deploy Showcase): ", "Xác nhận 100% thành viên đủ 18 tuổi, điền tên GVHD/đội vào tệp 01 & 03, và đưa thư mục web_showcase/ lên Vercel/Netlify/GitHub Pages để lấy link HTTPS.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 2 (Điền chỗ trống & tạo Mã QR): ", "Chạy src/finalize_submission.py để điền tên đội, trưởng nhóm, 4 MSSV và URL vào bản Proposal VI/EN + Slide + tạo qr_showcase_bw.png. Tìm chữ [ĐIỀN, [Điền và [Họ tên đảm bảo không còn ô trống, rồi xuất PDF.", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 3 (Rà soát video, test & bản quyền I12): ", "Xem lại video chính V-Mimic_Round1_Pitch_Demo.mp4 (không nộp nhầm V-Mimic_PoC_Highlight.mp4), tự thử micro/webcam nếu có thể, và hỏi BTC về tên model VNPT + giấy phép LICENSE gốc / quadprog (GPLv2+).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 4 (Khảo sát thực tế nếu còn thời gian): ", "Gửi 8 câu hỏi trong proposal_round1/survey_validation_questions.md cho 3-5 nhân viên quầy/cửa hàng (chỉ đưa câu trả lời thật vào mục 2.4).", indent_cm=0.7, space_after_pt=3)
+    _add_para(doc, "Bước 5 (Kiểm tra Ẩn danh và nộp sớm): ", "Mở toàn bộ link nộp & quét thử QR bằng Tab Ẩn danh/điện thoại trước khi bấm Submit sớm 4-6 tiếng trước hạn 26/12.", indent_cm=0.7, space_after_pt=3)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out_path))
@@ -768,9 +787,11 @@ def build_update_log(out_path: Path) -> None:
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     out_dir = root / "team_docs"
-    proof_img = root / "proposal_round1" / "figures_color" / "fig5_multitask_mujoco_proof.png"
+    proof_img = root / "proposal_round1" / "figures_bw" / "parcel_safety_proof.png"
     if not proof_img.exists():
-        proof_img = root / "proposal_round1" / "poc_cross_embodiment_proof.png"
+        proof_img = root / "proposal_round1" / "figures_bw" / "two_way_results.png"
+    if not proof_img.exists():
+        proof_img = root / "proposal_round1" / "figures_color" / "fig5_multitask_mujoco_proof.png"
 
     f1 = out_dir / "01_Thu_Moi_GVHD_VNPT_AI_2026.docx"
     f2 = out_dir / "02_Tong_Quan_Du_An_Cho_Thanh_Vien.docx"

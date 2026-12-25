@@ -1,6 +1,8 @@
 # Hướng Dẫn Triển Khai V-Mimic Studio 3D Live (0 USD · Không Cần Thẻ Tín Dụng)
 
-Vì **V-Mimic Studio v9.0** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 Tay Shadow Hand · ±180° Tay Ngửa↔Úp)** + **MediaPipe 2-Hand** + **Browser Webcam WebSocket (`/ws/camera`)** + **Mic Tiếng Việt (`Web Speech API vi-VN`)** + **AI Tự Sửa Sai & Experience Vault Live Recall (`< 2 ms`)** (endpoint `/health` trả về `version: "9.0"`), trong khi Vercel không hỗ trợ thư viện C++ nặng và Hugging Face đã khóa Docker Spaces cho tài khoản PRO, dự án cung cấp sẵn **3 cách triển khai MIỄN PHÍ 100% (không cần thẻ tín dụng)**:
+**V-Mimic Studio (25/12/2026 — `v10.1` + `Parcel Sorting` + nền `v9.0`)** chạy mô phỏng vật lý C++ **MuJoCo** trên CPU/OSMesa gồm **Trạm thiết bị VNPT `v10.1`** (tab `Trạm VNPT (v10.1)`), **Parcel Sorting Franka Panda** (`/static/parcel.html`) và **2 Tay Shadow Hand 48-DOF** (`v9.0` · `/ws/camera` · `Web Speech API vi-VN` · `Experience Vault`). Endpoint `/health` trả về `version: "9.0"`, `v10_engine_version: "10.1.0"`, `v10_ready` và `parcel_ready`. Vì Vercel không hỗ trợ thư viện C++ nặng, dự án cung cấp sẵn **3 cách triển khai MIỄN PHÍ 100% (không cần thẻ tín dụng)**:
+
+> **Cảnh báo Docker/Linux (25/12/2026):** `Dockerfile` hiện chưa cài gói font (`fonts-dejavu-core`) nên `src/parcel_sorting/textures.py` sẽ báo lỗi HTTP 500 khi mở `/static/parcel.html` trên container sạch cho tới khi bổ sung font hoặc fallback `ImageFont.load_default()`. Ngoài ra `src/requirements.txt` thiếu `torch` nên cần cài từ **`src/requirements-v10-cpu.txt`**.
 
 **Trạm Parcel Sorting** (`/static/parcel.html`) hiện nên chạy bằng Cách 1. Lý do nằm ở [bảng cuối trang](#parcel-sorting-chạy-được-ở-cách-nào).
 
@@ -52,7 +54,7 @@ Vì **V-Mimic Studio v9.0** chạy mô phỏng vật lý C++ **MuJoCo 48-DOF (2 
 | Cách | Trạng thái | Cần làm |
 | :--- | :--- | :--- |
 | 1. Cloudflare Tunnel | Nên dùng: server chạy trên chính máy bạn. Hình trực tiếp qua tunnel chưa thử | Thêm `/static/parcel.html` vào sau link `trycloudflare.com`. Mở thử từ điện thoại trước buổi demo |
-| 2. Google Colab | Chưa thử | Notebook tải mã từ `main` trên GitHub, nên phải đưa nhánh mới lên `main` trước. Thêm `'robosuite>=1.4.1,<1.6.0'` vào lệnh cài gói ở ô 1. Thiếu gói này thì API trả 503 kèm lý do |
+| 2. Google Colab | Chưa thử | Notebook hiện mang nhãn `v7.2`, tải mã từ `main` trên GitHub và **thiếu cả `'robosuite>=1.4.1,<1.6.0'` (cho Parcel Sorting, thiếu sẽ trả 503) lẫn `torch` CPU (cho `v10.1` ACT-mini — có thể cài `src/requirements-v10-cpu.txt`)**. |
 | 3. Render Free (512 MB) | Không nên | Server dùng tới 1.355 MB RAM khi đo trên Windows ngày 25/12/2026. Hãy chọn gói từ 2 GB. Chưa thử trên Render |
 
 - Ai có link công khai cũng điều khiển được trạm và tiêu quota Gemini của bạn. Tắt tunnel ngay sau buổi demo.

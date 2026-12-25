@@ -1,40 +1,37 @@
-[MỚI 25/12 - PARCEL SORTING: RA LỆNH BẰNG TIẾNG VIỆT CHO TAY ROBOT PANDA]
-Chào cả team, Studio có thêm một trạm phân loại kiện hàng. Mình nói "đưa K3 qua khay B trước, rồi chuyển sang khay A", LLM tự chọn từng bước, robot làm trong mô phỏng.
+[CẬP NHẬT ĐỒNG BỘ V-MIMIC STUDIO - 25/12/2026 | CÒN 1 NGÀY TRƯỚC HẠN VÒNG 1 (26/12)]
 
-- Cách mở: chạy server rồi mở http://127.0.0.1:8000/static/parcel.html. Lời thoại 2 phút nằm trong V_MIMIC_DEMO_GUIDE.md.
-- Đã đo: 420/420 lượt benchmark held-out đúng kỳ vọng, 0 lượt nguy hiểm. Các lượt này chạy bằng bộ luật offline hoặc kịch bản cố định, không phải Gemini.
-- Gemini thật mới thử 2 câu lệnh, cả hai đều xong. Chưa thử micro với người nói thật.
-- Chưa có: nhận dạng bằng camera, robot thật, VNPT live.
-- Code đang ở nhánh feat/parcel-sorting-pipeline trên GitHub, chưa vào main. Muốn chạy thử: git fetch origin, rồi git checkout feat/parcel-sorting-pipeline. Trạm v10.1 bên dưới không đổi.
+Chào cả team, đã đọc soát toàn bộ code/outputs/tài liệu và đồng bộ lại trọn bộ team_docs/ (01..06 + Zalo này), HANDOVER_A_TO_Z, README, CHANGELOG và các banner trạng thái. Từ giờ cả nhóm thống nhất dùng chung một bộ số & một cổng chạy duy nhất:
 
-----------------------------------------
+1. Ba lớp kết quả hợp nhất trong V-mimic-main (đo tách bạch, không trộn lẫn):
+- Trạm lõi thiết bị VNPT (v10.1, tab "Trạm VNPT (v10.1)"):
+  + Hai chiều trên bố cục mới (tốc độ mang 0,35 m/s): 112/115 (7-DOF GT, sạch 89/115 = 77,4%), 109/113 (6-DOF GT, sạch 82/113), 109/115 (camera RGB-D 1,42 mm, sạch 85/115).
+  + Bị quấy giữa chừng: 44/50 (GT, sạch 23/50) và 42/50 (camera, sạch 16/50) - tăng từ 31/50 ngày 24/12.
+  + An toàn & hỏi lại (I1-I17): E-stop lock-free 400/400 (0 lệnh sau latch, 0 tick), 40/40 đối nghịch đúng, 24/24 xung đột/thiếu khay dừng an toàn (0 tự đổi khay), HTTP 409 SHA-256, BFS P1-P7 (325 trạng thái, 814 chuyển tiếp).
+  + Nói & chỉ tay tấm lót A3 (tay dựng 3D, 20 bố cục): 92/120 trúng (70/80 món, 22/40 khay), 28 không đọc được, 0 nhầm; gói 3 món CLI: đóng đủ 24/25, trả <=2 cm 24/24 GT / 18/24 camera.
+- Mở rộng kho bưu kiện Parcel Sorting (Franka Panda, /static/parcel.html):
+  + Held-out 420/420 (14 kịch bản x 30 seed, 0 nguy hiểm, 0,0 N va chạm khay/vật cản, K1 <= 14,4 N < 18 N), validation 112/112, chặn LLM khai gian & giữ kiện sau E-Stop 30/30 held-out (38/38 tổng).
+  + Lưu ý: 420/420 đo bằng bộ luật offline trên tọa độ MuJoCo (chưa dùng camera). Gemini thật (gemini-3.5-flash-lite) mới thử 2 câu lệnh (5/5 HTTP 200, 1,1-3,9s); gemini-2.5-flash trả HTTP 404.
+- Nền nghiên cứu 5 ngón (v9.0): Shadow Hand 48-DOF (22/30), Kho Tọa độ Vàng (golden_traj.npz, <2 ms), LeRobotDataset v2.1.
+- Kiểm thử tự động (12 tệp): 267/267 theo hồ sơ hợp nhất (122 bài v10.1/v9.0 + 145 bài Parcel Sorting). Lưu ý trung thực: bài cũ test_v60 từng trượt trên máy Python 3.12 Windows (docs/parcel_sorting/BLOCKERS.md).
 
-[CẬP NHẬT V-MIMIC STUDIO v10.1 - ĐÃ ĐỒNG BỘ TRỌN BỘ team_docs/ (01..05)]
-Chào cả team, bộ tài liệu team_docs/ (01..05, thuần trắng đen) và Cẩm nang A-Z vừa được cập nhật từ v9.0 lên phiên bản v10.1 theo nhánh feat/v10.1-audit-driven-upgrade (tách từ baseline v10.0 đóng băng 8eb66bfc):
+2. Hồ sơ & cách chạy thống nhất:
+- proposal_round1/ và web_showcase/index.html ĐÃ viết lại đồng bộ sang câu chuyện 3 lớp (không còn đóng băng ở v9.0).
+- Cài đặt đầy đủ: dùng src\requirements-v10-cpu.txt (không chỉ requirements.txt vì thiếu torch sẽ tắt /api/v10/*).
+- Chạy local chung cổng 8000: .\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000 (tab "Trạm VNPT (v10.1)" tại / và Parcel Sorting tại /static/parcel.html; Dockerfile mặc định 7860).
+- Pháp lý cập nhật: Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 & Nghị định 356/2025/NĐ-CP (hiệu lực 01/01/2026). Tên biến env đúng là VNPT_API_BASE_URL (không phải VNPT_BASE_URL).
 
-1. Những nâng cấp cốt lõi v10.0 -> v10.1 (xử lý/ghi nhận 17 phát hiện kiểm toán I1-I17):
-   - Trạm chuẩn bị thiết bị Internet VNPT (vnpt_modem, power_adapter, cable_pack, sim_kit) dưới quy tắc phân loại thay đổi.
-   - SafeExecutionBoundary thống nhất + E-stop không khóa (lock-free): 400/400 thử nghiệm ngẫu nhiên dừng tại ESTOP (0 lệnh sau latch, 0 tick).
-   - Verified Skill Vault bất biến (SHA-256 bundle): chặn HTTP 409 với kỹ năng REJECTED/DEPRECATED/EXPERIMENTAL hoặc bị sửa quy tắc.
-   - Không tự đổi khay đích (zero silent substitution): 40/40 bố cục đối nghịch suy luận đúng, 24/24 ca xung đột/mơ hồ/thiếu khay/JSON lỗi/phiên cũ dừng an toàn (0 lệnh).
-   - Gắn nhãn nguồn VNPT AI theo từng request (LIVE_VNPT / LOCAL_HEURISTIC / MOCK_CONTRACT).
-   - Kiểm chứng hình thức Python BFS P1-P7 đạt (32 quy tắc, 325 trạng thái, 814 chuyển tiếp; xuất UPPAAL XML).
+3. Giới hạn trung thực cần nhớ khi pitch:
+- Xung >38 N vẫn còn ở 22/40 lượt gắp từ mặt bàn (chỉ 4/75 lượt chuyển khay-khay); nguồn 12V yếu nhất dưới camera (25/29).
+- ACT-mini & Failure Memory chưa vượt bộ lập kế hoạch cố định (McNemar p = 1,000).
+- Chưa có: khóa API VNPT live (VNPTBrain chưa có mock test riêng), người dùng thật (khảo sát/micro/webcam), UPPAAL verifyta (có 2 câu CTL lệch self-loop cần sửa), build Docker sạch (thiếu gói font cho Parcel Sorting), robot thật.
 
-2. Kết quả kiểm chứng & công bố trung thực:
-   - pytest: 48/48 PASS (257,57s, gồm 33 test cũ + 15 test âm v10.1).
-   - Benchmark v10_1_27e9317779: đối soát 480/480 dòng JSONL (0 sai lệch).
-   - Exp A (n=40): ordinary_success 97,5%-100,0% (priv) và 92,5%-95,0% (camera RGB-D 1,42 mm).
-   - Exp D (n=50, 200/200 tiêm lỗi xác thực): phục hồi nâng ordinary_success từ 0,0% lên 62,0%.
-   - ACT-mini (190.373 tham số): tách nguyên episode (6 train / 2 val, 0% rò rỉ), val_loss 0,4119 -> 0,1785.
-   - KẾT QUẢ ÂM CẦN LƯU Ý: clean_completion chỉ đạt 2,5%-5,0% do xung lực va chạm tức thời (> 38 N) của tiếp xúc cứng MuJoCo; ACT và Failure Memory chưa vượt trội baseline cố định (McNemar p = 1,000); Exp C có 14 cảnh báo QACC trên stderr.
-   - CHƯA KIỂM CHỨNG (UNVERIFIED): API VNPT live (chưa có key BTC), nghiên cứu nhân công 5 người x 8 đổi quy tắc (không tuyên bố tiết kiệm nhân công), UPPAAL verifyta chính thức, build Docker sạch, robot thật.
+4. Điểm tự chấm theo thang VNPT AI (xem chi tiết tại team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md):
+- Vòng 1 (Heat It Up): 84,5/100 hiện trạng -> có thể lên 89-92/100 ngay sau khi điền đủ thông tin đội + QR + khảo sát 3-5 nhân viên.
+- Vòng 2 (Hack It Up): sẵn sàng 69,0/100 trước khi có khóa VNPT live ngày 29/12 -> mục tiêu 88-93/100.
 
-3. Trạng thái thư mục & việc cần chốt ngay trước hạn 26/12:
-   - Đã cập nhật v10.1: team_docs/01..05_*.docx, zalo_update_message.txt, HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md.
-   - Giữ nguyên đóng băng: proposal_round1/ (v9.0) và outputs/v10_benchmarks/ (v10.0).
-   - Việc cả đội cần làm:
-     (a) Xác nhận đủ 18 tuổi, điền tên đội/họ tên/MSSV/GVHD vào dấu [...] trong tệp 01 và 03.
-     (b) Rà soát giấy phép/IP (I12) với BTC: chưa có LICENSE gốc, kiểm tra quadprog (GPLv2+), qpsolvers/pynput (LGPLv3).
-     (c) Chạy thử DEMO_GUIDE.md 5 phút tại cổng 7860, tab "Trạm VNPT (v10 Autonomous)".
-     (d) Chốt việc có đồng bộ proposal_round1/ lên v10.1 và commit/push/merge nhánh feat/v10.1-audit-driven-upgrade lên main hay không.
-     (e) Kiểm tra link nộp bằng Tab Ẩn danh và nộp sớm trước hạn 26/12 ít nhất 4-6 tiếng!
+5. Năm việc cả đội làm ngay trước hạn 26/12/2026:
+(1) Xác nhận 100% thành viên đủ 18 tuổi, điền tên đội/GVHD/MSSV vào team_docs/01 và 03.
+(2) Deploy thư mục web_showcase/ lên Vercel/Netlify/GitHub Pages để lấy link HTTPS.
+(3) Chạy src\finalize_submission.py để điền thông tin đội & tạo mã QR trắng đen (kiểm tra sạch chữ "[ĐIỀN", "[Điền" và "[Họ tên" trong Word/Slide, rồi xuất PDF).
+(4) Xem lại video chính V-Mimic_Round1_Pitch_Demo.mp4 (~3m08s, KHÔNG nộp nhầm V-Mimic_PoC_Highlight.mp4) và mở toàn bộ link + quét QR bằng tab Ẩn danh.
+(5) Nếu còn thời gian: gửi survey_validation_questions.md cho 3-5 nhân viên quầy và hỏi BTC tên model VNPT + cách lấy key. Nộp sớm 4-6 tiếng trước hạn 26/12!

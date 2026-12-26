@@ -24,7 +24,7 @@ Nên nộp trước hạn vài tiếng. Các mục đánh dấu **[ĐỘI]** ch�
 - [ ] **[ĐỘI]** Xem và nộp **video chính Vòng 1**: `V-Mimic_Round1_Pitch_Demo.mp4` (~3m08s, Full HD 1080p, bản điện ảnh đã gắn logo V-Mimic mới, sửa phát âm tên thương hiệu, bổ sung hồi Kho kỹ năng & Tọa độ Vàng, bỏ dòng "VNPT - Đề 5" ở màn kết; ghi chú lời đọc bổ sung trong `round1_pitch_voiceover_script.txt`). Bản nén 720p cho trang giới thiệu nằm tại `web_showcase/assets/videos/V-Mimic_Round1_Pitch_Demo.mp4`.
 - [ ] **[ĐỘI]** Bản cắt ngắn 36 giây tại trạm thiết bị: `V-Mimic_Station_Demo.mp4` (960×720, đã lồng thuyết minh tiếng Việt + nhạc nền; bản web tại `web_showcase/assets/videos/V-Mimic_Station_Demo.mp4`). Không nộp `V-Mimic_PoC_Highlight.mp4` làm video chính vì đó là câu chuyện nhà máy của bản v9.0.
 - [ ] **[ĐỘI]** Video phụ dự phòng `V-Mimic_Full_Demo.mp4` (5 phút 26 giây, có phụ đề, không tiếng; lời đọc trong `full_demo_voiceover_script.txt`): để giám khảo xem thêm nếu muốn kiểm tra chi tiết 22 cảnh.
-- [ ] Kiểm tra kết quả kiểm thử tự động (**267/267 đạt**: 122 bài `v10.1/v9.0` + 145 bài `Parcel Sorting`; nên tắt chương trình nặng khác trước khi chạy các bài có giới hạn thời gian):
+- [ ] Kiểm tra kết quả kiểm thử tự động (**268/268 đạt**: 122 bài `v10.1/v9.0` + 146 bài `Parcel Sorting`, gồm test ưu tiên VNPT AI #1 ở chế độ `auto`; nên tắt chương trình nặng khác trước khi chạy các bài có giới hạn thời gian):
 
   ```powershell
   .\.venv\Scripts\python.exe -m pytest tests -q

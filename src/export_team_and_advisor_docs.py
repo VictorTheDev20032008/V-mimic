@@ -306,8 +306,8 @@ def build_advisor_invitation(out_path: Path) -> None:
                 "Nguyên mẫu mô phỏng Physical AI gồm 3 lớp kiểm chứng độc lập: (1) Trạm lõi chuẩn bị thiết bị Internet VNPT (v10.1: modem, nguồn 12V, hộp cáp, SIM) đổi quy tắc bằng tiếng Việt và chỉ tay trên tấm lót A3; (2) Mở rộng kho bưu kiện Franka Panda (Parcel Sorting: 6 kiện, 4 khay, LLM đề xuất bước qua cổng vật lý ngoài LLM); (3) Nền nghiên cứu 5 ngón Shadow Hand 48-DOF và Kho Tọa độ Vàng (v9.0, LeRobotDataset v2.1). Thiết kế cho Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP trên VNPT Cloud.",
             ),
             (
-                "Kết quả kiểm chứng (25/12/2026): ",
-                "Tổng 267/267 bài pytest theo hồ sơ hợp nhất (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12). Trạm lõi v10.1 hai chiều đạt 112/115 (tay 7-DOF, sạch 89/115 = 77,4%), 109/113 (6-DOF, sạch 82/113), 109/115 (camera RGB-D 1,42 mm, sạch 85/115); bị quấy giữa chừng 44/50 (GT) và 42/50 (camera); E-stop không khóa 400/400 (0 lệnh sau latch, 0 tick); dừng hỏi khi xung đột/thiếu khay 24/24; nói và chỉ tay (tay 3D) 92/120 (0 nhầm); bản thử gói 3 món 24/25. Parcel Sorting held-out đạt 420/420 (0 nguy hiểm, 0,0 N va chạm khay/vật cản, K1 <= 14,4 N, chặn LLM khai gian 30/30 held-out / 38/38 tổng).",
+                "Kết quả kiểm chứng (26/12/2026): ",
+                "Tổng 268/268 bài pytest theo hồ sơ hợp nhất (122 bài v10.1/v9.0 + 146 bài Parcel Sorting, gồm test ưu tiên VNPT AI #1 ở chế độ auto; lưu ý bài cũ test_v60 từng trượt trên Python 3.12). Trạm lõi v10.1 hai chiều đạt 112/115 (tay 7-DOF, sạch 89/115 = 77,4%), 109/113 (6-DOF, sạch 82/113), 109/115 (camera RGB-D 1,42 mm, sạch 85/115); bị quấy giữa chừng 44/50 (GT) và 42/50 (camera); E-stop không khóa 400/400 (0 lệnh sau latch, 0 tick); dừng hỏi khi xung đột/thiếu khay 24/24; nói và chỉ tay (tay 3D) 92/120 (0 nhầm); bản thử gói 3 món 24/25. Parcel Sorting held-out đạt 420/420 (0 nguy hiểm, 0,0 N va chạm khay/vật cản, K1 <= 14,4 N, chặn LLM khai gian 30/30 held-out / 38/38 tổng).",
             ),
             (
                 "Phạm vi minh bạch: ",
@@ -464,7 +464,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
             [
                 "Nhánh mở rộng",
                 "Parcel Sorting 7 tầng (Franka Panda)",
-                "Trạm /static/parcel.html gồm 6 kiện (K1-K6, ly thủy tinh K1) và 4 khay. LLM (Gemini/local/VNPT/offline rule) gọi công cụ từng bước, nhưng bị Physics Envelope, E-stop lock-free, Physics Gate và ParcelVault SHA-256 chặn ngoài.",
+                "Trạm /static/parcel.html gồm 6 kiện (K1-K6, ly thủy tinh K1) và 4 khay. LLM (ưu tiên VNPT AI #1 ở chế độ auto, dự phòng local/Gemini/offline rule) gọi công cụ từng bước, nhưng bị Physics Envelope, E-stop lock-free, Physics Gate và ParcelVault SHA-256 chặn ngoài.",
                 "src/parcel_sorting/ (15 mô-đun + __init__.py), parcel.html/js",
             ],
         ],
@@ -486,7 +486,7 @@ def build_member_overview(out_path: Path, proof_img_color: Path) -> None:
     _add_para(
         doc,
         "",
-        "Số liệu dưới đây tổng hợp từ outputs/v10_1_benchmarks/ (bộ 25/12: two_way_results.json, disturbed_results.json, talk_point_results.json, kit_prototype_results.json và bộ kiểm toán 24/12 v10_1_27e9317779 đối soát 480/480 JSONL) cùng outputs/parcel_benchmarks/results.json (532/532 lượt khớp SHA-256). Tổng kiểm thử tự động theo hồ sơ hợp nhất là 267/267 pytest (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12 Windows).",
+        "Số liệu dưới đây tổng hợp từ outputs/v10_1_benchmarks/ (bộ 25/12: two_way_results.json, disturbed_results.json, talk_point_results.json, kit_prototype_results.json và bộ kiểm toán 24/12 v10_1_27e9317779 đối soát 480/480 JSONL) cùng outputs/parcel_benchmarks/results.json (532/532 lượt khớp 1-1). Tổng kiểm thử tự động theo hồ sơ hợp nhất là 268/268 pytest (122 bài v10.1/v9.0 + 146 bài Parcel Sorting, gồm test ưu tiên VNPT AI #1; lưu ý bài cũ test_v60 từng trượt trên Python 3.12 Windows).",
         indent_cm=0.7,
         space_after_pt=4,
     )
@@ -623,13 +623,13 @@ def build_roles_and_roadmap(out_path: Path) -> None:
             [
                 "3. Robot và mô phỏng",
                 "[Điền tên]",
-                "Xác nhận bộ kiểm thử 267/267 pytest (122 v10.1/v9.0 + 145 Parcel Sorting), đối soát outputs/v10_1_benchmarks/ và outputs/parcel_benchmarks/ (--check). Lưu ý kiểm tra lỗi test_v60 trên Python 3.12.",
+                "Xác nhận bộ kiểm thử 268/268 pytest (122 v10.1/v9.0 + 146 Parcel Sorting), đối soát outputs/v10_1_benchmarks/ và outputs/parcel_benchmarks/ (--check). Lưu ý kiểm tra lỗi test_v60 trên Python 3.12.",
                 "Đưa xếp gói 3 món từ CLI vào Studio, làm mềm tiếp xúc kẹp giảm xung >38 N (22/40 lượt gắp mặt bàn), sửa CTL UPPAAL (env_estop_raise) + cài verifyta, sửa các lỗi P0/P1 ở tệp 06.",
             ],
             [
                 "4. Thị giác và giao diện",
                 "[Điền tên]",
-                "Tập kịch bản demo 2 phút trên cổng 8000 (tab Trạm VNPT (v10.1) + /static/parcel.html). Kiểm tra video chính V-Mimic_Round1_Pitch_Demo.mp4, bản 36s V-Mimic_Station_Demo.mp4 và tab Ẩn danh mọi link trước khi nộp.",
+                "Tập kịch bản demo 2 phút trên cổng 8000 (tab Trạm VNPT (Lõi v10.1) + /static/parcel.html). Kiểm tra video chính V-Mimic_Round1_Pitch_Demo.mp4, bản 36s V-Mimic_Station_Demo.mp4 và tab Ẩn danh mọi link trước khi nộp.",
                 "Thử webcam thật trên tấm lót A3 (bắt buộc >90% lần chỉ, <3s), sửa double-binding v10_station.js, CSS styles.css, tooltip parcel.js, XSS app.js, font Linux trong Dockerfile và build Docker sạch.",
             ],
         ],
@@ -671,9 +671,9 @@ def build_roles_and_roadmap(out_path: Path) -> None:
         [
             ("Bước 1 (Vào thư mục dự án): ", 'Set-Location -LiteralPath "<thu_muc_du_an>"'),
             ("Bước 2 (Cài đặt đầy đủ cả v10.1 + Parcel Sorting): ", "uv venv --python 3.10 .venv  ;  uv pip install --python .\\.venv\\Scripts\\python.exe -r src\\requirements-v10-cpu.txt"),
-            ("Bước 3 (Mở Studio cổng 8000): ", ".\\.venv\\Scripts\\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000   (tab Trạm VNPT (v10.1) tại / và Parcel Sorting tại /static/parcel.html)"),
+            ("Bước 3 (Mở Studio cổng 8000): ", ".\\.venv\\Scripts\\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000   (tab Trạm VNPT (Lõi v10.1) tại / và Điều phối Đa kiện tại /static/parcel.html)"),
             ("Bước 4 (Kiểm tra /health): ", "Invoke-RestMethod http://127.0.0.1:8000/health | ConvertTo-Json   (v10_ready: true, v10_engine_version: 10.1.0, parcel_ready: true)"),
-            ("Bước 5 (Kiểm thử tự động 267/267): ", ".\\.venv\\Scripts\\python.exe -m pytest tests\\ -q --basetemp=.venv\\pytest-tmp"),
+            ("Bước 5 (Kiểm thử tự động 268/268): ", ".\\.venv\\Scripts\\python.exe -m pytest tests\\ -q --basetemp=.venv\\pytest-tmp"),
             ("Bước 6 (Đối soát benchmark): ", ".\\.venv\\Scripts\\python.exe -m src.parcel_sorting.benchmark --check  ;  .\\.venv\\Scripts\\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4"),
             ("Bước 7 (Chốt nộp Vòng 1 & tạo QR): ", '.\\.venv\\Scripts\\python.exe src\\finalize_submission.py --team-name "TÊN ĐỘI" --leader "Họ tên - SĐT - Email" --members "A - MSSV; B - MSSV; C - MSSV; D - MSSV" --website-url "https://link-cua-doi"'),
         ],
@@ -709,8 +709,8 @@ def build_update_log(out_path: Path) -> None:
         doc,
         "TÓM TẮT TRẠNG THÁI HIỆN TẠI ĐỂ CẢ ĐỘI NẮM NHANH",
         [
-            ("Trạng thái hợp nhất ngày 25/12/2026: ", "Cả 3 lớp đã nằm chung trong kho mã V-mimic-main: tab Trạm VNPT (v10.1) (hai chiều 112/115, bị quấy 44/50, nói & chỉ tay 92/120, gói 3 món CLI 24/25), mở rộng Parcel Sorting Franka Panda (held-out 420/420, 0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 30/30 held-out / 38/38 tổng, Gemini live 5/5 HTTP 200 cho 2 câu lệnh) và nền 5 ngón Shadow Hand 48-DOF / Kho Tọa độ Vàng (v9.0). Tuân thủ thiết kế theo Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP. Tổng kiểm thử theo hồ sơ hợp nhất: 267/267 pytest (122 bài v10.1/v9.0 + 145 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12)."),
-            ("Đồng bộ hồ sơ & kết quả chấm điểm VNPT AI: ", "proposal_round1/ và web_showcase/index.html đã được viết lại đồng bộ sang câu chuyện 3 lớp (không còn đóng băng ở v9.0). Đánh giá nội bộ (team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md): Vòng 1 hiện đạt 84,5/100 (lên 89-92/100 khi điền chỗ trống + QR + khảo sát); mức sẵn sàng Vòng 2 đạt 69,0/100 trước khi có khóa API VNPT live ngày 29/12."),
+            ("Trạng thái hợp nhất ngày 26/12/2026: ", "Cả 3 lớp đã nằm chung và đồng bộ trên main: tab Trạm VNPT (Lõi v10.1) (hai chiều 112/115, bị quấy 44/50, nói & chỉ tay 92/120, gói 3 món CLI 24/25), mở rộng Parcel Sorting Franka Panda đặt VNPT AI ưu tiên #1 ở chế độ auto (held-out 420/420, 0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 30/30 held-out / 38/38 tổng, Gemini live 5/5 HTTP 200 cho 2 câu lệnh) và nền 5 ngón Shadow Hand 48-DOF / Kho Tọa độ Vàng (v9.0). Tuân thủ thiết kế theo Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP. Tổng kiểm thử theo hồ sơ hợp nhất: 268/268 pytest (122 bài v10.1/v9.0 + 146 bài Parcel Sorting; lưu ý bài cũ test_v60 từng trượt trên Python 3.12)."),
+            ("Đồng bộ hồ sơ & kết quả chấm điểm VNPT AI: ", "proposal_round1/ (DOCX song ngữ + 12 Slide VNPT Deep-Blue mới + video điện ảnh 3m12s + video trạm 36s) và web_showcase/index.html đã được đồng bộ 100% số liệu. Đánh giá nội bộ (team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md): Vòng 1 hiện đạt 85,5/100 (lên 89,5-93/100 khi điền chỗ trống + QR + khảo sát); mức sẵn sàng Vòng 2 đạt 69,5/100 trước khi có khóa API VNPT live ngày 29/12."),
             ("Giới hạn trung thực & việc cần chốt trước 26/12: ", "Xung >38 N còn ở 22/40 lượt gắp mặt bàn (vs 4/75 khay-khay); ACT/Failure Memory chưa hơn planner cố định (p = 1,0); Parcel Sorting chưa dùng camera; chưa có API VNPT live, verifyta, người dùng thật hay robot thật. Việc gấp: deploy web_showcase/, chạy finalize_submission.py (điền [ĐIỀN / [Họ tên & tạo QR), xác nhận >=18 tuổi, và nộp sớm trước hạn 26/12."),
         ],
         font_size_pt=9.9,
@@ -758,8 +758,8 @@ def build_update_log(out_path: Path) -> None:
             ],
             [
                 "Parcel Sorting\n& Kiểm toán",
-                "25/12/2026\n(Franka Panda)",
-                "Chế độ Parcel Sorting (/static/parcel.html): 6 kiện, 4 khay, LLM từng bước (Gemini/local/VNPT/rule), Physics Envelope, E-stop lock-free, Physics Gate, ParcelVault SHA-256. 145/145 test đạt (tổng 267/267); benchmark held-out 420/420 (0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 38/38); Gemini live 5/5 HTTP 200 (2 lệnh). Đã hoàn tất kiểm toán chéo toàn bộ code/docs và đồng bộ team_docs/01..06.",
+                "25 - 26/12/2026\n(Đồng bộ Vòng 1)",
+                "Chế độ Parcel Sorting (/static/parcel.html): 6 kiện, 4 khay, LLM từng bước (26/12 đảo VNPT AI ưu tiên #1 ở auto), Physics Envelope, E-stop lock-free, Physics Gate, ParcelVault SHA-256. 146/146 test đạt (tổng 268/268); benchmark held-out 420/420 (0 nguy hiểm, K1 <= 14,4 N, chặn khai gian 38/38); Gemini live 5/5 HTTP 200 (2 lệnh). Đã hoàn tất kiểm toán chéo toàn bộ code/docs, thiết kế lại 12 Slide VNPT Deep-Blue và đồng bộ 100% số liệu Proposal/Slide/Web/team_docs.",
             ],
         ],
         col_widths_cm=[2.2, 2.7, 11.6],

@@ -63,11 +63,11 @@ Chế độ này tách khỏi Studio v9.0 và trạm thiết bị VNPT v10.1. S�
 Cài đặt đầy đủ cho **cả `v10.1` lẫn `Parcel Sorting`** dùng **`src\requirements-v10-cpu.txt`** (có sẵn PyTorch CPU; cài riêng `src\requirements.txt` sẽ thiếu `torch` và làm tắt `/api/v10/*`). Khuyến nghị chạy local thống nhất trên cổng **`8000`** cho cả hai trạm (riêng `Dockerfile` mặc định cổng **`7860`**):
 
 ```powershell
-# Mở Studio (dùng chung cổng 8000): tab "Trạm VNPT (v10.1)" tại http://127.0.0.1:8000
-# và Parcel Sorting tại http://127.0.0.1:8000/static/parcel.html
+# Mở Studio (dùng chung cổng 8000): tab "Trạm VNPT (Lõi v10.1)" tại http://127.0.0.1:8000
+# và Điều phối Đa kiện · Khiên Vật Lý (Parcel Sorting) tại http://127.0.0.1:8000/static/parcel.html
 .\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000
 
-# Chạy bộ kiểm thử (hồ sơ hợp nhất: 267/267 = 122 v10.1/v9.0 + 145 Parcel Sorting)
+# Chạy bộ kiểm thử (hồ sơ hợp nhất: 268/268 = 122 v10.1/v9.0 + 146 Parcel Sorting)
 # Lưu ý: bài cũ test_v60 từng trượt trên Python 3.12 Windows (docs/parcel_sorting/BLOCKERS.md)
 .\.venv\Scripts\python.exe -m pytest tests -q --basetemp=.venv\pytest-tmp
 

@@ -619,55 +619,57 @@ def build_deck(out_path: Path, two_way: dict[str, Any], team: dict[str, Any]) ->
     _textbox(s, 0.85, 6.46, 11.63, 0.48, "Lịch 4 ngày: 29/12 Nối VNPT API & tấm lót  →  30/12 Ghép Khiên & gói 3 món  →  31/12 Thử 5 người  →  01–02/01 Đo & nộp sớm", size=12.5, bold=True, color=CYAN, align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
 
     # =========================================================================
-    # SLIDE 11 — QUY MÔ & KINH TẾ (Khối lồng 24,8tr → 10tr → Kho gom + TAM/SAM)
+    # SLIDE 11 — QUY MÔ & KINH TẾ (Đồng bộ 100% với Proposal & Hình 6)
     # =========================================================================
     s = _new_slide(prs, bg)
-    _add_header(s, "Thị trường & Kinh tế", "Bắt đầu từ kho gom thiết bị VNPT", 11, "Triển khai tại kho gom cho nhiều quầy giúp đạt điểm hòa vốn nhanh, rồi mở rộng ra bán lẻ.")
+    _add_header(s, "Thị trường & Kinh tế", "Bắt đầu từ kho gom thiết bị VNPT", 11, "Triển khai tại kho gom cho nhiều quầy giúp đạt điểm hòa vốn nhanh, rồi mở rộng ra kho bưu kiện.")
 
-    # Trái: Đồ họa khối lồng trực quan kiểu VNPT Deep-Blue
+    # Trái: 2 chỉ số bối cảnh VN 2025-2026 + Điểm khởi đầu hòa vốn
     _rect(s, 0.65, 1.95, 6.20, 4.88, CARD_BG, border_rgb=CARD_BORDER, border_pt=1.2, rounded=True, radius=0.08)
-    _textbox(s, 0.95, 2.15, 5.6, 0.78, "~24,8 triệu", size=42, bold=True, color=WHITE)
-    _textbox(s, 0.95, 2.94, 5.6, 0.36, "thuê bao băng rộng cố định cả nước (SGGP, VnEconomy)", size=13, color=SOFT_TEXT)
 
-    _rect(s, 1.45, 3.48, 5.05, 3.05, VNPT_BLUE, border_rgb=CYAN, border_pt=1.5, rounded=True, radius=0.09)
-    _textbox(s, 1.75, 3.68, 4.4, 0.78, "~10 triệu", size=40, bold=True, color=WHITE)
-    _textbox(s, 1.75, 4.44, 4.4, 0.36, "thuê bao dùng cáp quang VNPT", size=14, color=SOFT_TEXT)
+    _rect(s, 0.90, 2.18, 5.70, 1.32, VNPT_BLUE, border_rgb=CYAN, border_pt=1.4, rounded=True, radius=0.10)
+    _textbox(s, 1.15, 2.24, 5.20, 0.68, "~8,5 triệu", size=38, bold=True, color=WHITE)
+    _textbox(s, 1.15, 2.94, 5.20, 0.44, "thuê bao FTTH VNPT (#1 thị phần · phủ 63 tỉnh · VNPT/SGGP)", size=12.5, color=SOFT_TEXT)
 
-    _rect(s, 2.45, 5.00, 3.78, 1.28, CARD_BG, border_rgb=MINT, border_pt=1.5, rounded=True, radius=0.14)
-    _textbox(s, 2.65, 5.10, 3.40, 0.38, "Điểm khởi đầu: 1 kho gom", size=15, bold=True, color=MINT)
-    _textbox(s, 2.65, 5.48, 3.40, 0.34, "Hòa vốn ~131 bộ/ngày (giả định)", size=13.5, bold=True, color=WHITE)
-    _textbox(s, 2.65, 5.84, 3.40, 0.32, "Trạm 150 trđ/36th · 3 phút/bộ · 70%", size=11, color=MUTED)
+    _rect(s, 0.90, 3.68, 5.70, 1.32, CARD_BG_HI, border_rgb=ELECTRIC, border_pt=1.2, rounded=True, radius=0.10)
+    _textbox(s, 1.15, 3.74, 5.20, 0.68, "4,2 tỷ bưu gửi/năm", size=32, bold=True, color=CYAN)
+    _textbox(s, 1.15, 4.44, 5.20, 0.44, "tại Việt Nam năm 2025 (+27% · Bộ Công Thương / VECOM)", size=12.5, color=SOFT_TEXT)
+
+    _rect(s, 0.90, 5.18, 5.70, 1.42, CARD_BG, border_rgb=MINT, border_pt=1.5, rounded=True, radius=0.12)
+    _textbox(s, 1.15, 5.26, 5.20, 0.38, "Điểm khởi đầu: 1 kho gom VNPT", size=15.5, bold=True, color=MINT)
+    _textbox(s, 1.15, 5.66, 5.20, 0.36, "Hòa vốn ~131 bộ/ngày (giả định minh họa)", size=14, bold=True, color=WHITE)
+    _textbox(s, 1.15, 6.06, 5.20, 0.34, "Trạm 150 trđ/36th · 3 phút/bộ · hiệu suất 70% · lương tối thiểu +7,2%", size=11, color=MUTED)
 
     # Phải: 2 thẻ gọn (TAM-SAM-SOM + Mô hình kinh doanh, Mở rộng 5 ngón & Rủi ro)
     _rect(s, 7.15, 1.95, 5.53, 2.30, CARD_BG, border_rgb=CARD_BORDER, border_pt=1.2, rounded=True, radius=0.08)
     _textbox(s, 7.42, 2.12, 5.0, 0.38, "Quy mô thị trường (TAM – SAM – SOM)", size=16.5, bold=True, color=CYAN)
-    tb = _textbox(s, 7.42, 2.60, 5.0, 1.52)
+    tb = _textbox(s, 7.42, 2.58, 5.05, 1.56)
     p = tb.text_frame.paragraphs[0]
-    _run(p, "• TAM (Toàn cầu): ", 13.5, bold=True, color=WHITE)
-    _run(p, "1,31 tỷ USD (2026), CAGR 24,5%.", 13.5, color=SOFT_TEXT)
+    _run(p, "• TAM (2026): ", 13.0, bold=True, color=WHITE)
+    _run(p, "Cobot 2,3–4,0 tỷ · Physical AI 6,4–42 tỷ USD.", 13.0, color=SOFT_TEXT)
     p2 = tb.text_frame.add_paragraph()
-    p2.space_before = Pt(9)
-    _run(p2, "• SAM (VN & ASEAN): ", 13.5, bold=True, color=WHITE)
-    _run(p2, "85–120 tr USD · mật độ 23–58/10k (IFR).", 13.5, color=SOFT_TEXT)
+    p2.space_before = Pt(8)
+    _run(p2, "• SAM (VN & ASEAN): ", 13.0, bold=True, color=WHITE)
+    _run(p2, "~85–120 tr USD/năm · IFR 162/10k.", 13.0, color=SOFT_TEXT)
     p3 = tb.text_frame.add_paragraph()
-    p3.space_before = Pt(9)
-    _run(p3, "• SOM (24–36 tháng): ", 13.5, bold=True, color=WHITE)
-    _run(p3, "30–50 trạm/khách hàng B2B đầu tiên.", 13.5, color=SOFT_TEXT)
+    p3.space_before = Pt(8)
+    _run(p3, "• SOM (24–36 tháng): ", 13.0, bold=True, color=WHITE)
+    _run(p3, "20–40 trạm kho VNPT & bưu kiện.", 13.0, color=SOFT_TEXT)
 
     _rect(s, 7.15, 4.50, 5.53, 2.33, CARD_BG, border_rgb=MINT, border_pt=1.2, rounded=True, radius=0.08)
     _textbox(s, 7.42, 4.66, 5.0, 0.38, "Kinh doanh, Mở rộng & Rủi ro", size=16.5, bold=True, color=MINT)
-    tb2 = _textbox(s, 7.42, 5.14, 5.0, 1.56)
+    tb2 = _textbox(s, 7.42, 5.12, 5.05, 1.58)
     p = tb2.text_frame.paragraphs[0]
-    _run(p, "• Thuê bao: ", 13.5, bold=True, color=WHITE)
-    _run(p, "3 trđ/tháng + VNPT Cloud/AI (Docker 0$).", 13.5, color=SOFT_TEXT)
+    _run(p, "• Thuê bao: ", 13.0, bold=True, color=WHITE)
+    _run(p, "3–15 trđ/trạm/tháng + VNPT Cloud/AI.", 13.0, color=SOFT_TEXT)
     p2 = tb2.text_frame.add_paragraph()
-    p2.space_before = Pt(9)
-    _run(p2, "• Mở rộng: ", 13.5, bold=True, color=WHITE)
-    _run(p2, "Kho VNPT → Bán lẻ → Lab 5 ngón (Shadow).", 13.5, color=SOFT_TEXT)
+    p2.space_before = Pt(8)
+    _run(p2, "• Mở rộng: ", 13.0, bold=True, color=WHITE)
+    _run(p2, "Kho VNPT → Bưu kiện → Lab 5 ngón (Shadow).", 13.0, color=SOFT_TEXT)
     p3 = tb2.text_frame.add_paragraph()
-    p3.space_before = Pt(9)
-    _run(p3, "• Rủi ro: ", 13.5, bold=True, color=WHITE)
-    _run(p3, "Thử tay thật sau thi · Thay GPL trước khi bán.", 13.5, color=SOFT_TEXT)
+    p3.space_before = Pt(8)
+    _run(p3, "• Rủi ro: ", 13.0, bold=True, color=WHITE)
+    _run(p3, "Thử tay thật sau thi · Thay GPL trước khi bán.", 13.0, color=SOFT_TEXT)
 
     # =========================================================================
     # SLIDE 12 — ĐỘI NGŨ & QUÉT MÃ SHOWCASE

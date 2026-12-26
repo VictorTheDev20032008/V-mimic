@@ -14,7 +14,7 @@ Nhân viên điểm giao dịch VNPT (mạng băng rộng cố định số 1 Vi
 
 **V-Mimic để nhân viên dạy robot một lần, rồi đổi việc bằng tiếng Việt mà không viết code.** Khi câu lệnh mơ hồ hoặc trái với thao tác đã dạy, robot dừng và hỏi lại chứ không đoán. Toàn bộ dữ liệu hình ảnh, giọng nói đặt trên hạ tầng **VNPT Cloud** theo **Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15** và **Nghị định 356/2025/NĐ-CP** (hiệu lực 01/01/2026).
 
-Nền tảng **V-Mimic — Tay nghề ở lại** gồm **3 lớp kiểm chứng độc lập** (tổng **`267/267` bài kiểm thử tự động đạt** trong mô phỏng MuJoCo), nối liền từ giữ tay nghề bàn tay người sang vận hành kho bưu kiện và điểm giao dịch:
+Nền tảng **V-Mimic — Tay nghề ở lại** gồm **3 lớp kiểm chứng độc lập** (tổng **`268/268` bài kiểm thử tự động đạt** trong mô phỏng MuJoCo), nối liền từ giữ tay nghề bàn tay người sang vận hành kho bưu kiện và điểm giao dịch:
 
 * **Trạm lõi thiết bị VNPT (`v10.1`, xem video trạm 36 giây):** dạy một lần từ bàn vào khay đỏ, tự chuyển hai chiều đỏ ↔ xanh trên bố cục chưa gặp đạt **`112/115`** (tay 7 bậc), **`109/113`** (tay 6 bậc), **`109/115`** (camera RGB-D); **`24/24`** tình huống khó dừng để hỏi; **`400/400`** lần dừng khẩn không lọt lệnh.
 * **Mở rộng kho bưu kiện (`Parcel Sorting`, `/static/parcel.html`, chiếu trong video chính):** cánh tay Franka Panda chia 6 kiện vào 4 khay theo lệnh đa chặng bằng LLM có cổng vật lý chặn ngoài — **`420/420`** lượt held-out đạt (`0` nguy hiểm, `0,0 N` va chạm khay/vật cản), **`30/30` held-out** (`38/38` tính cả `8` lượt validation) chặn LLM khai gian và giữ kiện sau E-Stop; đã thử Gemini thật `5/5` HTTP 200 (2 câu lệnh).
@@ -140,7 +140,7 @@ Thử chiều ngược đã làm lộ 3 lỗi mà bài đo 1 chiều bỏ sót: 
 
 ### 5.4. Mở rộng đa trạm (`Parcel Sorting`) & nền 5 ngón (`v9.0`)
 
-Để chứng minh cùng triết lý cổng an toàn tách ngoài LLM mở rộng thẳng sang **kho bưu kiện / TMĐT (4,2 tỷ bưu gửi/năm)**, đội đã tích hợp trạm độc lập **`Parcel Sorting`** (`/static/parcel.html`): cánh tay **Franka Panda** chia 6 kiện vào 4 khay theo lệnh đa chặng (*"Đưa K3 qua khay B trước, rồi chuyển sang khay A"*), hỗ trợ Gemini / LLM cục bộ / VNPT / bộ luật offline.
+Để chứng minh cùng triết lý cổng an toàn tách ngoài LLM mở rộng thẳng sang **kho bưu kiện / TMĐT (4,2 tỷ bưu gửi/năm)**, đội đã tích hợp trạm độc lập **`Parcel Sorting`** (`/static/parcel.html`): cánh tay **Franka Panda** chia 6 kiện vào 4 khay theo lệnh đa chặng (*"Đưa K3 qua khay B trước, rồi chuyển sang khay A"*), đặt **VNPT AI ưu tiên số 1** ở chế độ `auto` (dự phòng LLM cục bộ / Gemini / bộ luật offline).
 
 [FIGURE:parcel_safety_proof.png|Hình 5. Ảnh thật MuJoCo trạm Franka Panda Parcel Sorting (trái) và tổng hợp kiểm chứng an toàn độc lập trên cả hai trạm (phải).]
 
@@ -228,6 +228,6 @@ Kết quả chỉ rõ nên bắt đầu tại **kho/trung tâm gom thiết bị 
 | Robot và mô phỏng | [Điền họ tên - MSSV] | Kỹ năng, phục hồi, an toàn, Parcel Sorting, đo lường |
 | Thị giác và giao diện | [Điền họ tên - MSSV] | Tay chỉ, Studio, Showcase, video |
 
-Nguyên mẫu, bộ đo và **`267` bài kiểm thử tự động** (`122` v10.1/v9.0 + `145` Parcel Sorting) nằm trong kho mã của đội. Bảng kết quả mục 5.1 và 5.4 tái lập được bằng một lệnh.
+Nguyên mẫu, bộ đo và **`268` bài kiểm thử tự động** (`122` v10.1/v9.0 + `146` Parcel Sorting) nằm trong kho mã của đội. Bảng kết quả mục 5.1 và 5.4 tái lập được bằng một lệnh.
 
 [QR:qr_showcase_bw.png|Quét mã QR mở V-Mimic Showcase Portal: video thuyết minh, số liệu kiểm chứng và mã nguồn.]

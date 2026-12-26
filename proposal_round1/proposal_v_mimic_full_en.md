@@ -13,7 +13,7 @@ Staff at VNPT service points (Vietnam's #1 fixed broadband provider, **~8.5M FTT
 
 **V-Mimic lets staff teach a robot once, then re-task it in Vietnamese without code.** When instructions are vague or conflict with what was taught, the robot pauses and asks instead of guessing. All video and speech processing runs domestically on **VNPT Cloud**, designed for **Vietnam's Law on Personal Data Protection No. 91/2025/QH15** and **Decree 356/2025/ND-CP** (effective 01/01/2026).
 
-The platform unifies **three independently verified simulation modules** (**`267/267` automated tests passing** in MuJoCo):
+The platform unifies **three independently verified simulation modules** (**`268/268` automated tests passing** in MuJoCo):
 
 * **Core VNPT Station (`v10.1`):** taught once from table to red tray, transfers both ways (red ↔ blue) on unseen layouts: **`112/115`** (7-DOF), **`109/113`** (6-DOF), **`109/115`** (RGB-D camera); **`24/24`** ambiguous/conflict cases paused; **`400/400`** lock-free emergency stops let zero commands through.
 * **Parcel Sorting Extension (`/static/parcel.html`, featured in the main film):** Franka Panda sorting 6 parcels across 4 trays from multi-stage Vietnamese commands via an LLM guarded by an external physics layer — **`420/420`** held-out trials (`0` unsafe, `0.0 N` tray/obstacle collision), **`30/30` held-out** (`38/38` incl. `8` validation runs) hijacked-LLM false claims rejected and zero-drop E-Stop; live Gemini smoke test `5/5` HTTP 200 (2 commands).
@@ -139,7 +139,7 @@ Testing the reverse leg caught three defects missed earlier: (1) **Dropped modem
 
 ### 5.4. Scalability extension (`Parcel Sorting`) & `v9.0` foundation
 
-To demonstrate the same external safety-gate pattern scaling to **e-commerce / postal hubs (4.2B parcels/year)**, we integrated an independent **`Parcel Sorting`** station (`/static/parcel.html`): a **Franka Panda** arm sorting 6 parcels into 4 trays from multi-stage Vietnamese commands via Gemini / local LLM / VNPT / offline rule brain.
+To demonstrate the same external safety-gate pattern scaling to **e-commerce / postal hubs (4.2B parcels/year)**, we integrated an independent **`Parcel Sorting`** station (`/static/parcel.html`): a **Franka Panda** arm sorting 6 parcels into 4 trays from multi-stage Vietnamese commands prioritizing **VNPT AI #1** in `auto` mode (with local LLM / Gemini / offline rule fallback).
 
 [FIGURE:parcel_safety_proof.png|Figure 5. Real MuJoCo capture of Franka Panda Parcel Sorting (left) and independent safety checks across both stations (right).]
 
@@ -227,6 +227,6 @@ This points to **central hubs serving multiple counters**, not single small coun
 | Robotics & simulation | [Điền họ tên - MSSV] | Skills, recovery, safety, Parcel Sorting, benchmarks |
 | Vision & interface | [Điền họ tên - MSSV] | Pointing, Studio, Showcase, video |
 
-The prototype, benchmarks and **`267` automated tests** (`122` v10.1/v9.0 + `145` Parcel Sorting) reside in the team repository. Tables in sections 5.1 and 5.4 are reproducible with one command.
+The prototype, benchmarks and **`268` automated tests** (`122` v10.1/v9.0 + `146` Parcel Sorting) reside in the team repository. Tables in sections 5.1 and 5.4 are reproducible with one command.
 
 [QR:qr_showcase_bw.png|Scan to open V-Mimic Showcase Portal: narrated video, verified benchmarks and source links.]

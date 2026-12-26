@@ -95,35 +95,4 @@ Cài đặt đầy đủ cho **cả `v10.1` lẫn `Parcel Sorting`** dùng **`sr
 4. Giữ yên ngón tay ở modem, nói "bỏ cái này", rồi giữ yên ở khay và nói "vào đây". Không có webcam thì nói "chuyển modem sang khay xanh".
 5. Robot nhắc lại lệnh. Nói "đúng rồi" hoặc bấm **Đồng ý, chạy**. Sau đó thử "chuyển nó sang khay đỏ", "làm ngược lại" và "dừng".
 
----
 
-## ⏱️ Đồng Hồ Đếm Ngược Quan Trọng (Timeline Chính Thức)
-
-> [!CAUTION]
-> **Cập nhật 25/12/2026 — chỉ còn 1 ngày trước hạn nộp Vòng 1 (26/12/2026)!** Vòng 2 (*Hack It Up*) diễn ra trong 4 ngày sau công bố Top 20 (**29/12/2026 → 02/01/2027**). Xem ngay danh sách việc cần làm & điểm tự chấm tại [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md) và [CHECKLIST_NOP_BAI_VONG_1.md](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md).
-
-| Mốc thời gian | Sự kiện | Sản phẩm cần chốt |
-| :--- | :--- | :--- |
-| **22/12/2026** | Khai mạc & mở cổng nộp bài Vòng 1 | Chốt đăng ký đội (không đổi thành viên sau xác nhận), kiểm tra danh mục API chính thức trên `vnptai.io/sovereign-intelligence-now`. |
-| **26/12/2026** | **Đóng cổng đăng ký & nộp bài Vòng 1 (Heat It Up)** | Nộp Proposal (`.docx` + `Slide`) chuẩn 100 điểm + **Video PoC 2–3 phút** (khuyến khích mạnh để bứt phá vào Top 20). |
-| **27/12/2026** | Chấm bài Vòng 1 | Chạy trước pipeline PoC (MediaPipe/WiLoR + MuJoCo + LeRobot) để tiết kiệm thời gian cho Vòng 2. |
-| **29/12/2026** | **Công bố Top 20** vào Vòng 2 (*Hack It Up*) | Nhận API Key VNPT AI chính thức, bước vào sprint hoàn thiện MVP 96 giờ. |
-| **02/01/2027** | **Đóng cổng nộp bài Vòng 2 (Hack It Up)** | Nộp MVP hoàn chỉnh vận hành E2E + Video Demo + Tài liệu kỹ thuật (lưu ý: **nộp sớm trước hạn để có lợi thế tie-breaker** và dự phòng lỗi!). |
-| **04/01/2027** | **Công bố Top 05** vào Chung kết | Tinh chỉnh Pitch Deck, diễn tập Demo + Q&A phản biện. |
-| **07/01/2027** | **Vòng Chung kết & Lễ trao giải** | Thuyết trình, Live Demo & bảo vệ sản phẩm trước Hội đồng Giám khảo. |
-
----
-
-## 🎯 Nguyên tắc làm hồ sơ
-
-1. **Bám đề 05:** điểm giao dịch và cửa hàng đứng trước; nhà máy chỉ là hướng mở rộng.
-2. **VNPT AI làm việc thật:** SmartVoice nghe, VNPT LLM hiểu quy tắc, SmartVision bảo vệ khuôn mặt. Tên model LLM phải lấy đúng từ danh mục BTC công bố.
-3. **Mô hình ngôn ngữ không điều khiển động cơ:** nó chỉ đề xuất quy tắc, cổng an toàn quyết định lệnh nào được chạy.
-4. **Chỉ nêu số đã đo:** kèm số lượt, khoảng tin cậy và ghi rõ đo trong mô phỏng. Phần chưa làm thì nói là chưa làm.
-5. **Dữ liệu cá nhân:** theo Luật số 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
-
----
-
-## ⚡ Việc còn lại trước hạn 26/12/2026
-
-Xem [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md). Các mục có nhãn **[ĐỘI]** chỉ đội làm được: tên đội, thành viên và MSSV, link trang giới thiệu, khảo sát thật, giấy phép mã nguồn.

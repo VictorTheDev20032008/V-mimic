@@ -1,6 +1,6 @@
 """Các bộ não điều khiển sau một giao diện chung: `brain.decide(convo) -> Reply(name, args, audit)`.
 
-Adapter thật: Gemini REST gốc, LLM cục bộ (OpenAI-compatible), VNPT V Swift, bộ luật dự phòng tiếng Việt,
+Adapter thật: VNPT V Swift (ưu tiên số 1 ở chế độ auto), LLM cục bộ (OpenAI-compatible), Gemini REST gốc, bộ luật dự phòng tiếng Việt,
 phát lại từ Vault, kịch bản cố định (test/benchmark). `BrainChain` chuyển sang bộ não kế tiếp khi bộ não hiện tại hỏng
 và ghi lý do vào `ProviderAudit`; một phiên không bao giờ quay ngược lại bộ não đã hỏng.
 """
@@ -21,7 +21,7 @@ from .config import BIN_BY_ID, BINS, LLM, PARCEL_BY_ID, PARCELS, ROOT_DIR, LLMSe
 from .controller_tools import PICKUP_ZONE, function_declarations, json_protocol_prompt, system_prompt
 from .schemas import ProviderAudit, ProviderMode
 
-LLM_LABELS = ("gemini", "local", "vnpt")  # thứ tự thử ở chế độ auto
+LLM_LABELS = ("vnpt", "local", "gemini")  # thứ tự thử ở chế độ auto: ưu tiên VNPT AI có chủ quyền
 GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 

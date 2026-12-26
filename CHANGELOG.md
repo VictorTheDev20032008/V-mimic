@@ -5,6 +5,14 @@
 
 ---
 
+## Chuẩn hóa Vòng 1 & Thiết kế lại 12 Slide tối giản VNPT Deep-Blue (26/12/2026)
+* **Đặt VNPT AI làm ưu tiên số 1 trong chế độ `auto` (`src/parcel_sorting/llm_client.py`, `config.py`, `.env.example`):** Đổi thứ tự `LLM_LABELS` thành `("vnpt", "local", "gemini")` đúng chủ đề *"Sovereign Intelligence, NOW!"* và bổ sung bài test tự động `test_auto_mode_prioritizes_vnpt_ai_over_local_and_gemini` (tổng kho đạt **`268/268` ca pytest PASS**).
+* **Thống nhất điều hướng 1 nền tảng (`src/studio_ui/index.html`, `parcel.html`):** Phân rõ 3 phân hệ (*Trạm VNPT Lõi v10.1*, *Điều phối Đa kiện · Khiên Vật Lý*, *Lab 5 Ngón R&D*).
+* **Thiết kế lại toàn bộ 12 Slide tối giản, thuần tiếng Việt (`src/export_pitch_pptx.py` → `Slide_V-Mimic_Studio_VNPT_AI_2026.pptx` & `.pdf`):** Cắt giảm ~65% chữ, nền VNPT Deep-Blue, đồ họa dữ liệu tối giản, bổ sung đủ bảng So sánh cạnh tranh (Slide 3), `LeRobot v2.1` (Slide 5), kết quả 2 chiều `109/115` + `85/115` sạch & thanh trung thực giới hạn (Slide 7), `400/400` E-Stop & `42/50` sự cố (Slide 8), Khiên Panda `420/420` & `0,0 N` (Slide 9), MVP gói 3 món (Slide 10), và `TAM–SAM–SOM` + `131 bộ/ngày` + Lab 5 ngón (Slide 11).
+* **Video Trạm VNPT có giọng đọc tiếng Việt Neural TTS:** Xuất `proposal_round1/V-Mimic_Station_Demo_Voiced.mp4` (`34,85s`, `vi-VN-NamMinhNeural`) và đồng bộ lên `web_showcase/assets/videos/V-Mimic_Station_Demo.mp4`.
+
+---
+
 ## Parcel Sorting (25/12/2026): ra lệnh bằng tiếng Việt cho Franka Panda, LLM chọn từng bước
 * **Trang mới `/static/parcel.html`:** trạm giao nhận mô phỏng với 6 kiện, 4 khay, cánh tay Franka Panda, 4 góc camera. Mở từ link **Parcel Sorting** trong Studio.
 * **LLM tự quyết từng bước** (`src/parcel_sorting/`): Gemini, LLM cục bộ, VNPT, hoặc bộ luật offline khi không có mạng. Màn hình luôn ghi ai đang quyết định.

@@ -580,6 +580,29 @@ def test_local_llm_uses_the_json_protocol_and_is_audited_as_local(world):
     assert report.status == "completed" and {a.mode for a in report.provider_audit} == {"LOCAL_LLM"}
 
 
+def test_auto_mode_prioritizes_vnpt_ai_over_local_and_gemini():
+    from types import SimpleNamespace
+
+    from src.parcel_sorting.config import LLMSettings
+    from src.parcel_sorting.llm_client import LLM_LABELS, BrainFactory
+
+    assert LLM_LABELS == ("vnpt", "local", "gemini")
+    settings = LLMSettings(
+        provider="auto",
+        gemini_model="gemini-3.5-flash-lite",
+        local_base_url="http://127.0.0.1:11434/v1",
+        local_model="qwen2.5:7b-instruct",
+        gemini_api_key="test-key",
+    )
+    live_vnpt = SimpleNamespace(live_mode=True, model_swift="v-swift")
+    st_live = BrainFactory(vnpt_adapter=live_vnpt).status(settings)
+    assert st_live["active"] == "vnpt" and st_live["mode"] == "LIVE_VNPT"
+
+    off_vnpt = SimpleNamespace(live_mode=False, model_swift="v-swift")
+    st_fallback = BrainFactory(vnpt_adapter=off_vnpt).status(settings)
+    assert st_fallback["active"] == "local" and st_fallback["mode"] == "LOCAL_LLM"
+
+
 # -- Bộ luật dự phòng tiếng Việt -----------------------------------------------
 
 

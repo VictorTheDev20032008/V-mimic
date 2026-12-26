@@ -31,3 +31,7 @@ outputs/v10_vault/
 # Parcel Sorting: texture sinh tự động & kho kinh nghiệm cục bộ
 outputs/parcel_assets/
 outputs/parcel_vault/
+
+# Auto-generated slide intermediate graphics & bulky local draft videos (> 50–100 MB GitHub limit)
+proposal_round1/figures_color/_slide_gen/
+v-mimic-thuyet-minh*.mp4

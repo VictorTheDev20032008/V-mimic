@@ -216,7 +216,7 @@ VAULT = VaultPolicy()
 # 6. BỘ NÃO LLM (khoá bí mật và tên model đọc từ .env)
 # =============================================================================
 
-PROVIDERS = ("auto", "gemini", "local", "vnpt", "rule")
+PROVIDERS = ("auto", "vnpt", "local", "gemini", "rule")
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_LOCAL_MODEL = "qwen2.5:7b-instruct"
 

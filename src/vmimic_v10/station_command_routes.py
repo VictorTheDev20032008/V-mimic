@@ -20,6 +20,14 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from .kit_studio import (
+    _KIT_REVERSE_RE,
+    _is_kit_sentence,
+    KitRegistry,
+    KitTrialLogger,
+    execute_kit_on_station,
+    parse_kit_command,
+)
 from .perception import ObservationMode
 from .pointing import (
     FRONT_CORNERS,
@@ -46,16 +54,52 @@ class CommandState:
         self.lock = threading.Lock()
         self.tracker = PointingTracker()
         self.finger = FingertipFinder()
+        self.kit_registry = KitRegistry()
+        self.kit_trials = KitTrialLogger()
         self.last_move: dict[str, Any] | None = None
+        self.last_move_t: float = 0.0
+        self.last_kit_run: dict[str, Any] | None = None
+        self.last_kit_run_t: float = 0.0
         self.forget()
 
     def forget(self) -> None:
         """The scene was rebuilt: earlier commands no longer describe it."""
         with self.lock:
             self.proposal: dict[str, Any] | None = None
+            self.kit_proposal: dict[str, Any] | None = None
             self.draft: tuple[float, str | None, str | None] = (0.0, None, None)
             self.last_move = None
+            self.last_move_t = 0.0
+            self.last_kit_run = None
+            self.last_kit_run_t = 0.0
             self.tracker.clear()
+
+
+class KitProposeReq(BaseModel):
+    text_vi: str = Field(default="", max_length=400)
+    kit_name: str | None = Field(default=None, max_length=80)
+    items: list[str] | None = Field(default=None, max_length=4)
+    tray_id: str | None = Field(default=None, max_length=32)
+    action: str | None = Field(default=None, max_length=16)  # pack | return
+    word_ages_s: list[float] | None = Field(default=None, max_length=200)
+
+
+class KitRunReq(BaseModel):
+    proposal_id: str
+    observation_mode: ObservationMode = "RGB_CAMERA_PERCEPTION"
+
+
+class KitTrialLogReq(BaseModel):
+    participant_id: str = Field(min_length=1, max_length=40)
+    kit_name: str = Field(min_length=1, max_length=80)
+    n_items: int = Field(ge=1, le=4)
+    pointing_hits: int = Field(ge=0, le=10)
+    pointing_total: int = Field(ge=0, le=10)
+    response_ms: float = Field(ge=0.0, le=60000.0)
+    motion_before_confirm: int = Field(default=0, ge=0, le=10)
+    packed_ok: bool = False
+    returned_ok: bool | None = None
+    notes: str = Field(default="", max_length=300)
 
 
 class CommandReq(BaseModel):
@@ -90,6 +134,7 @@ def add_command_routes(
             station.safety.trigger_estop("Spoken stop command")
             with cmd.lock:
                 cmd.proposal = None
+                cmd.kit_proposal = None
             return {"status": "stop", "message_vi": 'Đã dừng khẩn cấp. Bấm "Xóa E-STOP" khi an toàn để robot chạy lại.'}
         now = time.monotonic()
         if not station.last_scene["trays"] and not station.lock.locked():
@@ -108,17 +153,71 @@ def add_command_routes(
                 draft_obj=draft_obj if fresh else None,
                 draft_tray=draft_tray if fresh else None,
             )
+            last_kit = dict(cmd.last_kit_run) if cmd.last_kit_run else None
+            last_kit_t = cmd.last_kit_run_t
+            last_move_t = cmd.last_move_t
         reply = understand(req.text_vi, scene, req.word_ages_s)
 
         if station.lock.locked():
             return {"status": "busy", "message_vi": 'Robot đang bận, lúc này chỉ nhận lệnh "dừng".'}
 
+        # Route spoken kit creation / recall / kit-reverse cleanly through parse_kit_command (0 robot motion)
+        txt_low = (req.text_vi or "").strip().lower()
+        wants_kit_reverse = bool(
+            last_kit is not None
+            and _KIT_REVERSE_RE.search(txt_low)
+            and (scene.last_move is None or last_kit_t >= last_move_t or "gói" in txt_low or "chỗ cũ" in txt_low)
+        )
+        if reply.status not in ("stop", "yes", "no", "rule") and (
+            _is_kit_sentence(req.text_vi, cmd.kit_registry) or wants_kit_reverse
+        ):
+            out = parse_kit_command(
+                req.text_vi,
+                scene,
+                cmd.kit_registry,
+                req.word_ages_s,
+                last_kit_run=last_kit,
+            )
+            with cmd.lock:
+                cmd.proposal = None
+                cmd.draft = (0.0, None, None)
+                if out["status"] == "proposed_kit":
+                    pid = uuid.uuid4().hex
+                    cmd.kit_proposal = {
+                        "id": pid,
+                        "t": now,
+                        "kit_name": out["kit_name"],
+                        "items": list(out["items"]),
+                        "tray_id": out["tray_id"],
+                        "action": out["action"],
+                    }
+                    out["proposal_id"] = pid
+                else:
+                    cmd.kit_proposal = None
+            return out
+
         with cmd.lock:
             waiting = cmd.proposal if cmd.proposal and now - cmd.proposal["t"] < PROPOSAL_TTL_S else None
+            waiting_kit = cmd.kit_proposal if cmd.kit_proposal and now - cmd.kit_proposal["t"] < PROPOSAL_TTL_S else None
             if reply.status == "yes":
+                if waiting_kit is not None and (waiting is None or waiting_kit["t"] >= waiting["t"]):
+                    return {
+                        "status": "approved_kit",
+                        "message_vi": "",
+                        "proposal_id": waiting_kit["id"],
+                        "kit_name": waiting_kit["kit_name"],
+                        "action": waiting_kit["action"],
+                        "items": list(waiting_kit["items"]),
+                        "tray_id": waiting_kit["tray_id"],
+                    }
                 if waiting is None:
                     return {"status": "ask", "message_vi": "Không có lệnh nào đang chờ đồng ý."}
                 return {"status": "approved", "message_vi": "", "proposal_id": waiting["id"]}
+            if reply.status == "no":
+                cmd.proposal = None
+                cmd.kit_proposal = None
+                cmd.draft = (0.0, None, None)
+                return _reply(reply)
             if reply.status == "rule":  # the page passes it on to /clarify, which changes the skill taught last
                 latest = station.current_skill.primary_object_id if station.current_skill is not None else None
                 if latest is None or reply.obj_id not in (None, latest):
@@ -128,6 +227,7 @@ def add_command_routes(
             if reply.status == "not_understood":  # maybe background talk: keep whatever is waiting
                 return _reply(reply)
             cmd.proposal = None
+            cmd.kit_proposal = None
             cmd.draft = (now, reply.obj_id, reply.tray_id) if reply.status == "ask" else (0.0, None, None)
             if reply.status != "proposed":
                 return _reply(reply, obj_id=reply.obj_id, tray_id=reply.tray_id)
@@ -182,6 +282,126 @@ def add_command_routes(
                 taught.skill, tray_id=tray_id, observation_mode=req.observation_mode, bundle_digest=digest, channel=gate["channel"]
             )
 
+    @router.get("/kits")
+    def v10_list_kits() -> dict[str, Any]:
+        return {
+            "kits": cmd.kit_registry.list_kits(),
+            "trial_summary": cmd.kit_trials.summary(),
+        }
+
+    @router.post("/kit/propose")
+    def v10_kit_propose(req: KitProposeReq) -> dict[str, Any]:
+        """Creates a multi-item kit proposal (pack or LIFO return) with ZERO robot motion."""
+        if says_stop(req.text_vi):
+            station.safety.trigger_estop("Spoken stop command")
+            with cmd.lock:
+                cmd.kit_proposal = None
+                cmd.proposal = None
+            return {"status": "stop", "motion_executed": False, "message_vi": 'Đã dừng khẩn cấp. Bấm "Xóa E-STOP" khi an toàn để robot chạy lại.'}
+        now = time.monotonic()
+        if not station.last_scene["trays"] and not station.lock.locked():
+            with station.lock:
+                station.ensure_env()
+        with cmd.lock:
+            scene = Scene(
+                objects=station.last_scene["objects"],
+                trays=station.last_scene["trays"],
+                holds=list(cmd.tracker.holds),
+                now=now,
+                taught=frozenset(station.library),
+                last_move=cmd.last_move,
+            )
+            last_kit = dict(cmd.last_kit_run) if cmd.last_kit_run else None
+        out = parse_kit_command(
+            req.text_vi,
+            scene,
+            cmd.kit_registry,
+            req.word_ages_s,
+            last_kit_run=last_kit,
+            explicit_items=req.items,
+            explicit_kit_name=req.kit_name,
+            explicit_tray_id=req.tray_id,
+            explicit_action=req.action,
+        )
+        if out["status"] == "proposed_kit":
+            pid = uuid.uuid4().hex
+            with cmd.lock:
+                cmd.kit_proposal = {
+                    "id": pid,
+                    "t": now,
+                    "kit_name": out["kit_name"],
+                    "items": list(out["items"]),
+                    "tray_id": out["tray_id"],
+                    "action": out["action"],
+                }
+            out["proposal_id"] = pid
+        else:
+            with cmd.lock:
+                cmd.kit_proposal = None
+        return out
+
+    @router.post("/kit/run")
+    def v10_kit_run(req: KitRunReq) -> dict[str, Any]:
+        """Executes ONLY the explicitly approved kit proposal through SafeExecutionBoundary."""
+        with station.lock:
+            with cmd.lock:
+                todo, cmd.kit_proposal = cmd.kit_proposal, None
+            if todo is None or todo["id"] != req.proposal_id or time.monotonic() - todo["t"] > PROPOSAL_TTL_S:
+                raise HTTPException(status_code=409, detail="Đề xuất gói không còn hiệu lực. Anh/chị đề xuất lại.")
+            if station.safety.is_stopped_or_cancelled():
+                raise HTTPException(status_code=409, detail='Robot đang dừng hoặc E-STOP. Bấm "Xóa E-STOP" hoặc "Reset" trước.')
+            if todo["action"] == "pack":
+                cmd.kit_registry.save_kit(todo["kit_name"], todo["items"], tray_id=todo["tray_id"], source="studio_confirmed")
+            home_poses = None
+            box_xy_hint = None
+            with cmd.lock:
+                if todo["action"] == "return" and cmd.last_kit_run:
+                    home_poses = cmd.last_kit_run.get("home_poses")
+                    bxy = cmd.last_kit_run.get("box_xy")
+                    if bxy and len(bxy) >= 2:
+                        box_xy_hint = (float(bxy[0]), float(bxy[1]))
+            station.running_job = True
+            try:
+                result = execute_kit_on_station(
+                    station,
+                    todo["items"],
+                    todo["tray_id"],
+                    todo["action"],
+                    req.observation_mode,
+                    home_poses=home_poses,
+                    kit_name=todo["kit_name"],
+                    box_xy_hint=box_xy_hint,
+                )
+            finally:
+                station.running_job = False
+            with cmd.lock:
+                if todo["action"] == "pack":
+                    packed_ok = [r["obj_id"] for r in result.get("items", []) if r.get("passed")]
+                    if packed_ok:
+                        cmd.last_kit_run = {
+                            "kit_name": todo["kit_name"],
+                            "items": packed_ok,
+                            "tray_id": todo["tray_id"],
+                            "box_xy": result.get("box_xy"),
+                            "home_poses": result["home_poses"],
+                        }
+                        cmd.last_kit_run_t = time.monotonic()
+                elif result["all_passed"]:
+                    cmd.last_kit_run = None
+                elif cmd.last_kit_run:
+                    returned_ok = {r["obj_id"] for r in result.get("items", []) if r.get("passed")}
+                    remaining = [oid for oid in cmd.last_kit_run.get("items", []) if oid not in returned_ok]
+                    if remaining:
+                        cmd.last_kit_run["items"] = remaining
+                    else:
+                        cmd.last_kit_run = None
+            return result
+
+    @router.post("/kit/trial_log")
+    def v10_kit_trial_log(req: KitTrialLogReq) -> dict[str, Any]:
+        entry = cmd.kit_trials.record(**req.model_dump())
+        return {"recorded": entry, "trial_summary": cmd.kit_trials.summary()}
+
     @router.post("/point/corners")
     def v10_point_corners(req: CornersReq) -> dict[str, Any]:
         with cmd.lock:
@@ -225,6 +445,9 @@ def add_command_routes(
     @router.get("/point/mat", response_class=HTMLResponse)
     def v10_point_mat() -> str:
         """A3 sheet to print: the table as it is now, with the four numbered corners to mark on the webcam picture."""
+        if not station.last_scene["trays"] and not station.lock.locked():
+            with station.lock:
+                station.ensure_env()
         w, h, edge = 390.0, 267.0, 15.0
         per_m = w / (MAT_Y[1] - MAT_Y[0])
         shapes = []

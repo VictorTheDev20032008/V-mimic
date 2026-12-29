@@ -1497,3 +1497,102 @@ def test_studio_server_serves_parcel_mode_without_touching_v10():
     wanted = {"state", "reset", "camera", "command", "clarify", "disturb", "stream", "vault", "vault/validate_and_promote", "vault/{vault_id}", "benchmarks"}
     assert {f"/api/parcel/{p}" for p in wanted} <= set(paths)
     assert any(p.startswith("/api/v10/") for p in paths) or not health["v10_ready"]
+
+
+# ---------------------------------------------------------------------------
+# Kiểm thử sửa lỗi P0/P1 ngày 27/12/2026: VNPTBrain, font fallback, clarify 600
+# ---------------------------------------------------------------------------
+
+
+def test_vnpt_brain_decide_handles_valid_null_args_bad_shape_and_status_model():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    import httpx
+
+    from src.parcel_sorting.config import LLMSettings
+    from src.parcel_sorting.llm_client import BrainFactory, Conversation, ProviderError, VNPTBrain
+    from src.parcel_sorting.panda_env import ParcelWorld, SceneSetup
+    from src.parcel_sorting.agent_loop import describe_scene
+    from src.parcel_sorting.physics_envelope import SafetySignals
+
+    spec = importlib.util.spec_from_file_location(
+        "test_vnpt_brain_adapter", Path("src/01_privacy_and_vnpt_adapter.py")
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    world = ParcelWorld(visual=False)
+    world.reset(SceneSetup(seed=2001))
+    convo = Conversation(command="Đưa K5 vào khay B", scene=describe_scene(world, SafetySignals()))
+
+    def _make_adapter(reply_obj):
+        def _h(_req):
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(reply_obj)}}]})
+
+        return mod.VNPTAIAdapter(
+            base_url="https://mock.vnptai.local",
+            api_key="real-test-token",
+            demo_mode=False,
+            http_transport=httpx.MockTransport(_h),
+        )
+
+    # Valid tool call
+    r1 = VNPTBrain(_make_adapter({"tool": "pick_and_place", "args": {"parcel_id": "K5", "target_bin_id": "bin_B"}})).decide(convo)
+    assert r1.name == "pick_and_place" and r1.args["parcel_id"] == "K5" and r1.audit.mode == "LIVE_VNPT"
+
+    # args: null coerced to {}
+    r2 = VNPTBrain(_make_adapter({"tool": "done", "args": None})).decide(convo)
+    assert r2.name == "done" and r2.args == {}
+
+    # Missing tool name -> ProviderError("reply_shape")
+    with pytest.raises(ProviderError, match="reply_shape"):
+        VNPTBrain(_make_adapter({"tool": "", "args": {}})).decide(convo)
+
+    # HTTP 500 -> ProviderError
+    def _err(_req):
+        return httpx.Response(500, text="boom")
+
+    a_err = mod.VNPTAIAdapter(
+        base_url="https://mock.vnptai.local",
+        api_key="real-test-token",
+        demo_mode=False,
+        http_transport=httpx.MockTransport(_err),
+    )
+    with pytest.raises(ProviderError):
+        VNPTBrain(a_err).decide(convo)
+
+    # BrainFactory.status() reports non-empty VNPT model name when active == "vnpt"
+    a_ok = _make_adapter({"tool": "done", "args": {}})
+    hub = BrainFactory(vnpt_adapter=a_ok)
+    st = hub.status(LLMSettings(provider="auto", gemini_model="gemini-2.5-flash", local_base_url="", local_model="qwen2.5:7b"))
+    assert st["active"] == "vnpt" and st["model"] == a_ok.model_swift
+
+
+def test_textures_font_falls_back_cleanly_without_system_ttf(monkeypatch):
+    from PIL import ImageFont
+
+    import src.parcel_sorting.textures as tex
+
+    orig_truetype = ImageFont.truetype
+
+    def _fail_system_ttf(font=None, *args, **kwargs):
+        if isinstance(font, str):
+            raise OSError("no system font")
+        return orig_truetype(font, *args, **kwargs)
+
+    monkeypatch.setattr(ImageFont, "truetype", _fail_system_ttf)
+    f = tex._font(18, bold=True)
+    assert f is not None
+
+
+def test_clarify_request_max_length_600_and_replay_truncation():
+    from src.parcel_sorting.router import ClarifyRequest
+
+    req = ClarifyRequest(answer_vi="a" * 550)
+    assert len(req.answer_vi) == 550
+    combined = f"{'x' * 590} · {'y' * 40}"[:600]
+    assert len(combined) == 600

@@ -4,9 +4,14 @@ __pycache__
 *.pyc
 .pytest_cache
 .env
+tools
 proposal_round1
 team_docs
 web_showcase
 outputs/studio_run
+outputs/v10_benchmarks
+outputs/parcel_assets
 *.docx
 *.pptx
+*.mp4
+v-mimic-thuyet-minh*

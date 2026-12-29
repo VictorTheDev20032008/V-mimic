@@ -9,6 +9,7 @@
     bool holding = false;
     bool at_target = false;
     bool timed_out = false;
+    urgent broadcast chan estop_tick;
     clock t_task;
   </declaration>
   <template>
@@ -35,13 +36,13 @@
     <transition><source ref="id7"/><target ref="id7"/><label kind="comments">env_estop_raise</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
     <transition><source ref="id0"/><target ref="id10"/><label kind="comments">env_estop_raise_idle_pause</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
     <transition><source ref="id8"/><target ref="id10"/><label kind="comments">env_estop_raise_idle_pause</label><label kind="guard">!estop</label><label kind="assignment">estop = true</label></transition>
-    <transition><source ref="id1"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id2"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id3"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id4"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id5"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id6"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
-    <transition><source ref="id7"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label></transition>
+    <transition><source ref="id1"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id2"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id3"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id4"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id5"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id6"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
+    <transition><source ref="id7"/><target ref="id10"/><label kind="comments">estop_override</label><label kind="guard">estop</label><label kind="synchronisation">estop_tick!</label></transition>
     <transition><source ref="id10"/><target ref="id10"/><label kind="comments">estop_hold</label><label kind="guard">estop</label></transition>
     <transition><source ref="id10"/><target ref="id9"/><label kind="comments">estop_clear</label><label kind="guard">estop</label><label kind="assignment">estop = false</label></transition>
     <transition><source ref="id11"/><target ref="id0"/><label kind="comments">terminal_idle_reset</label><label kind="guard">!estop</label><label kind="assignment">retries = 0, human_in_zone = false, holding = false, at_target = false, timed_out = false, t_task = 0</label></transition>
@@ -77,8 +78,8 @@
     <transition><source ref="id5"/><target ref="id11"/><label kind="comments">verify_success</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !holding &amp;&amp; at_target</label></transition>
     <transition><source ref="id5"/><target ref="id6"/><label kind="comments">verify_fail</label><label kind="guard">!estop &amp;&amp; !human_in_zone</label></transition>
     <transition><source ref="id6"/><target ref="id7"/><label kind="comments">schedule_recovery</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; retries &lt; MAX_RETRIES</label><label kind="assignment">retries++</label></transition>
-    <transition><source ref="id6"/><target ref="id9"/><label kind="comments">retries_exhausted</label><label kind="guard">!estop &amp;&amp; retries &gt;= MAX_RETRIES</label></transition>
-    <transition><source ref="id7"/><target ref="id1"/><label kind="comments">recovery_plan_ready</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label></transition>
+    <transition><source ref="id6"/><target ref="id9"/><label kind="comments">retries_exhausted</label><label kind="guard">!estop &amp;&amp; retries &gt;= MAX_RETRIES</label><label kind="assignment">human_in_zone = false, timed_out = false</label></transition>
+    <transition><source ref="id7"/><target ref="id1"/><label kind="comments">recovery_plan_ready</label><label kind="guard">!estop &amp;&amp; !human_in_zone &amp;&amp; !timed_out</label><label kind="assignment">at_target = false</label></transition>
     <transition><source ref="id7"/><target ref="id9"/><label kind="comments">recovery_abort</label><label kind="guard">!estop</label></transition>
   </template>
   <system>Supervisor = VMimicSupervisor(); system Supervisor;</system>

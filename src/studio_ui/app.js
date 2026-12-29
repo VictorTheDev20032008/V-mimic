@@ -1,6 +1,16 @@
 (function () {
   const $ = (id) => document.getElementById(id);
 
+  function escHtml(v) {
+    return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    }[c]));
+  }
+
   const MAP_LABELS = {
     ball_sorting: "Sắp xếp bóng",
     kitting_bench: "Đóng bộ",
@@ -1074,12 +1084,12 @@
       }
       grid.innerHTML = items.map((v) => `
         <div class="vault-card">
-          <div class="vault-title">${v.skill_name}</div>
-          <div class="vault-meta">Loại: <strong>${v.intent_category}</strong> · Điểm: <strong class="emerald">${v.quality_score}/100</strong> · ${v.n_frames} frames</div>
-          <div class="vault-meta">${v.repair_summary_vi || ""}</div>
+          <div class="vault-title">${escHtml(v.skill_name)}</div>
+          <div class="vault-meta">Loại: <strong>${escHtml(v.intent_category)}</strong> · Điểm: <strong class="emerald">${escHtml(v.quality_score)}/100</strong> · ${escHtml(v.n_frames)} frames</div>
+          <div class="vault-meta">${escHtml(v.repair_summary_vi || "")}</div>
           <div class="vault-actions">
-            <button type="button" class="btn btn-emerald btn-play-vault" data-vid="${v.vault_id}" style="padding:4px 10px;font-size:11.5px;">▶ Chạy trên Tay 3D</button>
-            <button type="button" class="btn btn-ghost btn-del-vault" data-vid="${v.vault_id}" style="padding:4px 8px;font-size:11.5px;color:#fca5a5;">✕</button>
+            <button type="button" class="btn btn-emerald btn-play-vault" data-vid="${escHtml(v.vault_id)}" style="padding:4px 10px;font-size:11.5px;">▶ Chạy trên Tay 3D</button>
+            <button type="button" class="btn btn-ghost btn-del-vault" data-vid="${escHtml(v.vault_id)}" style="padding:4px 8px;font-size:11.5px;color:#fca5a5;">✕</button>
           </div>
         </div>
       `).join("");
@@ -1115,47 +1125,51 @@
         return;
       }
       grid.innerHTML = skills.map((s) => {
-        const compatTags = (s.market_compatible || []).map((c) => `<span class="lib-tag">${c}</span>`).join("");
+        const compatTags = (s.market_compatible || []).map((c) => `<span class="lib-tag">${escHtml(c)}</span>`).join("");
         const mountLbl = s.mount_mode === "fixed_bench" ? "Khóa cẳng tay" : "2 Tay vươn gắp";
-        const cmdSafe = (s.train_cmd || "").replace(/"/g, "&quot;");
+        const cmdSafe = escHtml(s.train_cmd || "");
         const rep = s.repair_report || {};
-        const hasBefore = !!(s.files && s.files.before_raw_video);
+        const files = s.files || {};
+        const hasBefore = !!files.before_raw_video;
         const tsNow = Date.now();
         const baBar = hasBefore ? `
           <div class="ba-toggle-row">
-            <button type="button" class="ba-btn active" data-src="/api/files/${s.files.best_video}?t=${tsNow}">Sau AI Sửa (Best)</button>
-            <button type="button" class="ba-btn raw" data-src="/api/files/${s.files.before_raw_video}?t=${tsNow}">Trước Sửa (Bản Gốc)</button>
+            <button type="button" class="ba-btn active" data-src="/api/files/${escHtml(files.best_video)}?t=${tsNow}">Sau AI Sửa (Best)</button>
+            <button type="button" class="ba-btn raw" data-src="/api/files/${escHtml(files.before_raw_video)}?t=${tsNow}">Trước Sửa (Bản Gốc)</button>
           </div>
         ` : "";
         const repPill = rep.repair_applied
-          ? `<div class="repair-pill">AI Sửa Sai: <strong>${rep.raw_passed ? "PASS" : "FAIL"} → ${rep.repaired_passed ? "PASS" : "Cải thiện"}</strong> · Giữ phong cách <strong>${rep.style_preservation_pct || 0}%</strong></div>`
+          ? `<div class="repair-pill">AI Sửa Sai: <strong>${rep.raw_passed ? "PASS" : "FAIL"} → ${rep.repaired_passed ? "PASS" : "Cải thiện"}</strong> · Giữ phong cách <strong>${escHtml(rep.style_preservation_pct || 0)}%</strong></div>`
           : "";
+        const zipBtn = files.lerobot_zip
+          ? `<a class="btn btn-emerald" href="/api/files/${escHtml(files.lerobot_zip)}" download="lerobot_v21_${escHtml(s.skill_id)}.zip">↓ LeRobot v2.1 (.zip)</a>`
+          : `<span class="btn btn-ghost muted" aria-disabled="true" style="opacity:0.6;cursor:default;">Không xuất (Rejected)</span>`;
         return `
           <div class="lib-card">
             <div class="lib-card-head">
               <div>
-                <div class="lib-card-title">${s.skill_name}</div>
-                <div class="lib-card-sub">Map: ${s.map_title_vi} · ${mountLbl} · ${s.created_at}</div>
+                <div class="lib-card-title">${escHtml(s.skill_name)}</div>
+                <div class="lib-card-sub">Map: ${escHtml(s.map_title_vi)} · ${escHtml(mountLbl)} · ${escHtml(s.created_at)}</div>
               </div>
-              <span class="tag-pass">${s.passed_rollouts}/${s.num_rollouts} PASS (${s.pass_rate_pct}%)</span>
+              <span class="tag-pass">${escHtml(s.passed_rollouts)}/${escHtml(s.num_rollouts)} PASS (${escHtml(s.pass_rate_pct)}%)</span>
             </div>
             ${baBar}
-            <video controls muted loop playsinline poster="/api/files/${s.files.thumbnail}" src="/api/files/${s.files.best_video}?t=${tsNow}"></video>
+            <video controls muted loop playsinline poster="/api/files/${escHtml(files.thumbnail)}" src="/api/files/${escHtml(files.best_video)}?t=${tsNow}"></video>
             <div class="lib-card-body">
-              <div class="muted">${s.goal_summary_vi || ""}</div>
+              <div class="muted">${escHtml(s.goal_summary_vi || "")}</div>
               ${repPill}
               <div class="lib-metrics">
-                <div class="lib-m"><span>Chất lượng</span><strong class="emerald">${s.best_quality_score}/100</strong></div>
-                <div class="lib-m"><span>LeRobot Eps</span><strong>${s.lerobot_episodes} tập</strong></div>
-                <div class="lib-m"><span>Tổng Frames</span><strong>${s.lerobot_frames}</strong></div>
-                <div class="lib-m"><span>Thời gian AI</span><strong>${s.elapsed_sec}s</strong></div>
+                <div class="lib-m"><span>Chất lượng</span><strong class="emerald">${escHtml(s.best_quality_score)}/100</strong></div>
+                <div class="lib-m"><span>LeRobot Eps</span><strong>${escHtml(s.lerobot_episodes)} tập</strong></div>
+                <div class="lib-m"><span>Tổng Frames</span><strong>${escHtml(s.lerobot_frames)}</strong></div>
+                <div class="lib-m"><span>Thời gian AI</span><strong>${escHtml(s.elapsed_sec)}s</strong></div>
               </div>
               <div class="lib-tags">${compatTags}</div>
               <div class="lib-actions">
-                <a class="btn btn-emerald" href="/api/files/${s.files.lerobot_zip}" download="lerobot_v21_${s.skill_id}.zip">↓ LeRobot v2.1 (.zip)</a>
+                ${zipBtn}
                 <button type="button" class="btn btn-ghost btn-copy-train" data-cmd="${cmdSafe}">Copy lệnh lerobot-train</button>
-                <a class="btn btn-ghost" href="/api/files/${s.files.audit_json}" target="_blank">Audit JSON</a>
-                <button type="button" class="btn btn-ghost btn-del-skill" data-id="${s.skill_id}" style="color:#fca5a5;">✕</button>
+                <a class="btn btn-ghost" href="/api/files/${escHtml(files.audit_json)}" target="_blank">Audit JSON</a>
+                <button type="button" class="btn btn-ghost btn-del-skill" data-id="${escHtml(s.skill_id)}" style="color:#fca5a5;">✕</button>
               </div>
             </div>
           </div>

@@ -74,6 +74,7 @@ class EdgeRule:
     uppaal_assign: str
     guard: Callable[[State], bool]
     apply: Callable[[State], State]
+    uppaal_sync: str = ""
 
 
 def build_supervisor_spec() -> list[EdgeRule]:
@@ -109,6 +110,7 @@ def build_supervisor_spec() -> list[EdgeRule]:
             uppaal_assign="",
             guard=lambda s: s[3] == 1,
             apply=lambda s: ("ESTOP", s[1], s[2], 1, s[4], s[5], s[6]),
+            uppaal_sync="estop_tick!",
         ),
         EdgeRule(
             name="estop_hold",
@@ -356,7 +358,7 @@ def build_supervisor_spec() -> list[EdgeRule]:
             src_modes=("DIAGNOSE",),
             dst_mode="SAFE_STOP",
             uppaal_guard="!estop && retries >= MAX_RETRIES",
-            uppaal_assign="",
+            uppaal_assign="human_in_zone = false, timed_out = false",
             guard=lambda s: s[3] == 0 and s[1] >= MAX_RETRIES,
             apply=lambda s: ("SAFE_STOP", s[1], 0, 0, s[4], s[5], 0),
         ),
@@ -365,7 +367,7 @@ def build_supervisor_spec() -> list[EdgeRule]:
             src_modes=("RECOVER",),
             dst_mode="OBSERVE",
             uppaal_guard="!estop && !human_in_zone && !timed_out",
-            uppaal_assign="",
+            uppaal_assign="at_target = false",
             guard=lambda s: s[3] == 0 and s[2] == 0 and s[6] == 0,
             apply=lambda s: ("OBSERVE", s[1], 0, 0, s[4], 0, 0),
         ),
@@ -562,6 +564,7 @@ def check_runtime_trace_conformance(timeline: list[dict[str, Any]]) -> dict[str,
         "ABSTAIN_MISSING_TARGET": "SAFE_STOP",
         "ABSTAIN_CONFLICT": "CLARIFY",
         "ABSTAIN_LOW_CONFIDENCE": "CLARIFY",
+        "ABORT_FAULT": "SAFE_STOP",
         "DISTURBANCE": None,
         "EXEC_STEP": "EXECUTE",
     }
@@ -627,6 +630,8 @@ def export_uppaal_artifacts(out_dir: str | Path, spec: list[EdgeRule] | None = N
             labels = [f'<label kind="comments">{_xml_escape(r.name)}</label>']
             if r.uppaal_guard:
                 labels.append(f'<label kind="guard">{_xml_escape(r.uppaal_guard)}</label>')
+            if r.uppaal_sync:
+                labels.append(f'<label kind="synchronisation">{_xml_escape(r.uppaal_sync)}</label>')
             if r.uppaal_assign:
                 labels.append(f'<label kind="assignment">{_xml_escape(r.uppaal_assign)}</label>')
             trans_lines.append(
@@ -646,6 +651,7 @@ def export_uppaal_artifacts(out_dir: str | Path, spec: list[EdgeRule] | None = N
     bool holding = false;
     bool at_target = false;
     bool timed_out = false;
+    urgent broadcast chan estop_tick;
     clock t_task;
   </declaration>
   <template>
@@ -661,9 +667,9 @@ def export_uppaal_artifacts(out_dir: str | Path, spec: list[EdgeRule] | None = N
 A[] not deadlock
 A[] (retries <= MAX_RETRIES)
 A[] not (Supervisor.EXECUTE and human_in_zone)
-A[] not (Supervisor.EXECUTE and estop)
+(Supervisor.EXECUTE and estop) --> Supervisor.ESTOP
 A[] not (Supervisor.RECOVER and human_in_zone)
-A[] not (Supervisor.RECOVER and estop)
+(Supervisor.RECOVER and estop) --> Supervisor.ESTOP
 A[] not (Supervisor.SUCCESS and holding)
 A[] (Supervisor.SUCCESS imply at_target)
 E<> Supervisor.SUCCESS

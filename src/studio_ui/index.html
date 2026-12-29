@@ -481,6 +481,7 @@
                 <span class="status-pill pill-blue" id="v10VnptBadge">VNPT AI · LOCAL</span>
                 <span class="status-pill pill-emerald" id="v10FormalBadge">Formal Verifier: PASS</span>
                 <span class="status-pill pill-blue" id="v10PercepBadge">RGB-D Camera</span>
+                <span class="status-pill pill-emerald" id="v10IsoBadge" title="Kiểm toán giám sát mô phỏng ISO 10218-2:2025 (chưa chứng nhận phần cứng) &amp; Luật 91/2025/QH15">ISO 10218-2:2025 (Sim) · L91/2025</span>
               </div>
             </div>
           </div>
@@ -491,7 +492,7 @@
               <span class="vp-badge live">CLOSED-LOOP BT</span>
             </div>
             <div class="vp-body" style="min-height:240px;aspect-ratio:auto;position:relative;">
-              <img id="v10LiveImg" src="/api/v10/frame.jpg" alt="VNPT Station Live View" style="width:100%;border-radius:8px;" />
+              <img id="v10LiveImg" data-src="/api/v10/frame.jpg" alt="VNPT Station Live View" style="width:100%;border-radius:8px;" />
               <canvas id="v10PointOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
             </div>
           </div>
@@ -526,6 +527,39 @@
               <button type="button" class="btn btn-ghost hidden" id="btnV10Corners" style="margin-top:6px;">Đặt lại 4 góc</button>
             </div>
             <p class="muted" style="margin:8px 0 0;">Micro: trình duyệt gửi giọng nói tới dịch vụ của hãng (Chrome dùng Google) để chuyển thành chữ, nên đừng đọc thông tin khách hàng. Webcam: ảnh được xử lý trên máy chạy Studio và không lưu lại.</p>
+          </div>
+
+          <div class="card" style="padding:12px 14px;margin-bottom:10px;border-color:rgba(56,189,248,0.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong style="color:#7dd3fc;">Tạo &amp; Chạy Gói 3 Món (MVP Vòng 2 · Nói + Chỉ tay)</strong>
+              <span class="muted" id="v10KitLatency" style="font-size:11.5px;">0 chuyển động trước khi đồng ý</span>
+            </div>
+            <div class="inline-row" style="margin:8px 0;flex-wrap:wrap;gap:6px;">
+              <input id="v10KitName" class="input" type="text" value="Gói Gia đình" aria-label="Tên gói thiết bị" style="flex:1;min-width:140px;" />
+              <select id="v10KitTray" class="input" aria-label="Khay đích cho gói" style="width:auto;">
+                <option value="tray_red">Khay Đỏ</option>
+                <option value="tray_blue">Khay Xanh</option>
+              </select>
+            </div>
+            <div class="voice-preset-row" id="v10KitChips" aria-label="Chọn nhanh món dự phòng khi không có webcam">
+              <button type="button" class="voice-chip active" data-kit-item="vnpt_modem" aria-pressed="true">✓ Modem</button>
+              <button type="button" class="voice-chip active" data-kit-item="power_adapter" aria-pressed="true">✓ Nguồn 12V</button>
+              <button type="button" class="voice-chip active" data-kit-item="cable_pack" aria-pressed="true">✓ Hộp cáp</button>
+              <button type="button" class="voice-chip" data-kit-item="sim_kit" aria-pressed="false">Bộ SIM</button>
+            </div>
+            <div class="inline-row" style="margin:6px 0;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-primary" id="btnV10KitPropose">Đề xuất Gói (0 chuyển động)</button>
+              <button type="button" class="btn btn-emerald hidden" id="btnV10KitRun">Đồng ý xếp gói</button>
+              <button type="button" class="btn btn-ghost" id="btnV10KitReturn">Làm ngược lại (Trả về chỗ cũ)</button>
+            </div>
+            <p id="v10KitReply" role="status" style="margin:6px 0 0;font-size:12.5px;">Chọn tối đa 4 món hoặc chỉ tay + nói "Gói Gia đình gồm cái này, cái này và cái này, bỏ vào đây".</p>
+            <div id="v10SavedKits" class="muted" style="margin-top:6px;font-size:11.5px;">Chưa có gói đã lưu.</div>
+            <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="muted" style="font-size:11.5px;">Demo 1-Click BGK:</span>
+              <button type="button" class="voice-chip" id="btnV10PresetConflict">1. Mâu thuẫn → Hỏi lại</button>
+              <button type="button" class="voice-chip" id="btnV10PresetFamilyKit">2. Đề xuất Gói Gia đình</button>
+              <button type="button" class="voice-chip" id="btnV10PresetEstop" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;">3. E-Stop khẩn</button>
+            </div>
           </div>
 
           <div id="v10ClarifyBox" class="card hidden" style="padding:12px 14px;margin-bottom:10px;border-color:rgba(56,189,248,0.55);">

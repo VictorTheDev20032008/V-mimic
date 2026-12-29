@@ -25,12 +25,28 @@
     try {
       const res = await post("/command", { text_vi: text, word_ages_s: wordAges });
       if (res.status === "approved") return runCommand(res.proposal_id);
+      if (res.status === "approved_kit") {
+        kitProposalId = res.proposal_id || null;
+        kitProposalAction = res.action || "pack";
+        return runApprovedKit();
+      }
+      if (res.status === "proposed_kit") {
+        setProposal(null);
+        setKitProposal(res.proposal_id || null, res.action || "pack");
+        showKitReply(res.message_vi || "", "ask", res.response_ms);
+        showReply(res.message_vi || "", "ask");
+        return;
+      }
       if (res.status === "rule") {
         setProposal(null);
+        setKitProposal(null, "pack");
         showReply("Đây là quy tắc dùng lâu dài, kết quả hiện ở ô bên dưới.", "ask");
         return station.sendRule({ answer_vi: text });
       }
-      if (res.status !== "busy" && res.status !== "not_understood") setProposal(res.proposal_id);
+      if (res.status !== "busy" && res.status !== "not_understood") {
+        setProposal(res.proposal_id);
+        setKitProposal(null, "pack");
+      }
       showReply(res.message_vi, res.status === "stop" ? "bad" : res.status === "no" ? "" : "ask");
       if (res.status === "stop") station.refreshStatus();
     } catch (e) { showReply(e.message, "bad"); }
@@ -270,9 +286,185 @@
   $("v10PointMode").addEventListener("change", () => webcam && setMode());
   $("btnV10Corners").addEventListener("click", setMode);
 
+  // --- 3-Item Equipment Kit MVP (Round 2: Speak + Point + Fallback Click Picker) -------------------------
+  let kitProposalId = null;
+  let kitProposalAction = "pack";
+
+  function setKitProposal(id, action) {
+    kitProposalId = id || null;
+    kitProposalAction = action || "pack";
+    const btn = $("btnV10KitRun");
+    if (btn) {
+      btn.classList.toggle("hidden", !kitProposalId);
+      btn.textContent = kitProposalAction === "return" ? "Đồng ý trả gói" : "Đồng ý xếp gói";
+    }
+  }
+
+  function showKitReply(text, tone, latencyMs) {
+    const el = $("v10KitReply");
+    if (el) {
+      el.textContent = text;
+      el.style.color = { good: "#34d399", bad: "#f87171", ask: "#fbbf24" }[tone] || "";
+    }
+    const lat = $("v10KitLatency");
+    if (lat && typeof latencyMs === "number") {
+      lat.textContent = `Phản hồi đề xuất: ${latencyMs.toFixed(1)} ms · 0 chuyển động trước xác nhận`;
+    }
+  }
+
+  function selectedKitItems() {
+    const out = [];
+    document.querySelectorAll("[data-kit-item]").forEach((b) => {
+      if (b.getAttribute("aria-pressed") === "true") out.push(b.dataset.kitItem);
+    });
+    return out;
+  }
+
+  async function refreshSavedKits() {
+    const box = $("v10SavedKits");
+    if (!box) return;
+    try {
+      const data = await station.api("/kits");
+      const kits = data.kits || [];
+      if (!kits.length) {
+        box.textContent = "Chưa có gói đã lưu.";
+        return;
+      }
+      box.textContent = `Gói đã lưu (${kits.length}): ` + kits.map((k) => `${k.kit_name} [${(k.items || []).length} món]`).join(" · ");
+    } catch {}
+  }
+
+  async function proposeKit(opts) {
+    try {
+      const res = await post("/kit/propose", opts);
+      setKitProposal(res.proposal_id || null, res.action || "pack");
+      showKitReply(res.message_vi || "", res.status === "proposed_kit" ? "ask" : res.status === "stop" ? "bad" : "ask", res.response_ms);
+      if (res.status === "stop") station.refreshStatus();
+    } catch (e) { showKitReply(e.message, "bad"); }
+  }
+
+  async function runApprovedKit() {
+    if (!kitProposalId) return;
+    const pid = kitProposalId;
+    const act = kitProposalAction;
+    setKitProposal(null, "pack");
+    const runMsg = act === "return" ? "Đang trả gói về chỗ cũ qua SafeExecutionBoundary..." : "Đang xếp gói qua SafeExecutionBoundary...";
+    showKitReply(runMsg, "good");
+    showReply(runMsg, "good");
+    try {
+      const out = await station.withLiveView(() => post("/kit/run", {
+        proposal_id: pid,
+        observation_mode: $("v10ObsMode").value,
+      }));
+      const tone = out.all_passed ? "good" : "bad";
+      const doneMsg = `${out.action === "return" ? "Trả gói" : "Xếp gói"} ${out.kit_name}: ${out.completed_count}/${out.total_items} món đạt (${out.final_mode}, đỉnh ${out.peak_transient_force_n} N).`;
+      showKitReply(doneMsg, tone);
+      showReply(doneMsg, tone);
+      station.refreshStatus();
+      refreshSavedKits();
+    } catch (e) {
+      showKitReply(e.message, "bad");
+      showReply(e.message, "bad");
+    }
+  }
+
+  document.querySelectorAll("[data-kit-item]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const on = btn.getAttribute("aria-pressed") === "true";
+      const next = !on;
+      btn.setAttribute("aria-pressed", String(next));
+      btn.classList.toggle("active", next);
+      const raw = btn.textContent.replace(/^✓\s*/, "");
+      btn.textContent = next ? `✓ ${raw}` : raw;
+    });
+  });
+
+  if ($("btnV10KitPropose")) {
+    $("btnV10KitPropose").addEventListener("click", () => {
+      const cmdBox = $("v10CommandInput");
+      const typed = (cmdBox && cmdBox.value.trim()) || "";
+      if (typed) {
+        proposeKit({
+          text_vi: typed,
+          kit_name: null,
+          items: null,
+          tray_id: null,
+          action: null,
+        });
+        cmdBox.value = "";
+        return;
+      }
+      const items = selectedKitItems();
+      proposeKit({
+        text_vi: "",
+        kit_name: ($("v10KitName") && $("v10KitName").value.trim()) || "Gói Gia đình",
+        items: items.length ? items : null,
+        tray_id: $("v10KitTray") ? $("v10KitTray").value : "tray_red",
+        action: "pack",
+      });
+    });
+  }
+  if ($("btnV10KitRun")) $("btnV10KitRun").addEventListener("click", runApprovedKit);
+  if ($("btnV10KitReturn")) {
+    $("btnV10KitReturn").addEventListener("click", () => proposeKit({
+      text_vi: "Làm ngược lại trả gói về chỗ cũ",
+      action: "return",
+    }));
+  }
+
+  if ($("btnV10PresetConflict")) {
+    $("btnV10PresetConflict").addEventListener("click", async () => {
+      const btn = $("btnV10PresetConflict");
+      btn.disabled = true;
+      try {
+        const st = await station.api("/status");
+        let taughtTray = st.skill_summary && st.skill_summary.tray_id;
+        if (!st.has_skill) {
+          showReply("Chưa có bài dạy — đang tự dạy nhanh Modem → Khay Đỏ trước khi thử mâu thuẫn...", "ask");
+          await post("/demonstrate", {
+            obj_id: "vnpt_modem",
+            tray_id: "tray_red",
+            instruction_vi: "Đặt modem vào khay đỏ",
+            train_act_mini: false,
+          });
+          taughtTray = "tray_red";
+          await station.refreshStatus();
+        }
+        const conflictCmd = taughtTray === "tray_blue" ? "Từ nay luôn đặt vào khay đỏ" : "Từ nay luôn đặt vào khay xanh";
+        const box = $("v10CommandInput");
+        if (box) box.value = conflictCmd;
+        await sendCommand(conflictCmd, null);
+      } catch (e) {
+        showReply(e.message, "bad");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+  if ($("btnV10PresetFamilyKit")) {
+    $("btnV10PresetFamilyKit").addEventListener("click", () => proposeKit({
+      text_vi: "Gói Gia đình gồm modem, nguồn và cáp bỏ vào khay đỏ",
+      kit_name: "Gói Gia đình",
+      items: ["vnpt_modem", "power_adapter", "cable_pack"],
+      tray_id: "tray_red",
+      action: "pack",
+    }));
+  }
+  if ($("btnV10PresetEstop")) {
+    $("btnV10PresetEstop").addEventListener("click", async () => {
+      try {
+        await post("/disturb", { kind: "e_stop" });
+        setKitProposal(null, "pack");
+        setProposal(null);
+        showKitReply('Đã chốt E-STOP khẩn cấp. Bấm "Xóa E-STOP" khi an toàn để chạy lại.', "bad");
+        station.refreshStatus();
+      } catch (e) { showKitReply(e.message, "bad"); }
+    });
+  }
+
   // Leaving the station tab turns both off.
   document.querySelectorAll(".nav-tab").forEach((btn) => btn.addEventListener("click", () => {
-    if (btn.dataset.view === "v10") return;
+    if (btn.dataset.view === "v10") { refreshSavedKits(); return; }
     if (mic) stopMic();
     if (webcam) stopWebcam();
   }));

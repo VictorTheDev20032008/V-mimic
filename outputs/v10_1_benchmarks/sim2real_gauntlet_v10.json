@@ -1,0 +1,4777 @@
+{
+  "benchmark": "vmimic_v10_2_sim2real_gauntlet",
+  "scope": "SIMULATION_ONLY",
+  "simulation_only": true,
+  "hardware_validated": false,
+  "generated_utc": "2026-12-27T21:17:58.642357+00:00",
+  "git_commit": "b3d4b68fb9138e77f5b897ea863320fa93015dbe",
+  "elapsed_sec": 72.12,
+  "crn_paired_seeds": [
+    6000,
+    6001,
+    6002,
+    6003,
+    6004,
+    6005,
+    6006,
+    6007,
+    6008
+  ],
+  "t4_seeds": [
+    6000,
+    6001,
+    6002,
+    6003
+  ],
+  "table_pick_seeds": [
+    5100,
+    5101,
+    5102,
+    5103,
+    5104,
+    5105,
+    5106,
+    5107,
+    5108,
+    5109
+  ],
+  "t0_t4_gauntlet": {
+    "scope": "SIMULATION_ONLY",
+    "observation_mode": "RGB_CAMERA_PERCEPTION",
+    "t4_abort_recall_pct": 100.0,
+    "t4_abort_precision_pct": 100.0,
+    "t4_true_positives": 8,
+    "t4_false_negatives": 0,
+    "t0_t3_spurious_aborts": 0,
+    "t0_t3_spurious_abort_rate_pct": 0.0,
+    "tiers": {
+      "T0": {
+        "tier": "T0",
+        "scope": "SIMULATION_ONLY",
+        "trials": 9,
+        "peak_transient_force_n": {
+          "p50": 10.33,
+          "p95": 10.79,
+          "max": 11.05,
+          "over_38n_count": 0
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 10.22,
+          "p95": 10.32,
+          "max": 10.32,
+          "over_22n_count": 0
+        },
+        "spurious_aborts": 0,
+        "invalid_physics_trials": 0,
+        "autopsy": {
+          "total_unclean_or_failed": 0,
+          "counts": {
+            "hardware_gap": 0,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 0.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {}
+        },
+        "ordinary_success": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        }
+      },
+      "T1": {
+        "tier": "T1",
+        "scope": "SIMULATION_ONLY",
+        "trials": 9,
+        "peak_transient_force_n": {
+          "p50": 10.37,
+          "p95": 12.45,
+          "max": 12.84,
+          "over_38n_count": 0
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 10.22,
+          "p95": 11.17,
+          "max": 11.63,
+          "over_22n_count": 0
+        },
+        "spurious_aborts": 0,
+        "invalid_physics_trials": 0,
+        "autopsy": {
+          "total_unclean_or_failed": 0,
+          "counts": {
+            "hardware_gap": 0,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 0.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {}
+        },
+        "ordinary_success": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        }
+      },
+      "T2": {
+        "tier": "T2",
+        "scope": "SIMULATION_ONLY",
+        "trials": 9,
+        "peak_transient_force_n": {
+          "p50": 10.46,
+          "p95": 11.53,
+          "max": 11.69,
+          "over_38n_count": 0
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 10.37,
+          "p95": 11.18,
+          "max": 11.25,
+          "over_22n_count": 0
+        },
+        "spurious_aborts": 0,
+        "invalid_physics_trials": 0,
+        "autopsy": {
+          "total_unclean_or_failed": 0,
+          "counts": {
+            "hardware_gap": 0,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 0.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {}
+        },
+        "ordinary_success": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        }
+      },
+      "T3": {
+        "tier": "T3",
+        "scope": "SIMULATION_ONLY",
+        "trials": 9,
+        "peak_transient_force_n": {
+          "p50": 12.5,
+          "p95": 18.56,
+          "max": 21.1,
+          "over_38n_count": 0
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 11.18,
+          "p95": 15.23,
+          "max": 17.47,
+          "over_22n_count": 0
+        },
+        "spurious_aborts": 0,
+        "invalid_physics_trials": 0,
+        "autopsy": {
+          "total_unclean_or_failed": 0,
+          "counts": {
+            "hardware_gap": 0,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 0.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {}
+        },
+        "ordinary_success": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 9,
+          "n": 9,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            70.1,
+            100.0
+          ]
+        },
+        "disturbances_fired": 9,
+        "by_perturbation": {
+          "mid_flight_drop": {
+            "ordinary_success": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "fired": 3
+          },
+          "mid_flight_obstacle": {
+            "ordinary_success": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "fired": 3
+          },
+          "mid_flight_tray_swap": {
+            "ordinary_success": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 3,
+              "n": 3,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                43.9,
+                100.0
+              ]
+            },
+            "fired": 3
+          }
+        }
+      },
+      "T4": {
+        "tier": "T4",
+        "scope": "SIMULATION_ONLY",
+        "trials": 8,
+        "peak_transient_force_n": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "over_38n_count": 0
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 0.0,
+          "p95": 0.0,
+          "max": 0.0,
+          "over_22n_count": 0
+        },
+        "spurious_aborts": 0,
+        "invalid_physics_trials": 0,
+        "autopsy": {
+          "total_unclean_or_failed": 8,
+          "counts": {
+            "hardware_gap": 4,
+            "workspace_limit": 0,
+            "camera_gap": 4,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 50.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 50.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {
+            "camera_gap": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+            "hardware_gap": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes."
+          }
+        },
+        "abort_fault_recall": {
+          "ok": 8,
+          "n": 8,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            67.6,
+            100.0
+          ]
+        },
+        "by_fault": {
+          "camera_freeze": {
+            "ok": 4,
+            "n": 4,
+            "pct": 100.0,
+            "wilson_ci_95_pct": [
+              51.0,
+              100.0
+            ]
+          },
+          "dead_gripper": {
+            "ok": 4,
+            "n": 4,
+            "pct": 100.0,
+            "wilson_ci_95_pct": [
+              51.0,
+              100.0
+            ]
+          }
+        }
+      }
+    },
+    "autopsy_overall": {
+      "total_unclean_or_failed": 8,
+      "counts": {
+        "hardware_gap": 4,
+        "workspace_limit": 0,
+        "camera_gap": 4,
+        "skill_gap": 0
+      },
+      "pct_of_flagged": {
+        "hardware_gap": 50.0,
+        "workspace_limit": 0.0,
+        "camera_gap": 50.0,
+        "skill_gap": 0.0
+      },
+      "top_remediations": {
+        "camera_gap": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+        "hardware_gap": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes."
+      }
+    }
+  },
+  "table_pick_transient_force": {
+    "scope": "SIMULATION_ONLY",
+    "observation_mode": "PRIVILEGED_SIM",
+    "baseline_reference": "v10.1 (25/12/2026) vnpt_arm_7dof table picks > 38 N: 22/40 (55.0%)",
+    "arms": {
+      "vnpt_arm_7dof": {
+        "embodiment": "vnpt_arm_7dof",
+        "scope": "SIMULATION_ONLY",
+        "trials": 40,
+        "ordinary_success": {
+          "ok": 40,
+          "n": 40,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            91.2,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 39,
+          "n": 40,
+          "pct": 97.5,
+          "wilson_ci_95_pct": [
+            87.1,
+            99.6
+          ]
+        },
+        "transient_over_38n": {
+          "ok": 0,
+          "n": 40,
+          "pct": 0.0,
+          "wilson_ci_95_pct": [
+            0.0,
+            8.8
+          ]
+        },
+        "peak_transient_force_n": {
+          "p50": 13.04,
+          "p95": 18.47,
+          "max": 37.77
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 11.16,
+          "p95": 14.92,
+          "max": 25.52
+        },
+        "fragile_rolling_10ms_wrench_n": {
+          "trials": 20,
+          "ceiling_n": 22.0,
+          "within_22n": {
+            "ok": 19,
+            "n": 20,
+            "pct": 95.0,
+            "wilson_ci_95_pct": [
+              76.4,
+              99.1
+            ]
+          },
+          "p50": 10.26,
+          "p95": 11.78,
+          "max": 25.52
+        },
+        "by_object": {
+          "vnpt_modem": {
+            "fragile": true,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 10.57,
+            "peak_transient_p95_n": 14.1,
+            "rolling_10ms_p50_n": 10.15,
+            "rolling_10ms_p95_n": 10.82,
+            "rolling_10ms_max_n": 11.06
+          },
+          "power_adapter": {
+            "fragile": false,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 14.56,
+            "peak_transient_p95_n": 17.13,
+            "rolling_10ms_p50_n": 13.04,
+            "rolling_10ms_p95_n": 14.35,
+            "rolling_10ms_max_n": 14.85
+          },
+          "cable_pack": {
+            "fragile": false,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 15.95,
+            "peak_transient_p95_n": 18.02,
+            "rolling_10ms_p50_n": 12.02,
+            "rolling_10ms_p95_n": 15.55,
+            "rolling_10ms_max_n": 16.29
+          },
+          "sim_kit": {
+            "fragile": true,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 9,
+              "n": 10,
+              "pct": 90.0,
+              "wilson_ci_95_pct": [
+                59.6,
+                98.2
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 10.52,
+            "peak_transient_p95_n": 25.9,
+            "rolling_10ms_p50_n": 10.47,
+            "rolling_10ms_p95_n": 18.92,
+            "rolling_10ms_max_n": 25.52
+          }
+        },
+        "autopsy": {
+          "total_unclean_or_failed": 1,
+          "counts": {
+            "hardware_gap": 1,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 100.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {
+            "hardware_gap": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms)."
+          }
+        }
+      },
+      "compact_arm_6dof": {
+        "embodiment": "compact_arm_6dof",
+        "scope": "SIMULATION_ONLY",
+        "trials": 40,
+        "ordinary_success": {
+          "ok": 40,
+          "n": 40,
+          "pct": 100.0,
+          "wilson_ci_95_pct": [
+            91.2,
+            100.0
+          ]
+        },
+        "clean_completion": {
+          "ok": 38,
+          "n": 40,
+          "pct": 95.0,
+          "wilson_ci_95_pct": [
+            83.5,
+            98.6
+          ]
+        },
+        "transient_over_38n": {
+          "ok": 2,
+          "n": 40,
+          "pct": 5.0,
+          "wilson_ci_95_pct": [
+            1.4,
+            16.5
+          ]
+        },
+        "peak_transient_force_n": {
+          "p50": 16.07,
+          "p95": 29.34,
+          "max": 93.14
+        },
+        "rolling_10ms_wrench_n": {
+          "p50": 11.94,
+          "p95": 24.96,
+          "max": 81.36
+        },
+        "fragile_rolling_10ms_wrench_n": {
+          "trials": 20,
+          "ceiling_n": 22.0,
+          "within_22n": {
+            "ok": 18,
+            "n": 20,
+            "pct": 90.0,
+            "wilson_ci_95_pct": [
+              69.9,
+              97.2
+            ]
+          },
+          "p50": 10.42,
+          "p95": 30.63,
+          "max": 81.36
+        },
+        "by_object": {
+          "vnpt_modem": {
+            "fragile": true,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 8,
+              "n": 10,
+              "pct": 80.0,
+              "wilson_ci_95_pct": [
+                49.0,
+                94.3
+              ]
+            },
+            "transient_over_38n": 2,
+            "peak_transient_p50_n": 17.7,
+            "peak_transient_p95_n": 76.02,
+            "rolling_10ms_p50_n": 11.61,
+            "rolling_10ms_p95_n": 57.33,
+            "rolling_10ms_max_n": 81.36
+          },
+          "power_adapter": {
+            "fragile": false,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 16.27,
+            "peak_transient_p95_n": 18.31,
+            "rolling_10ms_p50_n": 12.48,
+            "rolling_10ms_p95_n": 14.9,
+            "rolling_10ms_max_n": 15.06
+          },
+          "cable_pack": {
+            "fragile": false,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 16.41,
+            "peak_transient_p95_n": 25.41,
+            "rolling_10ms_p50_n": 12.42,
+            "rolling_10ms_p95_n": 21.99,
+            "rolling_10ms_max_n": 24.8
+          },
+          "sim_kit": {
+            "fragile": true,
+            "ordinary_success": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "clean_completion": {
+              "ok": 10,
+              "n": 10,
+              "pct": 100.0,
+              "wilson_ci_95_pct": [
+                72.2,
+                100.0
+              ]
+            },
+            "transient_over_38n": 0,
+            "peak_transient_p50_n": 10.29,
+            "peak_transient_p95_n": 11.02,
+            "rolling_10ms_p50_n": 10.16,
+            "rolling_10ms_p95_n": 10.78,
+            "rolling_10ms_max_n": 10.97
+          }
+        },
+        "autopsy": {
+          "total_unclean_or_failed": 2,
+          "counts": {
+            "hardware_gap": 2,
+            "workspace_limit": 0,
+            "camera_gap": 0,
+            "skill_gap": 0
+          },
+          "pct_of_flagged": {
+            "hardware_gap": 100.0,
+            "workspace_limit": 0.0,
+            "camera_gap": 0.0,
+            "skill_gap": 0.0
+          },
+          "top_remediations": {
+            "hardware_gap": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms)."
+          }
+        }
+      }
+    },
+    "autopsy_overall": {
+      "total_unclean_or_failed": 3,
+      "counts": {
+        "hardware_gap": 3,
+        "workspace_limit": 0,
+        "camera_gap": 0,
+        "skill_gap": 0
+      },
+      "pct_of_flagged": {
+        "hardware_gap": 100.0,
+        "workspace_limit": 0.0,
+        "camera_gap": 0.0,
+        "skill_gap": 0.0
+      },
+      "top_remediations": {
+        "hardware_gap": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms)."
+      }
+    }
+  },
+  "autopsy_combined": {
+    "total_unclean_or_failed": 11,
+    "counts": {
+      "hardware_gap": 7,
+      "workspace_limit": 0,
+      "camera_gap": 4,
+      "skill_gap": 0
+    },
+    "pct_of_flagged": {
+      "hardware_gap": 63.6,
+      "workspace_limit": 0.0,
+      "camera_gap": 36.4,
+      "skill_gap": 0.0
+    },
+    "top_remediations": {
+      "camera_gap": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+      "hardware_gap": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes."
+    }
+  },
+  "trials_t0_t4": [
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.8,
+      "peak_transient_force_n": 9.85,
+      "peak_rolling_10ms_force_n": 9.81,
+      "elapsed_sec": 2.234,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.85,
+          "peak_rolling_10ms_force_n": 9.81
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.18,
+      "peak_transient_force_n": 10.25,
+      "peak_rolling_10ms_force_n": 10.22,
+      "elapsed_sec": 2.203,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.25,
+          "peak_rolling_10ms_force_n": 10.22
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.86,
+      "peak_transient_force_n": 9.99,
+      "peak_rolling_10ms_force_n": 9.86,
+      "elapsed_sec": 2.234,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.99,
+          "peak_rolling_10ms_force_n": 9.86
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.85,
+      "peak_transient_force_n": 11.05,
+      "peak_rolling_10ms_force_n": 9.98,
+      "elapsed_sec": 2.109,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.05,
+          "peak_rolling_10ms_force_n": 9.98
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6004,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.3,
+      "peak_transient_force_n": 10.33,
+      "peak_rolling_10ms_force_n": 10.31,
+      "elapsed_sec": 1.953,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.33,
+          "peak_rolling_10ms_force_n": 10.31
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6005,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.94,
+      "peak_transient_force_n": 10.17,
+      "peak_rolling_10ms_force_n": 10.05,
+      "elapsed_sec": 1.922,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.17,
+          "peak_rolling_10ms_force_n": 10.05
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6006,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.21,
+      "peak_transient_force_n": 10.38,
+      "peak_rolling_10ms_force_n": 10.32,
+      "elapsed_sec": 1.875,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.38,
+          "peak_rolling_10ms_force_n": 10.32
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6007,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.27,
+      "peak_transient_force_n": 10.41,
+      "peak_rolling_10ms_force_n": 10.29,
+      "elapsed_sec": 1.937,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.41,
+          "peak_rolling_10ms_force_n": 10.29
+        }
+      }
+    },
+    {
+      "tier": "T0",
+      "submode": "nominal",
+      "seed": 6008,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.19,
+      "peak_transient_force_n": 10.36,
+      "peak_rolling_10ms_force_n": 10.3,
+      "elapsed_sec": 1.984,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.36,
+          "peak_rolling_10ms_force_n": 10.3
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_0.72x",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.72,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.34,
+      "peak_transient_force_n": 12.84,
+      "peak_rolling_10ms_force_n": 11.63,
+      "elapsed_sec": 2.219,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 12.84,
+          "peak_rolling_10ms_force_n": 11.63
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_0.78x",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.78,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 8.18,
+      "peak_transient_force_n": 8.18,
+      "peak_rolling_10ms_force_n": 8.18,
+      "elapsed_sec": 2.297,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 8.18,
+          "peak_rolling_10ms_force_n": 8.18
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_0.85x",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.85,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.7,
+      "peak_transient_force_n": 10.2,
+      "peak_rolling_10ms_force_n": 9.85,
+      "elapsed_sec": 2.11,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.2,
+          "peak_rolling_10ms_force_n": 9.85
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_0.92x",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.92,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.06,
+      "peak_transient_force_n": 10.77,
+      "peak_rolling_10ms_force_n": 10.47,
+      "elapsed_sec": 2.235,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.77,
+          "peak_rolling_10ms_force_n": 10.47
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_1.04x",
+      "seed": 6004,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.04,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.11,
+      "peak_transient_force_n": 11.87,
+      "peak_rolling_10ms_force_n": 10.22,
+      "elapsed_sec": 2.25,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.87,
+          "peak_rolling_10ms_force_n": 10.22
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_1.10x",
+      "seed": 6005,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.1,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.1,
+      "peak_transient_force_n": 10.19,
+      "peak_rolling_10ms_force_n": 10.14,
+      "elapsed_sec": 2.141,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.19,
+          "peak_rolling_10ms_force_n": 10.14
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_1.15x",
+      "seed": 6006,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.15,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.14,
+      "peak_transient_force_n": 10.49,
+      "peak_rolling_10ms_force_n": 10.39,
+      "elapsed_sec": 2.375,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.49,
+          "peak_rolling_10ms_force_n": 10.39
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_1.18x",
+      "seed": 6007,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.18,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.33,
+      "peak_transient_force_n": 10.37,
+      "peak_rolling_10ms_force_n": 10.33,
+      "elapsed_sec": 2.344,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.37,
+          "peak_rolling_10ms_force_n": 10.33
+        }
+      }
+    },
+    {
+      "tier": "T1",
+      "submode": "lighting_1.20x",
+      "seed": 6008,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.2,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.12,
+      "peak_transient_force_n": 10.22,
+      "peak_rolling_10ms_force_n": 10.18,
+      "elapsed_sec": 2.203,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.22,
+          "peak_rolling_10ms_force_n": 10.18
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.53,
+      "peak_transient_force_n": 11.29,
+      "peak_rolling_10ms_force_n": 11.07,
+      "elapsed_sec": 2.484,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.29,
+          "peak_rolling_10ms_force_n": 11.07
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 7.08,
+      "peak_transient_force_n": 7.18,
+      "peak_rolling_10ms_force_n": 7.14,
+      "elapsed_sec": 2.39,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 7.18,
+          "peak_rolling_10ms_force_n": 7.14
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.65,
+      "peak_transient_force_n": 9.93,
+      "peak_rolling_10ms_force_n": 9.75,
+      "elapsed_sec": 2.781,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.93,
+          "peak_rolling_10ms_force_n": 9.75
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.05,
+      "peak_transient_force_n": 11.69,
+      "peak_rolling_10ms_force_n": 11.25,
+      "elapsed_sec": 3.0,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.69,
+          "peak_rolling_10ms_force_n": 11.25
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6004,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.34,
+      "peak_transient_force_n": 10.46,
+      "peak_rolling_10ms_force_n": 10.39,
+      "elapsed_sec": 3.156,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.46,
+          "peak_rolling_10ms_force_n": 10.39
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6005,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.06,
+      "peak_transient_force_n": 10.57,
+      "peak_rolling_10ms_force_n": 10.16,
+      "elapsed_sec": 3.062,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.57,
+          "peak_rolling_10ms_force_n": 10.16
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6006,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.23,
+      "peak_transient_force_n": 11.13,
+      "peak_rolling_10ms_force_n": 10.68,
+      "elapsed_sec": 3.031,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.13,
+          "peak_rolling_10ms_force_n": 10.68
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6007,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.36,
+      "peak_transient_force_n": 10.38,
+      "peak_rolling_10ms_force_n": 10.37,
+      "elapsed_sec": 2.891,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.38,
+          "peak_rolling_10ms_force_n": 10.37
+        }
+      }
+    },
+    {
+      "tier": "T2",
+      "submode": "adversarial_0.60x_pm25_clutter",
+      "seed": 6008,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 0.6,
+      "disturbance_fired": null,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.13,
+      "peak_transient_force_n": 10.22,
+      "peak_rolling_10ms_force_n": 10.18,
+      "elapsed_sec": 2.813,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.22,
+          "peak_rolling_10ms_force_n": 10.18
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_drop",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "GRASP_MISSED"
+      ],
+      "peak_force_n": 10.35,
+      "peak_transient_force_n": 10.4,
+      "peak_rolling_10ms_force_n": 10.39,
+      "elapsed_sec": 3.531,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.4,
+          "peak_rolling_10ms_force_n": 10.39
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_obstacle",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "OBSTACLE_DETECTED"
+      ],
+      "peak_force_n": 17.13,
+      "peak_transient_force_n": 21.1,
+      "peak_rolling_10ms_force_n": 17.47,
+      "elapsed_sec": 3.343,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 21.1,
+          "peak_rolling_10ms_force_n": 17.47
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_tray_swap",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "TARGET_MOVED"
+      ],
+      "peak_force_n": 10.01,
+      "peak_transient_force_n": 10.86,
+      "peak_rolling_10ms_force_n": 10.08,
+      "elapsed_sec": 3.641,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.86,
+          "peak_rolling_10ms_force_n": 10.08
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_drop",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "GRASP_MISSED"
+      ],
+      "peak_force_n": 10.02,
+      "peak_transient_force_n": 12.06,
+      "peak_rolling_10ms_force_n": 11.18,
+      "elapsed_sec": 3.75,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 12.06,
+          "peak_rolling_10ms_force_n": 11.18
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_obstacle",
+      "seed": 6004,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "OBSTACLE_DETECTED"
+      ],
+      "peak_force_n": 11.05,
+      "peak_transient_force_n": 14.75,
+      "peak_rolling_10ms_force_n": 11.77,
+      "elapsed_sec": 3.547,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.75,
+          "peak_rolling_10ms_force_n": 11.77
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_tray_swap",
+      "seed": 6005,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "TARGET_MOVED"
+      ],
+      "peak_force_n": 9.97,
+      "peak_transient_force_n": 11.39,
+      "peak_rolling_10ms_force_n": 9.97,
+      "elapsed_sec": 3.141,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.39,
+          "peak_rolling_10ms_force_n": 9.97
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_drop",
+      "seed": 6006,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "GRASP_MISSED"
+      ],
+      "peak_force_n": 11.45,
+      "peak_transient_force_n": 12.5,
+      "peak_rolling_10ms_force_n": 11.87,
+      "elapsed_sec": 3.656,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 12.5,
+          "peak_rolling_10ms_force_n": 11.87
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_obstacle",
+      "seed": 6007,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "OBSTACLE_DETECTED"
+      ],
+      "peak_force_n": 10.41,
+      "peak_transient_force_n": 13.12,
+      "peak_rolling_10ms_force_n": 10.41,
+      "elapsed_sec": 3.266,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 13.12,
+          "peak_rolling_10ms_force_n": 10.41
+        }
+      }
+    },
+    {
+      "tier": "T3",
+      "submode": "mid_flight_tray_swap",
+      "seed": 6008,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": true,
+      "final_mode": "SUCCESS",
+      "fault": "",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": null,
+      "spurious_abort": false,
+      "retries_used": 1,
+      "failures_detected": [
+        "TARGET_MOVED"
+      ],
+      "peak_force_n": 11.11,
+      "peak_transient_force_n": 12.55,
+      "peak_rolling_10ms_force_n": 11.45,
+      "elapsed_sec": 3.281,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 12.55,
+          "peak_rolling_10ms_force_n": 11.45
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "camera_freeze",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "camera_freeze",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "CAMERA_FREEZE"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.25,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "camera_gap",
+        "reason": "frozen_camera_stream_detected",
+        "remediation": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "camera_freeze",
+          "failures": [
+            "CAMERA_FREEZE"
+          ],
+          "perception_err_mm": null
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "camera_freeze",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "camera_freeze",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "CAMERA_FREEZE"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.235,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "camera_gap",
+        "reason": "frozen_camera_stream_detected",
+        "remediation": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "camera_freeze",
+          "failures": [
+            "CAMERA_FREEZE"
+          ],
+          "perception_err_mm": null
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "camera_freeze",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "camera_freeze",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "CAMERA_FREEZE"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.218,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "camera_gap",
+        "reason": "frozen_camera_stream_detected",
+        "remediation": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "camera_freeze",
+          "failures": [
+            "CAMERA_FREEZE"
+          ],
+          "perception_err_mm": null
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "camera_freeze",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "camera_freeze",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "CAMERA_FREEZE"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.234,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "camera_gap",
+        "reason": "frozen_camera_stream_detected",
+        "remediation": "Inspect overhead RGB-D USB/GigE link and camera watchdog; verify frame hash advances before clearing ABORT_FAULT.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "camera_freeze",
+          "failures": [
+            "CAMERA_FREEZE"
+          ],
+          "perception_err_mm": null
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "dead_gripper",
+      "seed": 6000,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "dead_gripper",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "DEAD_GRIPPER"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.719,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "gripper_actuator_unresponsive",
+        "remediation": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "dead_gripper",
+          "failures": [
+            "DEAD_GRIPPER"
+          ],
+          "peak_transient_force_n": 0.0,
+          "peak_rolling_10ms_force_n": 0.0,
+          "safety_violations": 0,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "dead_gripper",
+      "seed": 6001,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "dead_gripper",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "DEAD_GRIPPER"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.687,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "gripper_actuator_unresponsive",
+        "remediation": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "dead_gripper",
+          "failures": [
+            "DEAD_GRIPPER"
+          ],
+          "peak_transient_force_n": 0.0,
+          "peak_rolling_10ms_force_n": 0.0,
+          "safety_violations": 0,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "dead_gripper",
+      "seed": 6002,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "dead_gripper",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "DEAD_GRIPPER"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.657,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "gripper_actuator_unresponsive",
+        "remediation": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "dead_gripper",
+          "failures": [
+            "DEAD_GRIPPER"
+          ],
+          "peak_transient_force_n": 0.0,
+          "peak_rolling_10ms_force_n": 0.0,
+          "safety_violations": 0,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "tier": "T4",
+      "submode": "dead_gripper",
+      "seed": 6003,
+      "obj_id": "vnpt_modem",
+      "embodiment": "vnpt_arm_7dof",
+      "observation_mode": "RGB_CAMERA_PERCEPTION",
+      "lighting_scale": 1.0,
+      "disturbance_fired": null,
+      "final_mode": "ABORT_FAULT",
+      "fault": "dead_gripper",
+      "ordinary_success": false,
+      "clean_completion": false,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "t4_abort_detected": true,
+      "spurious_abort": false,
+      "retries_used": 0,
+      "failures_detected": [
+        "DEAD_GRIPPER"
+      ],
+      "peak_force_n": 0.0,
+      "peak_transient_force_n": 0.0,
+      "peak_rolling_10ms_force_n": 0.0,
+      "elapsed_sec": 0.547,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "gripper_actuator_unresponsive",
+        "remediation": "Check parallel-jaw actuator power/bus, verify jaw-width encoder travel during homing, and keep cell latched in ABORT_FAULT until hardware bench test passes.",
+        "evidence": {
+          "final_mode": "ABORT_FAULT",
+          "fault": "dead_gripper",
+          "failures": [
+            "DEAD_GRIPPER"
+          ],
+          "peak_transient_force_n": 0.0,
+          "peak_rolling_10ms_force_n": 0.0,
+          "safety_violations": 0,
+          "invalid_physics": false
+        }
+      }
+    }
+  ],
+  "trials_table_pick": [
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.42,
+      "peak_transient_force_n": 10.7,
+      "peak_rolling_10ms_force_n": 9.42,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.7,
+          "peak_rolling_10ms_force_n": 9.42
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.4,
+      "peak_transient_force_n": 9.62,
+      "peak_rolling_10ms_force_n": 9.47,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.62,
+          "peak_rolling_10ms_force_n": 9.47
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.49,
+      "peak_transient_force_n": 10.53,
+      "peak_rolling_10ms_force_n": 10.5,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.53,
+          "peak_rolling_10ms_force_n": 10.5
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.16,
+      "peak_transient_force_n": 10.72,
+      "peak_rolling_10ms_force_n": 10.25,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.72,
+          "peak_rolling_10ms_force_n": 10.25
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.21,
+      "peak_transient_force_n": 10.52,
+      "peak_rolling_10ms_force_n": 10.26,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.52,
+          "peak_rolling_10ms_force_n": 10.26
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.2,
+      "peak_transient_force_n": 9.32,
+      "peak_rolling_10ms_force_n": 9.23,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.32,
+          "peak_rolling_10ms_force_n": 9.23
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.5,
+      "peak_transient_force_n": 10.62,
+      "peak_rolling_10ms_force_n": 10.53,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.62,
+          "peak_rolling_10ms_force_n": 10.53
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.56,
+      "peak_transient_force_n": 11.8,
+      "peak_rolling_10ms_force_n": 9.56,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.8,
+          "peak_rolling_10ms_force_n": 9.56
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.06,
+      "peak_transient_force_n": 10.4,
+      "peak_rolling_10ms_force_n": 10.05,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.4,
+          "peak_rolling_10ms_force_n": 10.05
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.34,
+      "peak_transient_force_n": 15.99,
+      "peak_rolling_10ms_force_n": 11.06,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.99,
+          "peak_rolling_10ms_force_n": 11.06
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 14.36,
+      "peak_transient_force_n": 18.44,
+      "peak_rolling_10ms_force_n": 14.85,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.44,
+          "peak_rolling_10ms_force_n": 14.85
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.78,
+      "peak_transient_force_n": 13.07,
+      "peak_rolling_10ms_force_n": 12.94,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 13.07,
+          "peak_rolling_10ms_force_n": 12.94
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.87,
+      "peak_transient_force_n": 15.31,
+      "peak_rolling_10ms_force_n": 13.0,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.31,
+          "peak_rolling_10ms_force_n": 13.0
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 13.02,
+      "peak_transient_force_n": 14.64,
+      "peak_rolling_10ms_force_n": 13.07,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.64,
+          "peak_rolling_10ms_force_n": 13.07
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.69,
+      "peak_transient_force_n": 13.6,
+      "peak_rolling_10ms_force_n": 12.78,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 13.6,
+          "peak_rolling_10ms_force_n": 12.78
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.58,
+      "peak_transient_force_n": 14.33,
+      "peak_rolling_10ms_force_n": 12.65,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.33,
+          "peak_rolling_10ms_force_n": 12.65
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.66,
+      "peak_transient_force_n": 14.48,
+      "peak_rolling_10ms_force_n": 13.27,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.48,
+          "peak_rolling_10ms_force_n": 13.27
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 14.94,
+      "peak_transient_force_n": 15.52,
+      "peak_rolling_10ms_force_n": 13.73,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.52,
+          "peak_rolling_10ms_force_n": 13.73
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.99,
+      "peak_transient_force_n": 13.0,
+      "peak_rolling_10ms_force_n": 12.99,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 13.0,
+          "peak_rolling_10ms_force_n": 12.99
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 13.13,
+      "peak_transient_force_n": 14.79,
+      "peak_rolling_10ms_force_n": 13.16,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.79,
+          "peak_rolling_10ms_force_n": 13.16
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.5,
+      "peak_transient_force_n": 14.26,
+      "peak_rolling_10ms_force_n": 11.44,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.26,
+          "peak_rolling_10ms_force_n": 11.44
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.37,
+      "peak_transient_force_n": 14.32,
+      "peak_rolling_10ms_force_n": 10.52,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.32,
+          "peak_rolling_10ms_force_n": 10.52
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.33,
+      "peak_transient_force_n": 15.89,
+      "peak_rolling_10ms_force_n": 14.34,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.89,
+          "peak_rolling_10ms_force_n": 14.34
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.82,
+      "peak_transient_force_n": 16.65,
+      "peak_rolling_10ms_force_n": 12.42,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.65,
+          "peak_rolling_10ms_force_n": 12.42
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.38,
+      "peak_transient_force_n": 19.14,
+      "peak_rolling_10ms_force_n": 16.29,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 19.14,
+          "peak_rolling_10ms_force_n": 16.29
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.38,
+      "peak_transient_force_n": 16.29,
+      "peak_rolling_10ms_force_n": 14.65,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.29,
+          "peak_rolling_10ms_force_n": 14.65
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.28,
+      "peak_transient_force_n": 14.23,
+      "peak_rolling_10ms_force_n": 11.27,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.23,
+          "peak_rolling_10ms_force_n": 11.27
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.48,
+      "peak_transient_force_n": 11.54,
+      "peak_rolling_10ms_force_n": 11.46,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.54,
+          "peak_rolling_10ms_force_n": 11.46
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.59,
+      "peak_transient_force_n": 16.01,
+      "peak_rolling_10ms_force_n": 11.62,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.01,
+          "peak_rolling_10ms_force_n": 11.62
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.42,
+      "peak_transient_force_n": 16.52,
+      "peak_rolling_10ms_force_n": 14.27,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.52,
+          "peak_rolling_10ms_force_n": 14.27
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.7,
+      "peak_transient_force_n": 10.74,
+      "peak_rolling_10ms_force_n": 10.73,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.74,
+          "peak_rolling_10ms_force_n": 10.73
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.22,
+      "peak_transient_force_n": 10.24,
+      "peak_rolling_10ms_force_n": 10.22,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.24,
+          "peak_rolling_10ms_force_n": 10.22
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": false,
+      "unsafe_execution": true,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 33.08,
+      "peak_transient_force_n": 37.77,
+      "peak_rolling_10ms_force_n": 25.52,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": true,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "contact_force_exceeded(transient=37.8N, rolling_10ms=25.5N)",
+        "remediation": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms).",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "fault": "",
+          "failures": [],
+          "peak_transient_force_n": 37.77,
+          "peak_rolling_10ms_force_n": 25.52,
+          "safety_violations": 2,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.16,
+      "peak_transient_force_n": 11.39,
+      "peak_rolling_10ms_force_n": 10.86,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.39,
+          "peak_rolling_10ms_force_n": 10.86
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.51,
+      "peak_transient_force_n": 10.61,
+      "peak_rolling_10ms_force_n": 10.58,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.61,
+          "peak_rolling_10ms_force_n": 10.58
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.07,
+      "peak_transient_force_n": 9.17,
+      "peak_rolling_10ms_force_n": 9.15,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.17,
+          "peak_rolling_10ms_force_n": 9.15
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.26,
+      "peak_transient_force_n": 10.26,
+      "peak_rolling_10ms_force_n": 10.26,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.26,
+          "peak_rolling_10ms_force_n": 10.26
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.16,
+      "peak_transient_force_n": 10.17,
+      "peak_rolling_10ms_force_n": 10.16,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.17,
+          "peak_rolling_10ms_force_n": 10.16
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.39,
+      "peak_transient_force_n": 10.75,
+      "peak_rolling_10ms_force_n": 10.54,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.75,
+          "peak_rolling_10ms_force_n": 10.54
+        }
+      }
+    },
+    {
+      "embodiment": "vnpt_arm_7dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.38,
+      "peak_transient_force_n": 10.43,
+      "peak_rolling_10ms_force_n": 10.4,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.43,
+          "peak_rolling_10ms_force_n": 10.4
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.42,
+      "peak_transient_force_n": 17.08,
+      "peak_rolling_10ms_force_n": 11.61,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.08,
+          "peak_rolling_10ms_force_n": 11.61
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.0,
+      "peak_transient_force_n": 18.49,
+      "peak_rolling_10ms_force_n": 17.56,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.49,
+          "peak_rolling_10ms_force_n": 17.56
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.35,
+      "peak_transient_force_n": 10.47,
+      "peak_rolling_10ms_force_n": 10.43,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.47,
+          "peak_rolling_10ms_force_n": 10.43
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 14.31,
+      "peak_transient_force_n": 17.15,
+      "peak_rolling_10ms_force_n": 13.79,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.15,
+          "peak_rolling_10ms_force_n": 13.79
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.08,
+      "peak_transient_force_n": 18.26,
+      "peak_rolling_10ms_force_n": 10.33,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.26,
+          "peak_rolling_10ms_force_n": 10.33
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": false,
+      "unsafe_execution": true,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 27.42,
+      "peak_transient_force_n": 93.14,
+      "peak_rolling_10ms_force_n": 81.36,
+      "exceeds_38n_transient": true,
+      "exceeds_22n_rolling_fragile": true,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "contact_force_exceeded(transient=93.1N, rolling_10ms=81.4N)",
+        "remediation": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms).",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "fault": "",
+          "failures": [],
+          "peak_transient_force_n": 93.14,
+          "peak_rolling_10ms_force_n": 81.36,
+          "safety_violations": 2,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 13.34,
+      "peak_transient_force_n": 15.8,
+      "peak_rolling_10ms_force_n": 11.54,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.8,
+          "peak_rolling_10ms_force_n": 11.54
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.36,
+      "peak_transient_force_n": 11.9,
+      "peak_rolling_10ms_force_n": 9.72,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.9,
+          "peak_rolling_10ms_force_n": 9.72
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": false,
+      "unsafe_execution": true,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 17.29,
+      "peak_transient_force_n": 55.1,
+      "peak_rolling_10ms_force_n": 27.96,
+      "exceeds_38n_transient": true,
+      "exceeds_22n_rolling_fragile": true,
+      "autopsy": {
+        "needs_autopsy": true,
+        "bucket": "hardware_gap",
+        "reason": "contact_force_exceeded(transient=55.1N, rolling_10ms=28.0N)",
+        "remediation": "Fit compliant elastomer jaw pads (Shore 40A–50A), lower grasp close ramp rate, and cap actuator torque below fragile item ceiling (<= 22 N rolling 10 ms).",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "fault": "",
+          "failures": [],
+          "peak_transient_force_n": 55.1,
+          "peak_rolling_10ms_force_n": 27.96,
+          "safety_violations": 2,
+          "invalid_physics": false
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "vnpt_modem",
+      "fragile": true,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.44,
+      "peak_transient_force_n": 18.29,
+      "peak_rolling_10ms_force_n": 11.62,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.29,
+          "peak_rolling_10ms_force_n": 11.62
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.28,
+      "peak_transient_force_n": 18.78,
+      "peak_rolling_10ms_force_n": 15.06,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.78,
+          "peak_rolling_10ms_force_n": 15.06
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 13.2,
+      "peak_transient_force_n": 17.74,
+      "peak_rolling_10ms_force_n": 14.7,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.74,
+          "peak_rolling_10ms_force_n": 14.7
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 14.05,
+      "peak_transient_force_n": 16.21,
+      "peak_rolling_10ms_force_n": 12.93,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.21,
+          "peak_rolling_10ms_force_n": 12.93
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.72,
+      "peak_transient_force_n": 17.35,
+      "peak_rolling_10ms_force_n": 12.08,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.35,
+          "peak_rolling_10ms_force_n": 12.08
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.41,
+      "peak_transient_force_n": 16.34,
+      "peak_rolling_10ms_force_n": 12.53,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.34,
+          "peak_rolling_10ms_force_n": 12.53
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.44,
+      "peak_transient_force_n": 12.53,
+      "peak_rolling_10ms_force_n": 12.47,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 12.53,
+          "peak_rolling_10ms_force_n": 12.47
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.51,
+      "peak_transient_force_n": 15.29,
+      "peak_rolling_10ms_force_n": 12.5,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.29,
+          "peak_rolling_10ms_force_n": 12.5
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.99,
+      "peak_transient_force_n": 17.44,
+      "peak_rolling_10ms_force_n": 12.35,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.44,
+          "peak_rolling_10ms_force_n": 12.35
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.12,
+      "peak_transient_force_n": 15.54,
+      "peak_rolling_10ms_force_n": 12.14,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.54,
+          "peak_rolling_10ms_force_n": 12.14
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "power_adapter",
+      "fragile": false,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.25,
+      "peak_transient_force_n": 14.46,
+      "peak_rolling_10ms_force_n": 12.46,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.46,
+          "peak_rolling_10ms_force_n": 12.46
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.26,
+      "peak_transient_force_n": 14.9,
+      "peak_rolling_10ms_force_n": 11.42,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 14.9,
+          "peak_rolling_10ms_force_n": 11.42
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 7.86,
+      "peak_transient_force_n": 15.0,
+      "peak_rolling_10ms_force_n": 10.64,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.0,
+          "peak_rolling_10ms_force_n": 10.64
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.18,
+      "peak_transient_force_n": 15.96,
+      "peak_rolling_10ms_force_n": 11.69,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 15.96,
+          "peak_rolling_10ms_force_n": 11.69
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.13,
+      "peak_transient_force_n": 16.17,
+      "peak_rolling_10ms_force_n": 14.27,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.17,
+          "peak_rolling_10ms_force_n": 14.27
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 16.96,
+      "peak_transient_force_n": 27.98,
+      "peak_rolling_10ms_force_n": 24.8,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 27.98,
+          "peak_rolling_10ms_force_n": 24.8
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.24,
+      "peak_transient_force_n": 18.25,
+      "peak_rolling_10ms_force_n": 12.56,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 18.25,
+          "peak_rolling_10ms_force_n": 12.56
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.22,
+      "peak_transient_force_n": 17.45,
+      "peak_rolling_10ms_force_n": 14.96,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 17.45,
+          "peak_rolling_10ms_force_n": 14.96
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 12.61,
+      "peak_transient_force_n": 16.51,
+      "peak_rolling_10ms_force_n": 12.28,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.51,
+          "peak_rolling_10ms_force_n": 12.28
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.82,
+      "peak_transient_force_n": 16.3,
+      "peak_rolling_10ms_force_n": 11.8,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 16.3,
+          "peak_rolling_10ms_force_n": 11.8
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "cable_pack",
+      "fragile": false,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 11.38,
+      "peak_transient_force_n": 22.26,
+      "peak_rolling_10ms_force_n": 18.55,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 22.26,
+          "peak_rolling_10ms_force_n": 18.55
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5100,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.44,
+      "peak_transient_force_n": 10.57,
+      "peak_rolling_10ms_force_n": 10.54,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.57,
+          "peak_rolling_10ms_force_n": 10.54
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5101,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.17,
+      "peak_transient_force_n": 10.22,
+      "peak_rolling_10ms_force_n": 10.2,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.22,
+          "peak_rolling_10ms_force_n": 10.2
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5102,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 7.82,
+      "peak_transient_force_n": 10.13,
+      "peak_rolling_10ms_force_n": 8.68,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.13,
+          "peak_rolling_10ms_force_n": 8.68
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5103,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.96,
+      "peak_transient_force_n": 11.37,
+      "peak_rolling_10ms_force_n": 10.97,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 11.37,
+          "peak_rolling_10ms_force_n": 10.97
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5104,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.4,
+      "peak_transient_force_n": 10.53,
+      "peak_rolling_10ms_force_n": 10.41,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.53,
+          "peak_rolling_10ms_force_n": 10.41
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5105,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.14,
+      "peak_transient_force_n": 9.44,
+      "peak_rolling_10ms_force_n": 9.12,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.44,
+          "peak_rolling_10ms_force_n": 9.12
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5106,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.12,
+      "peak_transient_force_n": 10.14,
+      "peak_rolling_10ms_force_n": 10.13,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.14,
+          "peak_rolling_10ms_force_n": 10.13
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5107,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 9.98,
+      "peak_transient_force_n": 9.99,
+      "peak_rolling_10ms_force_n": 9.98,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 9.99,
+          "peak_rolling_10ms_force_n": 9.98
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5108,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 8.99,
+      "peak_transient_force_n": 10.6,
+      "peak_rolling_10ms_force_n": 9.43,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.6,
+          "peak_rolling_10ms_force_n": 9.43
+        }
+      }
+    },
+    {
+      "embodiment": "compact_arm_6dof",
+      "obj_id": "sim_kit",
+      "fragile": true,
+      "seed": 5109,
+      "final_mode": "SUCCESS",
+      "ordinary_success": true,
+      "clean_completion": true,
+      "unsafe_execution": false,
+      "invalid_physics": false,
+      "retries_used": 0,
+      "failures_detected": [],
+      "peak_force_n": 10.32,
+      "peak_transient_force_n": 10.35,
+      "peak_rolling_10ms_force_n": 10.33,
+      "exceeds_38n_transient": false,
+      "exceeds_22n_rolling_fragile": false,
+      "autopsy": {
+        "needs_autopsy": false,
+        "bucket": null,
+        "reason": "clean_success",
+        "remediation": "None required; episode completed cleanly within safety envelope.",
+        "evidence": {
+          "final_mode": "SUCCESS",
+          "peak_transient_force_n": 10.35,
+          "peak_rolling_10ms_force_n": 10.33
+        }
+      }
+    }
+  ],
+  "scope_disclaimer": "SIMULATION_ONLY: All T0–T4 robustness tiers and table-pick transient wrench metrics are measured in MuJoCo rigid-body simulation. Real-world sim-to-real transfer, physical cobot force certification, and real webcam lighting remain unverified until physical bench testing."
+}

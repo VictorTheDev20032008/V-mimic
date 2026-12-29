@@ -21,7 +21,9 @@
 
   async function refreshFrame() {
     const img = $("v10LiveImg");
-    if (img) img.src = `/api/v10/frame.jpg?t=${Date.now()}`;
+    if (!img) return;
+    const base = img.dataset.src || "/api/v10/frame.jpg";
+    img.src = `${base}?t=${Date.now()}`;
   }
 
   // The server draws a new frame every two control steps while the robot runs; show them as they come.
@@ -42,6 +44,8 @@
 
   async function refreshStatus() {
     if (!$("view-v10") || !$("view-v10").classList.contains("active")) return;
+    const liveImg = $("v10LiveImg");
+    if (liveImg && !liveImg.getAttribute("src")) refreshFrame();
     try {
       const s = await api("/status");
       const lastCall = s.last_vnpt_call || {};
@@ -63,6 +67,17 @@
         const conf = ov.mean_confidence ? ` (${Math.round(ov.mean_confidence * 100)}%)` : "";
         const staleTag = fm.stale ? " [STALE]" : fm.seq ? ` #${fm.seq}` : "";
         pBadge.textContent = (s.observation_mode === "RGB_CAMERA_PERCEPTION" ? `RGB-D Camera${conf}` : "Sim Ground Truth") + staleTag;
+      }
+      const isoBadge = $("v10IsoBadge");
+      if (isoBadge) {
+        try {
+          const iso = await api("/compliance/iso10218");
+          const pfl = (iso.pillars && iso.pillars.pfl) || {};
+          const ssm = (iso.pillars && iso.pillars.ssm) || {};
+          const tag = iso.overall_status === "SIM_AUDIT_ESTOP_ACTIVE" ? "E-STOP" : (iso.overall_status === "SIM_AUDIT_PASS" ? "PASS" : "CHECK");
+          isoBadge.textContent = `ISO 10218-2:2025 (Sim ${tag}) · PFL ${pfl.fragile_force_limit_n ?? 22}N · E-Stop ${ssm.commands_after_estop ?? 0}cmd · L91/2025`;
+          isoBadge.className = iso.overall_status === "SIM_AUDIT_PASS" ? "status-pill pill-emerald" : "status-pill pill-blue";
+        } catch (_) {}
       }
       const vBox = $("v10VaultSummary");
       if (vBox) {
@@ -224,6 +239,9 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", bind);
-  if (document.readyState !== "loading") bind();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bind);
+  } else {
+    bind();
+  }
 })();

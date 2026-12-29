@@ -29,13 +29,16 @@ _FONT_CANDIDATES = {
 }
 
 
-def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
+def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     for name in _FONT_CANDIDATES[bold]:
         try:
             return ImageFont.truetype(name, size)
         except OSError:
             continue
-    raise RuntimeError("Không tìm thấy font hỗ trợ tiếng Việt (Segoe UI, Arial, DejaVu Sans hoặc Noto Sans)")
+    try:
+        return ImageFont.load_default(size=size)  # Pillow >= 10.1
+    except (TypeError, OSError):
+        return ImageFont.load_default()
 
 
 def _fit_font(draw: ImageDraw.ImageDraw, text: str, max_w: float, max_h: float, bold: bool = True) -> ImageFont.FreeTypeFont:

@@ -256,9 +256,18 @@ def infer_task_goal(
     parsed_rule: str | None = None
     contradictory_lang = False
     unsupported_llm = False
+    def _audit_schema_valid(audit: dict[str, Any]) -> bool:
+        if audit.get("fallback_triggered"):
+            if "fallback_schema_valid" in audit and audit["fallback_schema_valid"] is not None:
+                return bool(audit["fallback_schema_valid"])
+            return bool(audit.get("schema_valid", True))
+        if "upstream_schema_valid" in audit and audit["upstream_schema_valid"] is not None:
+            return bool(audit["upstream_schema_valid"])
+        return bool(audit.get("schema_valid", True))
+
     if parsed_nlu_override is not None:
         prov_audit = dict(parsed_nlu_override.get("provider_audit", prov_audit))
-        if not prov_audit.get("schema_valid", True):
+        if not _audit_schema_valid(prov_audit):
             unsupported_llm = True
         else:
             cand_r = parsed_nlu_override.get("rule")
@@ -274,7 +283,7 @@ def infer_task_goal(
             available_objects=list(observed_objects.keys()),
         )
         prov_audit = dict(nlu_out.get("provider_audit", prov_audit))
-        if not prov_audit.get("schema_valid", True):
+        if not _audit_schema_valid(prov_audit):
             unsupported_llm = True
         else:
             cand_r = nlu_out.get("rule")

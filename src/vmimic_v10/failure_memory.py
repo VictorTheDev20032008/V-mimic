@@ -75,6 +75,10 @@ RECOVERY_CANDIDATES: dict[str, list[tuple[str, dict[str, float]]]] = {
         ("proceed_best_guess", {"approach_speed_scale": 0.85}),
         ("reobserve_overhead_retreat", {"lift_clearance_extra_m": 0.06, "settle_steps_extra": 12.0}),
     ],
+    "FORCE_LIMIT": [
+        ("retract_gentle_retry", {"grasp_z_offset_m": 0.004, "grip_force_scale": 0.90, "approach_speed_scale": 0.65}),
+        ("re_localize_compliant_slow", {"grasp_z_offset_m": 0.006, "grip_force_scale": 0.85, "approach_speed_scale": 0.50, "lift_clearance_extra_m": 0.025}),
+    ],
 }
 
 
@@ -148,7 +152,7 @@ class FailureMemoryStore:
         self.experiences: list[dict[str, Any]] = []
         self._load()
 
-    def _load(self) -> None:
+    def _load_unlocked(self) -> None:
         if not self.file_path.exists():
             self.experiences = []
             return
@@ -158,22 +162,29 @@ class FailureMemoryStore:
         except Exception:
             self.experiences = []
 
+    def _save_unlocked(self) -> None:
+        self.file_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.file_path.with_suffix(f".{uuid.uuid4().hex[:6]}.tmp")
+        payload = json.dumps(
+            {
+                "schema_version": "10.0",
+                "description": "Structured failure experiences for safe recovery retrieval (NOT weight-level continual learning).",
+                "count": len(self.experiences),
+                "experiences": self.experiences[-500:],
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        tmp.write_text(payload, encoding="utf-8")
+        os.replace(str(tmp), str(self.file_path))
+
+    def _load(self) -> None:
+        with _MEM_LOCK:
+            self._load_unlocked()
+
     def _save(self) -> None:
         with _MEM_LOCK:
-            self.file_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.file_path.with_suffix(f".{uuid.uuid4().hex[:6]}.tmp")
-            payload = json.dumps(
-                {
-                    "schema_version": "10.0",
-                    "description": "Structured failure experiences for safe recovery retrieval (NOT weight-level continual learning).",
-                    "count": len(self.experiences),
-                    "experiences": self.experiences[-500:],
-                },
-                indent=2,
-                ensure_ascii=False,
-            )
-            tmp.write_text(payload, encoding="utf-8")
-            os.replace(str(tmp), str(self.file_path))
+            self._save_unlocked()
 
     def record(
         self,
@@ -203,8 +214,10 @@ class FailureMemoryStore:
             confidence=round(float(np.clip(confidence, 0.0, 1.0)), 3),
             constraints=constraints or list(SAFE_PARAM_BOUNDS.keys()),
         )
-        self.experiences.append(exp.to_dict())
-        self._save()
+        with _MEM_LOCK:
+            self._load_unlocked()
+            self.experiences.append(exp.to_dict())
+            self._save_unlocked()
         return exp
 
     def retrieve_recovery_strategy(
@@ -222,9 +235,11 @@ class FailureMemoryStore:
             failure_category,
             [("rescan_and_retry", {"approach_speed_scale": 0.75})],
         )
+        with _MEM_LOCK:
+            exps_snapshot = list(self.experiences)
 
         # Baseline 1: no memory -> naive default on first try, escalating blindly on retries
-        if memory_mode == "none" or not self.experiences:
+        if memory_mode == "none" or not exps_snapshot:
             idx = min(retry_idx, len(candidates) - 1)
             action, patch = candidates[idx]
             return {
@@ -256,7 +271,7 @@ class FailureMemoryStore:
         action_patches: dict[str, dict[str, float]] = {a: dict(p) for a, p in candidates}
         matched = 0
 
-        for exp in self.experiences:
+        for exp in exps_snapshot:
             act = str(exp.get("recovery_action", ""))
             if act not in action_stats:
                 continue
@@ -302,10 +317,12 @@ class FailureMemoryStore:
         }
 
     def stats(self) -> dict[str, Any]:
-        total = len(self.experiences)
-        wins = sum(1 for e in self.experiences if e.get("recovery_outcome"))
+        with _MEM_LOCK:
+            exps_snapshot = list(self.experiences)
+        total = len(exps_snapshot)
+        wins = sum(1 for e in exps_snapshot if e.get("recovery_outcome"))
         by_cat: dict[str, dict[str, int]] = {}
-        for e in self.experiences:
+        for e in exps_snapshot:
             c = str(e.get("failure_category", "unknown"))
             st = by_cat.setdefault(c, {"total": 0, "recovered": 0})
             st["total"] += 1

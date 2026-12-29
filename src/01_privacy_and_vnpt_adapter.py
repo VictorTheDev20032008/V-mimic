@@ -16,7 +16,10 @@ import argparse
 import base64
 import json
 import os
+import re
+import threading
 import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional, Union
@@ -47,6 +50,9 @@ class CallAuditRecord(BaseModel):
     schema_valid: bool = True
     fallback_triggered: bool = False
     fallback_reason: str = ""
+    prompt_tokens: Optional[int] = None
+    completion_tokens: Optional[int] = None
+    total_tokens: Optional[int] = None
     timestamp_utc: str = Field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -54,6 +60,8 @@ class CallAuditRecord(BaseModel):
 
 class PrivacyAuditReport(BaseModel):
     compliant_decree_13: bool = True
+    compliant_law_91_2025: bool = True
+    legal_framework: str = "Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP"
     execution_mode: ExecutionMode = "LOCAL_HEURISTIC"
     provider: str = "Local OpenCV Haar Face Shield (VNPT SmartVision Contract Fallback)"
     frames_processed: int = 0
@@ -309,6 +317,49 @@ def blur_frame_in_place(frame_bgr: np.ndarray) -> tuple[np.ndarray, int]:
 # ============================================================================
 
 
+_PLACEHOLDER_SECRET_RE = re.compile(
+    r"^(?:your[_-].*|changeme|replace[_-]?me|placeholder|<.*>|xxx+|todo)$",
+    re.IGNORECASE,
+)
+
+
+def _is_real_secret(value: str) -> bool:
+    v = (value or "").strip()
+    return bool(v) and not bool(_PLACEHOLDER_SECRET_RE.match(v))
+
+
+def _strip_meta_keys(payload: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in payload.items() if k not in ("execution_mode", "provider")}
+
+
+def _parse_json_object(content: Any) -> dict[str, Any] | None:
+    if isinstance(content, dict):
+        return content
+    if not isinstance(content, str):
+        return None
+    text = content.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        text = "\n".join(lines).strip()
+    try:
+        parsed = json.loads(text)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        start = text.find("{")
+        end = text.rfind("}")
+        if start != -1 and end > start:
+            try:
+                parsed = json.loads(text[start : end + 1])
+                return parsed if isinstance(parsed, dict) else None
+            except json.JSONDecodeError:
+                return None
+        return None
+
+
 class VNPTAIAdapter:
     """
     Lớp cầu nối thống nhất tới VNPT AI API Gateway.
@@ -326,13 +377,18 @@ class VNPTAIAdapter:
         force_mode: ExecutionMode | None = None,
         http_transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self.base_url = (base_url if base_url is not None else os.getenv("VNPT_API_BASE_URL", "")).rstrip("/")
-        self.api_key = api_key if api_key is not None else os.getenv("VNPT_API_KEY", "")
-        self.token_id = os.getenv("VNPT_TOKEN_ID", "")
-        self.token_key = os.getenv("VNPT_TOKEN_KEY", "")
+        raw_base = (base_url if base_url is not None else os.getenv("VNPT_API_BASE_URL", "")).strip().rstrip("/")
+        self.base_url = "" if _PLACEHOLDER_SECRET_RE.match(raw_base) else raw_base
+        raw_key = (api_key if api_key is not None else os.getenv("VNPT_API_KEY", "")).strip()
+        self.api_key = raw_key if _is_real_secret(raw_key) else ""
+        raw_tid = os.getenv("VNPT_TOKEN_ID", "").strip()
+        raw_tkey = os.getenv("VNPT_TOKEN_KEY", "").strip()
+        self.token_id = raw_tid if _is_real_secret(raw_tid) else ""
+        self.token_key = raw_tkey if _is_real_secret(raw_tkey) else ""
         self.model_swift = os.getenv("VNPT_MODEL_SWIFT", "v-swift")
         self.model_flash = os.getenv("VNPT_MODEL_FLASH", "v-flash")
         self._http_transport = http_transport
+        self._audit_lock = threading.Lock()
         self.call_audit_log: list[dict[str, Any]] = []
         self._force_mode: ExecutionMode | None = force_mode
 
@@ -374,6 +430,10 @@ class VNPTAIAdapter:
         schema_valid: bool = True,
         fallback_triggered: bool = False,
         fallback_reason: str = "",
+        request_tag: str = "",
+        prompt_tokens: int | None = None,
+        completion_tokens: int | None = None,
+        total_tokens: int | None = None,
     ) -> dict[str, Any]:
         rec = CallAuditRecord(
             mode=mode,
@@ -384,21 +444,108 @@ class VNPTAIAdapter:
             schema_valid=schema_valid,
             fallback_triggered=fallback_triggered,
             fallback_reason=fallback_reason,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            total_tokens=total_tokens,
         ).model_dump()
-        self.call_audit_log.append(rec)
-        if len(self.call_audit_log) > 100:
-            self.call_audit_log = self.call_audit_log[-100:]
+        if request_tag:
+            rec["request_tag"] = request_tag
+        with self._audit_lock:
+            self.call_audit_log.append(rec)
+            if len(self.call_audit_log) > 100:
+                self.call_audit_log = self.call_audit_log[-100:]
         return rec
 
+    def _api_url(self, path: str) -> str:
+        """Builds a normalized `/v1/...` endpoint URL whether `self.base_url` already ends with `/v1` or not."""
+        clean_path = "/" + (path or "").lstrip("/")
+        if clean_path == "/v1":
+            suffix = ""
+        elif clean_path.startswith("/v1/"):
+            suffix = clean_path[3:]
+        else:
+            suffix = clean_path
+        if not self.base_url:
+            return f"/v1{suffix}"
+        base = self.base_url.rstrip("/")
+        if base.endswith("/v1"):
+            return f"{base}{suffix}"
+        return f"{base}/v1{suffix}"
+
+    def estimate_unit_economics(
+        self,
+        calls_per_task: int = 2,
+        tasks_per_shift: int = 120,
+        input_usd_per_1m_tokens: float = 0.30,
+        output_usd_per_1m_tokens: float = 0.90,
+    ) -> dict[str, Any]:
+        """
+        Estimates per-call / per-task / per-shift API token cost honestly:
+          - `LIVE_MEASURED`: computed directly from measured `LIVE_VNPT` usage records.
+          - `LOCAL_ESTIMATE`: transparent offline estimate when no live usage has been measured yet.
+        """
+        with self._audit_lock:
+            live_usage_recs = [
+                r
+                for r in self.call_audit_log
+                if r.get("mode") == "LIVE_VNPT"
+                and (r.get("prompt_tokens") is not None or r.get("completion_tokens") is not None or r.get("total_tokens") is not None)
+            ]
+        if live_usage_recs:
+            source = "LIVE_MEASURED"
+            p_vals = [int(r["prompt_tokens"]) for r in live_usage_recs if r.get("prompt_tokens") is not None]
+            c_vals = [int(r["completion_tokens"]) for r in live_usage_recs if r.get("completion_tokens") is not None]
+            t_vals = [int(r["total_tokens"]) for r in live_usage_recs if r.get("total_tokens") is not None]
+            lat_vals = [float(r["latency_ms"]) for r in live_usage_recs if r.get("latency_ms") is not None]
+            mean_prompt = float(np.mean(p_vals)) if p_vals else 0.0
+            mean_completion = float(np.mean(c_vals)) if c_vals else 0.0
+            mean_total = float(np.mean(t_vals)) if t_vals else (mean_prompt + mean_completion)
+            if not p_vals and not c_vals and mean_total > 0.0:
+                mean_prompt = 0.75 * mean_total
+                mean_completion = 0.25 * mean_total
+            mean_latency_ms: float | None = round(float(np.mean(lat_vals)), 2) if lat_vals else None
+        else:
+            source = "LOCAL_ESTIMATE"
+            mean_prompt = 260.0
+            mean_completion = 75.0
+            mean_total = mean_prompt + mean_completion
+            mean_latency_ms = None
+
+        cost_per_call = (mean_prompt / 1_000_000.0) * float(input_usd_per_1m_tokens) + (
+            mean_completion / 1_000_000.0
+        ) * float(output_usd_per_1m_tokens)
+        cost_per_task = cost_per_call * max(1, int(calls_per_task))
+        cost_per_shift = cost_per_task * max(1, int(tasks_per_shift))
+        return {
+            "source": source,
+            "measured_live_calls": len(live_usage_recs),
+            "mean_prompt_tokens": round(mean_prompt, 1),
+            "mean_completion_tokens": round(mean_completion, 1),
+            "mean_total_tokens": round(mean_total, 1),
+            "mean_latency_ms": mean_latency_ms,
+            "cost_per_call_usd": round(cost_per_call, 6),
+            "cost_per_task_usd": round(cost_per_task, 6),
+            "cost_per_shift_usd": round(cost_per_shift, 4),
+            "assumptions": {
+                "calls_per_task": int(calls_per_task),
+                "tasks_per_shift": int(tasks_per_shift),
+                "input_usd_per_1m_tokens": float(input_usd_per_1m_tokens),
+                "output_usd_per_1m_tokens": float(output_usd_per_1m_tokens),
+            },
+        }
+
     def _mark_last_schema_error(self, reason: str) -> None:
-        if self.call_audit_log:
-            self.call_audit_log[-1]["schema_valid"] = False
-            self.call_audit_log[-1]["fallback_triggered"] = True
-            self.call_audit_log[-1]["fallback_reason"] = reason
-            self.call_audit_log[-1]["mode"] = self._fallback_mode()
+        with self._audit_lock:
+            if self.call_audit_log:
+                self.call_audit_log[-1]["schema_valid"] = False
+                self.call_audit_log[-1]["fallback_triggered"] = True
+                self.call_audit_log[-1]["fallback_reason"] = reason
+                self.call_audit_log[-1]["mode"] = self._fallback_mode()
 
     def get_runtime_status(self) -> dict[str, Any]:
-        fb_count = sum(1 for r in self.call_audit_log if r.get("fallback_triggered"))
+        with self._audit_lock:
+            calls_snapshot = list(self.call_audit_log)
+        fb_count = sum(1 for r in calls_snapshot if r.get("fallback_triggered"))
         return {
             "execution_mode": self.execution_mode,
             "live_mode": self.live_mode,
@@ -408,7 +555,7 @@ class VNPTAIAdapter:
                 "swift": self.model_swift,
                 "flash": self.model_flash,
             },
-            "recent_calls_count": len(self.call_audit_log),
+            "recent_calls_count": len(calls_snapshot),
             "fallback_count": fb_count,
         }
 
@@ -423,17 +570,19 @@ class VNPTAIAdapter:
             headers["Token-key"] = self.token_key
         return headers
 
-    def _call_chat_json(
+    def call_chat_json_audited(
         self,
         model: str,
         system_prompt: str,
         user_prompt: str,
         image_b64: str | None = None,
         timeout_sec: float = 25.0,
-    ) -> dict[str, Any] | None:
-        endpoint = f"{self.base_url}/v1/chat/completions" if self.base_url else "/v1/chat/completions"
+        max_retries: int = 1,
+    ) -> tuple[dict[str, Any] | None, dict[str, Any]]:
+        """Public thread-safe JSON chat caller returning `(parsed_dict_or_none, audit_record)`."""
+        endpoint = self._api_url("/chat/completions")
         if not self.live_mode:
-            return None
+            return None, {}
         user_content: Any = user_prompt
         if image_b64:
             user_content = [
@@ -449,43 +598,87 @@ class VNPTAIAdapter:
             "temperature": 0.1,
             "response_format": {"type": "json_object"},
         }
+        req_tag = uuid.uuid4().hex[:12]
         t0 = time.perf_counter()
         status_code: int | None = None
-        try:
-            with httpx.Client(timeout=timeout_sec, transport=self._http_transport) as client:
-                resp = client.post(
-                    endpoint,
-                    headers=self._headers(),
-                    json=payload,
-                )
-                status_code = resp.status_code
-                resp.raise_for_status()
-                content = resp.json()["choices"][0]["message"]["content"]
-                parsed = json.loads(content)
-                self._record_audit(
-                    mode="LIVE_VNPT",
-                    provider=f"VNPT {model} [LIVE]",
-                    endpoint=endpoint,
-                    latency_ms=(time.perf_counter() - t0) * 1000.0,
-                    http_status=status_code,
-                    schema_valid=isinstance(parsed, dict),
-                    fallback_triggered=not isinstance(parsed, dict),
-                    fallback_reason="" if isinstance(parsed, dict) else "non_dict_json_payload",
-                )
-                return parsed if isinstance(parsed, dict) else None
-        except Exception as exc:
-            self._record_audit(
-                mode=self._fallback_mode(),
-                provider=f"VNPT {model} {self._mode_tag(self._fallback_mode())}",
-                endpoint=endpoint,
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-                http_status=status_code,
-                schema_valid=False,
-                fallback_triggered=True,
-                fallback_reason=str(exc)[:180],
-            )
-            print(f"[VNPTAIAdapter] Live API fallback triggered ({exc})")
-            return None
+        last_exc: Exception | None = None
+        attempts = max(1, int(max_retries) + 1)
+        for attempt in range(attempts):
+            try:
+                with httpx.Client(timeout=timeout_sec, transport=self._http_transport) as client:
+                    resp = client.post(
+                        endpoint,
+                        headers=self._headers(),
+                        json=payload,
+                    )
+                    status_code = resp.status_code
+                    if status_code in (429, 503) and attempt + 1 < attempts:
+                        time.sleep(0.25 * (attempt + 1))
+                        continue
+                    resp.raise_for_status()
+                    body_json = resp.json()
+                    content = body_json["choices"][0]["message"]["content"]
+                    usage = body_json.get("usage") if isinstance(body_json, dict) else None
+                    p_tok = int(usage["prompt_tokens"]) if isinstance(usage, dict) and usage.get("prompt_tokens") is not None else None
+                    c_tok = int(usage["completion_tokens"]) if isinstance(usage, dict) and usage.get("completion_tokens") is not None else None
+                    t_tok = (
+                        int(usage["total_tokens"])
+                        if isinstance(usage, dict) and usage.get("total_tokens") is not None
+                        else ((p_tok + c_tok) if (p_tok is not None and c_tok is not None) else None)
+                    )
+                    parsed = _parse_json_object(content)
+                    rec = self._record_audit(
+                        mode="LIVE_VNPT",
+                        provider=f"VNPT {model} [LIVE]",
+                        endpoint=endpoint,
+                        latency_ms=(time.perf_counter() - t0) * 1000.0,
+                        http_status=status_code,
+                        schema_valid=isinstance(parsed, dict),
+                        fallback_triggered=not isinstance(parsed, dict),
+                        fallback_reason="" if isinstance(parsed, dict) else "non_dict_json_payload",
+                        request_tag=req_tag,
+                        prompt_tokens=p_tok,
+                        completion_tokens=c_tok,
+                        total_tokens=t_tok,
+                    )
+                    return parsed, rec
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 < attempts and status_code in (429, 503):
+                    time.sleep(0.25 * (attempt + 1))
+                    continue
+                break
+        rec = self._record_audit(
+            mode=self._fallback_mode(),
+            provider=f"VNPT {model} {self._mode_tag(self._fallback_mode())}",
+            endpoint=endpoint,
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            http_status=status_code,
+            schema_valid=False,
+            fallback_triggered=True,
+            fallback_reason=str(last_exc)[:180] if last_exc else "vnpt_call_failed",
+            request_tag=req_tag,
+        )
+        print(f"[VNPTAIAdapter] Live API fallback triggered ({last_exc})")
+        return None, rec
+
+    def _call_chat_json(
+        self,
+        model: str,
+        system_prompt: str,
+        user_prompt: str,
+        image_b64: str | None = None,
+        timeout_sec: float = 25.0,
+    ) -> dict[str, Any] | None:
+        parsed, _ = self.call_chat_json_audited(
+            model=model,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            image_b64=image_b64,
+            timeout_sec=timeout_sec,
+            max_retries=1,
+        )
+        return parsed
 
     def transcribe_think_aloud(
         self,
@@ -562,7 +755,7 @@ class VNPTAIAdapter:
         live_json = self._call_chat_json(self.model_swift, sys_prompt, usr_prompt, image_b64=image_b64)
         if live_json:
             try:
-                return SubtaskSegmentationResult(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+                return SubtaskSegmentationResult(**_strip_meta_keys(live_json), execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
             except Exception as exc:
                 self._mark_last_schema_error(f"SubtaskSegmentationResult schema error: {exc}")
 
@@ -664,7 +857,7 @@ class VNPTAIAdapter:
         )
         if live_json:
             try:
-                return FailureDiagnosis(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+                return FailureDiagnosis(**_strip_meta_keys(live_json), execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
             except Exception as exc:
                 self._mark_last_schema_error(f"FailureDiagnosis schema error: {exc}")
 
@@ -753,7 +946,7 @@ class VNPTAIAdapter:
     ) -> ThinkAloudTranscript:
         """VNPT SmartVoice STT: Nhận audio byte từ trình duyệt / video và trả transcript tiếng Việt."""
         if self.live_mode and audio_bytes:
-            stt_url = os.getenv("VNPT_SMARTVOICE_URL", f"{self.base_url}/v1/audio/transcriptions").strip()
+            stt_url = os.getenv("VNPT_SMARTVOICE_URL", "").strip() or self._api_url("/audio/transcriptions")
             t0 = time.perf_counter()
             status_code: int | None = None
             try:
@@ -850,8 +1043,9 @@ class VNPTAIAdapter:
             live_json = self._call_chat_json(self.model_swift, sys_prompt, usr_prompt)
             if live_json:
                 try:
-                    live_json.setdefault("raw_voice_vi", raw_text)
-                    return VoiceIntentSpec(**live_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
+                    clean_json = _strip_meta_keys(live_json)
+                    clean_json.setdefault("raw_voice_vi", raw_text)
+                    return VoiceIntentSpec(**clean_json, execution_mode="LIVE_VNPT", provider=f"VNPT {self.model_swift} [LIVE]")
                 except Exception as exc:
                     self._mark_last_schema_error(f"VoiceIntentSpec schema error: {exc}")
 
@@ -1239,7 +1433,7 @@ class VNPTAIAdapter:
     def synthesize_speech_smartvoice(self, text_vi: str) -> dict[str, Any]:
         """Contract adapter for VNPT SmartVoice TTS (returns audio bytes only in LIVE_VNPT mode)."""
         if self.live_mode and text_vi.strip():
-            tts_url = os.getenv("VNPT_SMARTVOICE_TTS_URL", f"{self.base_url}/v1/audio/speech").strip()
+            tts_url = os.getenv("VNPT_SMARTVOICE_TTS_URL", "").strip() or self._api_url("/audio/speech")
             t0 = time.perf_counter()
             status_code: int | None = None
             try:
@@ -1309,8 +1503,7 @@ class VNPTAIAdapter:
         }
         t0 = time.perf_counter()
         if self.live_mode and (text_vi or "").strip():
-            before_len = len(self.call_audit_log)
-            live_json = self._call_chat_json(
+            live_json, call_rec = self.call_chat_json_audited(
                 self.model_swift,
                 (
                     "Phân tích quy tắc sắp xếp thiết bị VNPT từ tiếng Việt. "
@@ -1325,7 +1518,6 @@ class VNPTAIAdapter:
                     ensure_ascii=False,
                 ),
             )
-            last_entry = self.call_audit_log[-1] if len(self.call_audit_log) > before_len else {}
             if live_json is not None:
                 rule_val = live_json.get("rule")
                 contra_val = live_json.get("contradictory", False)
@@ -1335,6 +1527,13 @@ class VNPTAIAdapter:
                     and (rule_val is None or (isinstance(rule_val, str) and rule_val in allowed_rules))
                     and isinstance(contra_val, bool)
                 )
+                if not schema_ok:
+                    req_tag = call_rec.get("request_tag")
+                    with self._audit_lock:
+                        for entry in reversed(self.call_audit_log):
+                            if req_tag and entry.get("request_tag") == req_tag:
+                                entry["schema_valid"] = False
+                                break
                 return {
                     "rule": rule_val if schema_ok else None,
                     "contradictory": bool(contra_val) if schema_ok else True,
@@ -1342,10 +1541,16 @@ class VNPTAIAdapter:
                     "provider_audit": {
                         "execution_mode": "LIVE_VNPT",
                         "provider": f"VNPT {self.model_swift} [LIVE]",
-                        "http_status": last_entry.get("http_status", 200),
-                        "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                        "endpoint": call_rec.get("endpoint", self._api_url("/chat/completions")),
+                        "http_status": call_rec.get("http_status", 200),
+                        "latency_ms": round(float(call_rec.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                        "prompt_tokens": call_rec.get("prompt_tokens"),
+                        "completion_tokens": call_rec.get("completion_tokens"),
+                        "total_tokens": call_rec.get("total_tokens"),
                         "fallback_triggered": False,
                         "schema_valid": schema_ok,
+                        "upstream_schema_valid": schema_ok,
+                        "fallback_schema_valid": None,
                     },
                 }
             # Live call failed / HTTP error / invalid JSON -> explicit fallback audit!
@@ -1353,6 +1558,7 @@ class VNPTAIAdapter:
             from src.vmimic_v10.active_clarifier import ActiveSkillClarifier
 
             r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
+            fb_valid = (r_loc is None or r_loc in allowed_rules) and isinstance(c_loc, bool)
             return {
                 "rule": r_loc,
                 "contradictory": c_loc,
@@ -1360,11 +1566,17 @@ class VNPTAIAdapter:
                 "provider_audit": {
                     "execution_mode": fb_mode,
                     "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(fb_mode)}",
-                    "http_status": last_entry.get("http_status"),
-                    "latency_ms": round(float(last_entry.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                    "endpoint": call_rec.get("endpoint", self._api_url("/chat/completions")),
+                    "http_status": call_rec.get("http_status"),
+                    "latency_ms": round(float(call_rec.get("latency_ms", (time.perf_counter() - t0) * 1000.0)), 2),
+                    "prompt_tokens": call_rec.get("prompt_tokens"),
+                    "completion_tokens": call_rec.get("completion_tokens"),
+                    "total_tokens": call_rec.get("total_tokens"),
                     "fallback_triggered": True,
-                    "fallback_reason": last_entry.get("fallback_reason", "live_call_failed_or_malformed"),
-                    "schema_valid": bool(last_entry.get("schema_valid", False)),
+                    "fallback_reason": call_rec.get("fallback_reason", "live_call_failed_or_malformed"),
+                    "schema_valid": bool(call_rec.get("schema_valid", False)),
+                    "upstream_schema_valid": False,
+                    "fallback_schema_valid": fb_valid,
                 },
             }
 
@@ -1373,6 +1585,7 @@ class VNPTAIAdapter:
 
         r_loc, c_loc, reason_loc = ActiveSkillClarifier().detect_language_rule_and_contradiction(text_vi)
         mode = self._fallback_mode()
+        fb_valid = (r_loc is None or r_loc in allowed_rules) and isinstance(c_loc, bool)
         return {
             "rule": r_loc,
             "contradictory": c_loc,
@@ -1382,8 +1595,13 @@ class VNPTAIAdapter:
                 "provider": f"VNPT LLM {self.model_swift.upper()} {self._mode_tag(mode)}",
                 "http_status": None,
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "prompt_tokens": None,
+                "completion_tokens": None,
+                "total_tokens": None,
                 "fallback_triggered": False,
-                "schema_valid": True,
+                "schema_valid": fb_valid,
+                "upstream_schema_valid": None,
+                "fallback_schema_valid": fb_valid,
             },
         }
 

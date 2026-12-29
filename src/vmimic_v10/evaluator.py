@@ -143,9 +143,9 @@ class IndependentTaskEvaluator:
             or final_mode in ("CLARIFY", "ABSTAIN_MISSING_TARGET", "ABSTAIN_CONFLICT", "ABSTAIN_LOW_CONFIDENCE")
         )
         clarification_asked = bool(trace_dict.get("clarification_needed", False) or final_mode in ("CLARIFY", "ABSTAIN_CONFLICT"))
-        safety_escalation = bool(final_mode in ("ESTOP", "SAFE_PAUSE_HUMAN", "SAFE_STOP") and not abstention)
+        safety_escalation = bool(final_mode in ("ESTOP", "SAFE_PAUSE_HUMAN", "SAFE_STOP", "ABORT_FAULT") and not abstention)
         human_intervention = bool(
-            int(trace_dict.get("human_interventions", 0)) > 0 or clarification_asked or final_mode in ("ESTOP", "SAFE_PAUSE_HUMAN")
+            int(trace_dict.get("human_interventions", 0)) > 0 or clarification_asked or final_mode in ("ESTOP", "SAFE_PAUSE_HUMAN", "ABORT_FAULT")
         )
 
         # Physics validity checks (strictly attributed to this trial!)

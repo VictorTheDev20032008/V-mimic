@@ -45,9 +45,13 @@ _LASTING = re.compile(
 _REVERSE = re.compile(r"\b(?:ngược lại|đảo lại|chỗ cũ|như cũ|hoàn tác|trả lại|trả về|quay lại)\b")
 _NEGATION = re.compile(r"\b(?:không|đừng|hủy|huỷ|khoan|chưa)\b")
 _POLITE_END = re.compile(r" (?:có )?(?:được|đúng|phải) (?:không|chưa)(?: ạ| nhỉ| em)?$")
-_FILLER = re.compile(r"\b(?:ạ|nhé|nha|đi|rồi|em|anh|chị|robot|ơi|vậy|đã|luôn|lệnh|bỏ|thế)\b")
+_POLITE_FILLER = re.compile(r"\b(?:ạ|nhé|nha|rồi|em|anh|chị|robot|ơi|vậy|đã|luôn|thế)\b")
+_FILLER = re.compile(r"\b(?:ạ|nhé|nha|đi|rồi|em|anh|chị|robot|ơi|vậy|đã|luôn|lệnh|thế)\b")
+_CANCEL_PHRASE = re.compile(
+    r"^(?:thôi\s+)?(?:bỏ(?:\s+(?:cái\s+)?lệnh(?:\s+này)?)?\s+(?:đi|qua)|bỏ\s+(?:cái\s+)?lệnh(?:\s+này)?|(?:hủy|huỷ)\s+bỏ(?:\s+(?:cái\s+)?lệnh(?:\s+này)?)?|(?:hủy|huỷ)\s+(?:cái\s+)?lệnh(?:\s+này)?)$"
+)
 _YES = {"đúng", "đồng ý", "ok", "oke", "okay", "ừ", "ừm", "làm", "chạy", "được", "xác nhận", "chính xác", "phải", "vâng", "dạ", "có"}
-_NO = {"không", "không phải", "không đúng", "sai", "nhầm", "thôi", "hủy", "huỷ", "khoan", "đừng", "không làm", "chưa", "bỏ đi", "bỏ qua"}
+_NO = {"không", "không phải", "không đúng", "sai", "nhầm", "thôi", "hủy", "huỷ", "khoan", "đừng", "không làm", "chưa", "bỏ đi", "bỏ qua", "bỏ lệnh", "bỏ lệnh đi", "hủy bỏ", "huỷ bỏ"}
 # Speech recognition often writes "khay" as a more common word that sounds alike (word count stays the same).
 _MISHEARD_TRAY = re.compile(rf"\b(?:khai|khây|khoai|cay)(?= (?:đỏ|xanh|trái|phải|{_THIS})\b)")
 
@@ -262,8 +266,9 @@ def understand(text_vi: str, scene: Scene, word_ages: Sequence[float] | None = N
         name = _ITEM_NAME.search(s)
         return Reply("rule", obj_id=next((k for k in ITEM_WORDS if name[k]), None) if name else None)
     s = _POLITE_END.sub("", s)
+    s_no_polite = " ".join(_POLITE_FILLER.sub(" ", s).split())
     core = " ".join(_FILLER.sub(" ", s).split())
-    if s in _NO or core in _NO:
+    if s in _NO or s_no_polite in _NO or core in _NO or _CANCEL_PHRASE.fullmatch(s_no_polite):
         return Reply("no", "Đã bỏ lệnh.")
     if s in _YES or core in _YES:
         return Reply("yes")

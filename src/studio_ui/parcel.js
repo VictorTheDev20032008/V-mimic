@@ -359,7 +359,10 @@ async function poll() {
     for (const e of s.events) if (!first) HANDLERS[e.kind]?.(e);
     seen = s.event_seq;
     question = s.awaiting_question;
-    const [name, cls] = MODES[s.provider_status.mode], reason = s.provider_status.providers[s.provider_status.configured]?.reason;
+    const [name, cls] = MODES[s.provider_status.mode];
+    const reason = s.provider_status.providers[s.provider_status.configured]?.reason
+      || Object.values(s.provider_status.providers || {}).find((p) => p && !p.available && p.reason)?.reason
+      || "";
     if (s.running && lastAudit) pill($("brain"), MODES[lastAudit.mode][1], `Đang dùng: ${MODES[lastAudit.mode][0]}`);
     else pill($("brain"), cls, `Bộ não: ${name}`, reason ? why(reason) : s.provider_status.model);
     pill($("robot"), s.estop_active ? "pill-red" : s.running ? "pill-fps" : "pill-emerald", s.estop_active ? "Dừng khẩn" : s.running ? "Đang chạy" : "Sẵn sàng");

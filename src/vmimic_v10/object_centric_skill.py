@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -462,16 +463,79 @@ def segment_steps(
     from_pos: np.ndarray,
     to_pos: np.ndarray,
     speed_scale: float = 1.0,
+    carry_speed_mps: float | None = None,
 ) -> int:
     """
     Control ticks for one waypoint segment. Carry segments are stretched until the cosine
-    profile's peak speed (pi/2 * distance / duration) stays under `CARRY_PEAK_SPEED_MPS`.
+    profile's peak speed (pi/2 * distance / duration) stays under `CARRY_PEAK_SPEED_MPS`
+    (or `carry_speed_mps` when overridden, e.g., 0.20 m/s for tight kit packing).
     """
     n = int(round(base_steps / max(0.5, speed_scale)))
     if stage in _CARRY_STAGES:
+        eff_speed = CARRY_PEAK_SPEED_MPS if carry_speed_mps is None else max(0.05, float(carry_speed_mps))
         dist = float(np.linalg.norm(np.asarray(to_pos, dtype=np.float64) - np.asarray(from_pos, dtype=np.float64)))
-        n = max(n, math.ceil(0.5 * math.pi * dist / (CARRY_PEAK_SPEED_MPS * CONTROL_TICK_S)))
+        n = max(n, math.ceil(0.5 * math.pi * dist / (eff_speed * CONTROL_TICK_S)))
     return max(5, n)
+
+
+def _point_to_obb_distance_2d(
+    px: float,
+    py: float,
+    cx: float,
+    cy: float,
+    hx: float,
+    hy: float,
+    yaw: float,
+) -> float:
+    """Signed outside distance (0 if inside) from 2D point (px, py) to oriented box."""
+    dx = px - cx
+    dy = py - cy
+    c = math.cos(-yaw)
+    s = math.sin(-yaw)
+    lx = c * dx - s * dy
+    ly = s * dx + c * dy
+    qx = max(abs(lx) - hx, 0.0)
+    qy = max(abs(ly) - hy, 0.0)
+    return math.hypot(qx, qy)
+
+
+def _min_jaw_clearance_to_neighbors(
+    grasp_xy: np.ndarray,
+    yaw: float,
+    jaw_span_m: float,
+    neighbor_objects: dict[str, dict[str, Any]],
+    exclude_id: str | None,
+) -> float:
+    """Computes minimum 2D clearance (m) from both open gripper jaw pads to all neighbors."""
+    u_fwd_x, u_fwd_y = math.cos(yaw), math.sin(yaw)
+    u_jaw_x, u_jaw_y = -math.sin(yaw), math.cos(yaw)
+    pad_half_thick = 0.006
+    pad_center_off = 0.5 * jaw_span_m + pad_half_thick
+    gx, gy = float(grasp_xy[0]), float(grasp_xy[1])
+    sample_pts: list[tuple[float, float]] = []
+    for side in (-1.0, 1.0):
+        bx = gx + side * pad_center_off * u_jaw_x
+        by = gy + side * pad_center_off * u_jaw_y
+        for fwd in (-0.018, 0.0, 0.018):
+            sample_pts.append((bx + fwd * u_fwd_x, by + fwd * u_fwd_y))
+
+    min_clear = 1.0
+    for nid, ninfo in neighbor_objects.items():
+        if nid == exclude_id:
+            continue
+        npos = ninfo.get("pos_xyz")
+        if npos is None or len(npos) < 2:
+            continue
+        ndims = ninfo.get("dims_xyz", [0.05, 0.05, 0.03])
+        nhx = 0.5 * float(ndims[0])
+        nhy = 0.5 * float(ndims[1])
+        nyaw = float(ninfo.get("yaw_rad", 0.0))
+        ncx, ncy = float(npos[0]), float(npos[1])
+        for px, py in sample_pts:
+            d = _point_to_obb_distance_2d(px, py, ncx, ncy, nhx, nhy, nyaw) - pad_half_thick
+            if d < min_clear:
+                min_clear = d
+    return min_clear
 
 
 def plan_reanchored_waypoints(
@@ -484,10 +548,17 @@ def plan_reanchored_waypoints(
     lateral_detour_m: float = 0.0,
     grip_force_scale: float = 1.0,
     obstacle_xyz: np.ndarray | None = None,
+    neighbor_objects: dict[str, dict[str, Any]] | None = None,
+    obj_dims: Sequence[float] | np.ndarray | None = None,
+    gripper_max_gap_m: float = 0.085,
+    aligned_kit_pick: bool = False,
 ) -> list[dict[str, Any]]:
     """
     Re-anchors the skill's DEMO-DERIVED local object/tray parameters onto a novel
     scene pose. Notice: EVERY offset/clearance/yaw comes strictly from `skill`!
+    When `neighbor_objects` (strictly from the active observation source) are supplied,
+    performs neighbor-aware +90 deg antipodal grasp yaw selection if jaw pads would
+    encroach within 8 mm of a neighboring item and the rotated span fits comfortably.
     """
     if not skill.valid:
         return []
@@ -507,6 +578,30 @@ def plan_reanchored_waypoints(
         grasp_yaw -= math.pi
     while grasp_yaw < -math.pi / 2:
         grasp_yaw += math.pi
+
+    # Neighbor-aware +90 deg antipodal grasp yaw selection (zero privileged info: uses obs["objects"])
+    if neighbor_objects:
+        dims_ref = obj_dims if obj_dims is not None else skill.object_dims_ref
+        if len(dims_ref) >= 2:
+            item_len = max(float(dims_ref[0]), float(dims_ref[1]))
+            item_wid = min(float(dims_ref[0]), float(dims_ref[1]))
+            pre_clear = 0.008 if aligned_kit_pick else 0.014
+            nom_span = min(float(gripper_max_gap_m), item_wid + 2.0 * pre_clear)
+            clear_nom = _min_jaw_clearance_to_neighbors(
+                grasp_world[:2], grasp_yaw, nom_span, neighbor_objects, skill.primary_object_id
+            )
+            if clear_nom < 0.008 and item_len <= float(gripper_max_gap_m) - 0.012:
+                alt_yaw = wrap_angle(grasp_yaw + math.pi / 2.0)
+                while alt_yaw > math.pi / 2:
+                    alt_yaw -= math.pi
+                while alt_yaw < -math.pi / 2:
+                    alt_yaw += math.pi
+                rot_span = min(float(gripper_max_gap_m), item_len + 2.0 * pre_clear)
+                clear_rot = _min_jaw_clearance_to_neighbors(
+                    grasp_world[:2], alt_yaw, rot_span, neighbor_objects, skill.primary_object_id
+                )
+                if clear_rot > clear_nom + 0.002:
+                    grasp_yaw = alt_yaw
 
     approach_z = float(np.clip(max(grasp_world[2] + 0.04, op[2] + skill.approach_clearance_m), 0.08, 0.18))
     lift_z = max(tp[2] + 0.06, tp[2] + skill.lift_clearance_m + lift_clearance_extra_m)
@@ -641,7 +736,7 @@ def collect_teacher_demo(
                     break
                 info = res["step_info"]
             else:
-                info = env.step_eef(p, y, grip_cmd, substeps=10)
+                info = env.step_eef(p, y, grip_cmd, substeps=10, fragile=is_fragile)
             step_idx += 1
             st = env.get_privileged_state()
             demo.steps.append(
@@ -685,7 +780,7 @@ def collect_teacher_demo(
                         break
                     info = res["step_info"]
                 else:
-                    info = env.step_eef(target_p, target_y, grip_cmd, substeps=10)
+                    info = env.step_eef(target_p, target_y, grip_cmd, substeps=10, fragile=is_fragile)
                 step_idx += 1
                 st = env.get_privileged_state()
                 demo.steps.append(
@@ -704,7 +799,14 @@ def collect_teacher_demo(
     if aborted:
         demo.success = False
         return demo
-    verdict = env.verify_task_success(obj_id, tray_id, settle_steps=35)
+    if safety_monitor is not None:
+        sg_demo = boundary.settle_guarded(35)
+        if sg_demo["halted"]:
+            demo.success = False
+            return demo
+        verdict = env.verify_task_success(obj_id, tray_id, settle_steps=0)
+    else:
+        verdict = env.verify_task_success(obj_id, tray_id, settle_steps=35)
     demo.success = bool(verdict["passed"])
     return demo
 

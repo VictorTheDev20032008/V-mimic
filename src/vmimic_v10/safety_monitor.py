@@ -113,6 +113,7 @@ class RuntimeSafetyMonitor:
         self.estop_observed_step: int | None = None
         self.estop_observed_ts: float | None = None
         self.commands_after_estop: int = 0
+        self.blocked_commands_during_estop: int = 0
 
     def reset(self) -> None:
         """Resets per-run counters while INTENTIONALLY preserving any latched E-stop or active cancel."""
@@ -126,6 +127,7 @@ class RuntimeSafetyMonitor:
             self.estop_observed_step = None
             self.estop_observed_ts = None
             self.commands_after_estop = 0
+            self.blocked_commands_during_estop = 0
             # Note: e_stop_latched, estop_event, and human_zone_event intentionally persist until explicitly cleared!
 
     def is_stopped_or_cancelled(self) -> bool:
@@ -154,6 +156,7 @@ class RuntimeSafetyMonitor:
             self.estop_observed_step = None
             self.estop_observed_ts = None
             self.commands_after_estop = 0
+            self.blocked_commands_during_estop = 0
             self.estop_event.clear()
             self.cancel_event.clear()
             self._log_locked("OK", "INFO", "E-stop cleared explicitly by operator", -1, {"latched": False})
@@ -262,6 +265,8 @@ class RuntimeSafetyMonitor:
         if self.estop_event.is_set() or self.e_stop_latched:
             safe_grip = 1.0 if object_grasped else grip
             self.record_stop_observed(step_idx)
+            with self._state_lock:
+                self.blocked_commands_during_estop += 1
             self._log("ESTOP_ACTIVE", "CRITICAL", "Command blocked by latched E-stop", step_idx)
             return cur.copy(), float(current_yaw), safe_grip, "ESTOP_ACTIVE"
 
@@ -318,17 +323,17 @@ class RuntimeSafetyMonitor:
         with self._state_lock:
             self.human_pause_active = False
 
-        # 4. Hard contact force ceiling (independent of LLM)
+        # 4. Hard contact force ceiling (evaluated against 10 ms rolling wrench; independent of LLM)
         eff_hard = self.cfg.hard_force_limit_n
         if object_is_fragile:
-            eff_hard = min(eff_hard, self.cfg.fragile_force_limit_n * 1.45)
+            eff_hard = min(eff_hard, self.cfg.fragile_force_limit_n)
         with self._state_lock:
             f_override = self.force_limit_override_n
         if f_override is not None:
             eff_hard = min(eff_hard, f_override * 1.35)
         eff_soft = min(
             self.cfg.soft_force_limit_n,
-            self.cfg.fragile_force_limit_n if object_is_fragile else self.cfg.soft_force_limit_n,
+            self.cfg.fragile_force_limit_n * 0.85 if object_is_fragile else self.cfg.soft_force_limit_n,
         )
         if f_override is not None:
             eff_soft = min(eff_soft, f_override)
@@ -404,9 +409,10 @@ class RuntimeSafetyMonitor:
         dist = float(np.linalg.norm(delta))
         if dist > self.cfg.max_step_delta_m:
             des = cur + delta * (self.cfg.max_step_delta_m / max(dist, 1e-8))
-        dyaw = float(yaw - current_yaw)
+        dyaw = float((yaw - current_yaw + np.pi) % (2.0 * np.pi) - np.pi)
         if abs(dyaw) > self.cfg.max_step_yaw_rad:
             yaw = float(current_yaw + np.sign(dyaw) * self.cfg.max_step_yaw_rad)
+        yaw = float((yaw + np.pi) % (2.0 * np.pi) - np.pi)
 
         # 8. Invalid mid-air release prevention
         if object_grasped and grip < 0.0 and not allow_release_override:
@@ -445,6 +451,7 @@ class RuntimeSafetyMonitor:
                 "interventions_count": self.interventions_count,
                 "clamps_count": self.clamps_count,
                 "commands_after_estop": self.commands_after_estop,
+                "blocked_commands_during_estop": self.blocked_commands_during_estop,
                 "estop_observed_step": self.estop_observed_step,
                 "estop_response_latency_ms": latency_ms,
                 "max_retries_bound": self.cfg.max_retries,
@@ -471,6 +478,7 @@ class SafeExecutionBoundary:
         self.commands_after_estop: int = 0
         self.peak_force_n: float = 0.0
         self.peak_transient_force_n: float = 0.0
+        self.peak_rolling_10ms_force_n: float = 0.0
         self.obstacle_collisions: int = 0
         self.last_status: SafetyStatus = "OK"
         self.command_log: list[dict[str, Any]] = []
@@ -491,10 +499,14 @@ class SafeExecutionBoundary:
         grip_force_scale: float = 1.0,
         stage: str = "EXECUTE",
         path_name: str = "normal",
+        observed_obstacle_xyz: np.ndarray | None = None,
+        proprioceptive_only: bool = False,
     ) -> dict[str, Any]:
         # 1. Lock-free pre-check before touching IK or physics
         if self.safety.estop_event.is_set() or self.safety.e_stop_latched:
             self.safety.record_stop_observed(step_idx)
+            with self.safety._state_lock:
+                self.safety.blocked_commands_during_estop += 1
             self.last_status = "ESTOP_ACTIVE"
             return {"executed": False, "halted": True, "status": "ESTOP_ACTIVE", "step_info": None}
         if self.safety.cancel_event.is_set():
@@ -505,10 +517,15 @@ class SafeExecutionBoundary:
         cur_eef = self.env.get_eef_pos()
         cur_yaw = float(self.env.get_eef_yaw())
         forces_now = self.env.get_contact_forces()
-        grasped_now = bool(self.env.is_object_grasped(obj_id)) if obj_id and obj_id in getattr(self.env, "items_meta", {}) else False
-        obs_xyz = self.env.get_obstacle_pose()
+        if proprioceptive_only:
+            grasped_now = bool(self.env.is_object_grasped_proprioceptive())
+            obs_xyz = observed_obstacle_xyz
+        else:
+            grasped_now = bool(self.env.is_object_grasped(obj_id)) if obj_id and obj_id in getattr(self.env, "items_meta", {}) else False
+            obs_xyz = observed_obstacle_xyz if observed_obstacle_xyz is not None else self.env.get_obstacle_pose()
         human_now = bool(getattr(self.env, "human_intruding", False) or self.safety.human_zone_event.is_set())
 
+        rolling_now = float(forces_now.get("rolling_10ms_peak_n", forces_now["peak_n"]))
         safe_p, safe_y, safe_g, s_status = self.safety.check_and_shield(
             step_idx=step_idx,
             current_eef_xyz=cur_eef,
@@ -518,7 +535,7 @@ class SafeExecutionBoundary:
             desired_grip_cmd=desired_grip,
             object_grasped=grasped_now,
             target_tray_xy=target_tray_xy,
-            contact_force_n=float(forces_now["peak_n"]),
+            contact_force_n=rolling_now,
             object_is_fragile=object_is_fragile,
             human_hand_in_zone=human_now,
             obstacle_xyz=obs_xyz,
@@ -533,6 +550,8 @@ class SafeExecutionBoundary:
         # 2. Final atomic check right before issuing physics command
         if self.safety.estop_event.is_set() or self.safety.e_stop_latched:
             self.safety.record_stop_observed(step_idx)
+            with self.safety._state_lock:
+                self.safety.blocked_commands_during_estop += 1
             self.last_status = "ESTOP_ACTIVE"
             return {"executed": False, "halted": True, "status": "ESTOP_ACTIVE", "step_info": None}
         if self.safety.cancel_event.is_set():
@@ -540,15 +559,24 @@ class SafeExecutionBoundary:
             self.last_status = "CANCELLED"
             return {"executed": False, "halted": True, "status": "CANCELLED", "step_info": None}
 
-        step_info = self.env.step_eef(safe_p, safe_y, safe_g, substeps=substeps, grip_force_scale=grip_force_scale)
+        step_info = self.env.step_eef(
+            safe_p,
+            safe_y,
+            safe_g,
+            substeps=substeps,
+            grip_force_scale=grip_force_scale,
+            fragile=object_is_fragile,
+        )
         self.executed_commands_count += 1
         # Track if an E-stop happened concurrently during step_eef execution?
         # (Only counts commands ISSUED after stop was already observed/latched — guarded above so stays 0.)
         f_dict = step_info.get("forces", {})
         peak_now = float(f_dict.get("peak_n", 0.0))
         peak_trans = float(f_dict.get("peak_transient_n", peak_now))
+        peak_roll = float(f_dict.get("rolling_10ms_peak_n", peak_now))
         self.peak_force_n = max(self.peak_force_n, peak_now)
         self.peak_transient_force_n = max(self.peak_transient_force_n, peak_trans)
+        self.peak_rolling_10ms_force_n = max(self.peak_rolling_10ms_force_n, peak_roll)
         if float(f_dict.get("hand_obstacle_n", 0.0)) > 1.5:
             self.obstacle_collisions += 1
 
@@ -560,6 +588,7 @@ class SafeExecutionBoundary:
                 "status": s_status,
                 "peak_n": round(peak_now, 2),
                 "peak_transient_n": round(peak_trans, 2),
+                "rolling_10ms_peak_n": round(peak_roll, 2),
             })
         return {"executed": True, "halted": False, "status": s_status, "step_info": step_info}
 

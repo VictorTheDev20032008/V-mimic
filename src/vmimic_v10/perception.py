@@ -20,6 +20,7 @@ re-observation or human clarification.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -64,6 +65,15 @@ class CameraObjectDetector:
 
     def __init__(self, camera_name: str = "overhead_cam") -> None:
         self.camera_name = camera_name
+        self._prev_frame_hash: str | None = None
+        self._frame_frozen_count: int = 0
+        self._baseline_border_fp: np.ndarray | None = None
+
+    def reset_health(self) -> None:
+        """Resets camera health / staleness tracking state (call between independent episodes)."""
+        self._prev_frame_hash = None
+        self._frame_frozen_count = 0
+        self._baseline_border_fp = None
 
     @staticmethod
     def _backproject_pixels(
@@ -160,8 +170,30 @@ class CameraObjectDetector:
         cam_rot = env.data.cam_xmat[cam_id].reshape(3, 3).copy()
         fovy_deg = float(env.model.cam_fovy[cam_id])
 
-        hsv = cv2.cvtColor(obs_rgb, cv2.COLOR_RGB2HSV)
-        H, S, V = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        # Camera health / staleness monitor (downsampled frame hash + static border fingerprint)
+        small_rgb = cv2.resize(obs_rgb, (32, 24), interpolation=cv2.INTER_AREA)
+        frame_hash = hashlib.sha256(small_rgb.tobytes()).hexdigest()[:16]
+        if self._prev_frame_hash is not None and frame_hash == self._prev_frame_hash:
+            self._frame_frozen_count += 1
+        else:
+            self._frame_frozen_count = 1
+            self._prev_frame_hash = frame_hash
+        bw_px = max(2, min(6, h // 20, w // 20))
+        border_pixels = np.concatenate(
+            [
+                obs_rgb[:bw_px, :, :].reshape(-1, 3),
+                obs_rgb[-bw_px:, :, :].reshape(-1, 3),
+                obs_rgb[:, :bw_px, :].reshape(-1, 3),
+                obs_rgb[:, -bw_px:, :].reshape(-1, 3),
+            ],
+            axis=0,
+        )
+        border_fp = border_pixels.mean(axis=0).astype(np.float32)
+        if self._baseline_border_fp is None:
+            self._baseline_border_fp = border_fp.copy()
+            border_shifted = False
+        else:
+            border_shifted = bool(float(np.linalg.norm(border_fp - self._baseline_border_fp)) > 45.0)
 
         # Backproject full height map relative to tabletop (z=0.0) to exclude robot arms / table background
         yy, xx = np.mgrid[0:h, 0:w]
@@ -175,32 +207,55 @@ class CameraObjectDetector:
         # Valid tabletop region mask (excludes robot pedestal at x < -0.14)
         ws_mask = (x_map >= -0.13) & (x_map <= 0.36) & (y_map >= -0.32) & (y_map <= 0.32)
 
-        def _extract_largest_blob(mask: np.ndarray, min_area: int, max_area: int, entity_id: str, expected_area: int) -> DetectedEntity | None:
-            m = (mask & ws_mask).astype(np.uint8)
-            n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
-            best_i = -1
-            best_a = 0
-            for i in range(1, n_lbl):
-                area = int(stats[i, cv2.CC_STAT_AREA])
-                if min_area <= area <= max_area and area > best_a:
-                    best_a = area
-                    best_i = i
-            if best_i < 0:
-                return None
-            bm = labels == best_i
-            ys_b, xs_b = np.where(bm)
-            pts = pts_world[bm]
-            # Use median XY and upper-percentile Z to reject edge depth noise
-            cx = float(np.median(pts[:, 0]))
-            cy = float(np.median(pts[:, 1]))
-            z_top = float(np.percentile(pts[:, 2], 88))
-            cz = max(0.008, 0.5 * z_top)
-            yaw, lmaj, lmin = self._estimate_yaw(pts[:, :2])
+        # Illumination-invariant tabletop white-balance & gain normalization (0.55x - 1.35x)
+        hsv_raw = cv2.cvtColor(obs_rgb, cv2.COLOR_RGB2HSV)
+        S_raw, V_raw = hsv_raw[:, :, 1], hsv_raw[:, :, 2]
+        table_z = (z_map >= -0.004) & (z_map <= 0.004)
+        table_mask = ws_mask & table_z & (S_raw <= 35) & (V_raw >= 20) & (V_raw <= 235)
+        if int(table_mask.sum()) < 200:
+            # Slightly cool-tinted MuJoCo worktable sits around S~55; widen S smoothly when needed
+            table_mask = ws_mask & table_z & (S_raw <= 75) & (V_raw >= 20) & (V_raw <= 235)
+        target_table_rgb = np.array([128.0, 140.0, 147.0], dtype=np.float32)
+        if int(table_mask.sum()) >= 30:
+            med_rgb = np.median(obs_rgb[table_mask], axis=0).astype(np.float32)
+            gain = np.clip(target_table_rgb / np.maximum(med_rgb, 1.0), 0.88, 2.20)
+        else:
+            gain = np.ones(3, dtype=np.float32)
+        norm_rgb = np.clip(obs_rgb.astype(np.float32) * gain[None, None, :], 0.0, 255.0).astype(np.uint8)
+        hsv = cv2.cvtColor(norm_rgb, cv2.COLOR_RGB2HSV)
+        H, S, V = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
+        tab_v = float(np.median(V[table_mask])) if int(table_mask.sum()) >= 30 else 147.0
 
-            bx = int(stats[best_i, cv2.CC_STAT_LEFT])
-            by = int(stats[best_i, cv2.CC_STAT_TOP])
-            bw = int(stats[best_i, cv2.CC_STAT_WIDTH])
-            bh = int(stats[best_i, cv2.CC_STAT_HEIGHT])
+        def _entity_from_mask(
+            bm: np.ndarray,
+            stats_row: np.ndarray,
+            entity_id: str,
+            expected_area: int,
+            *,
+            use_perimeter_center: bool = False,
+        ) -> DetectedEntity:
+            best_a = int(stats_row[cv2.CC_STAT_AREA])
+            pts = pts_world[bm]
+            if use_perimeter_center and len(pts) >= 20:
+                # Perimeter midpoint & world-axis extents stay centered and axis-aligned even when 1-4 items cover the tray floor
+                x_lo, x_hi = float(np.percentile(pts[:, 0], 1)), float(np.percentile(pts[:, 0], 99))
+                y_lo, y_hi = float(np.percentile(pts[:, 1], 1)), float(np.percentile(pts[:, 1], 99))
+                cx = 0.5 * (x_lo + x_hi)
+                cy = 0.5 * (y_lo + y_hi)
+                z_top = float(np.percentile(pts[:, 2], 88))
+                cz = max(0.008, 0.5 * z_top)
+                yaw, lmaj, lmin = 0.0, max(x_hi - x_lo, 0.02), max(y_hi - y_lo, 0.02)
+            else:
+                cx = float(np.median(pts[:, 0]))
+                cy = float(np.median(pts[:, 1]))
+                z_top = float(np.percentile(pts[:, 2], 88))
+                cz = max(0.008, 0.5 * z_top)
+                yaw, lmaj, lmin = self._estimate_yaw(pts[:, :2])
+
+            bx = int(stats_row[cv2.CC_STAT_LEFT])
+            by = int(stats_row[cv2.CC_STAT_TOP])
+            bw = int(stats_row[cv2.CC_STAT_WIDTH])
+            bh = int(stats_row[cv2.CC_STAT_HEIGHT])
 
             # Confidence penalizes partial occlusion / noise / tiny blobs
             area_ratio = min(best_a / max(expected_area, 1), 1.0)
@@ -226,21 +281,78 @@ class CameraObjectDetector:
                 source="RGB_CAMERA_PERCEPTION",
             )
 
+        def _extract_largest_blob(
+            mask: np.ndarray,
+            min_area: int,
+            max_area: int,
+            entity_id: str,
+            expected_area: int,
+            *,
+            use_perimeter_center: bool = False,
+        ) -> DetectedEntity | None:
+            m = (mask & ws_mask).astype(np.uint8)
+            n_lbl, labels, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+            best_i = -1
+            best_a = 0
+            for i in range(1, n_lbl):
+                area = int(stats[i, cv2.CC_STAT_AREA])
+                if min_area <= area <= max_area and area > best_a:
+                    best_a = area
+                    best_i = i
+            if best_i < 0:
+                return None
+            return _entity_from_mask(
+                labels == best_i,
+                stats[best_i],
+                entity_id,
+                expected_area,
+                use_perimeter_center=use_perimeter_center,
+            )
+
         scale_px = (w * h) / (320.0 * 240.0)
         objects: dict[str, DetectedEntity] = {}
         trays: dict[str, dict[str, Any]] = {}
+        distractor_rejected_count = 0
 
-        # Color masks (OpenCV HSV: H in [0..179])
+        # Illumination-invariant color masks (OpenCV HSV: H in [0..179], tab_v-relative V thresholds)
         # Low-height tabletop object mask prevents grabbing high robot arm parts
         obj_z = (z_map >= 0.008) & (z_map <= 0.068)
-        m_modem = obj_z & (S <= 42) & (V >= 218)
-        m_adapter = obj_z & (V <= 98) & (S <= 130)
-        m_cable = obj_z & (H >= 15) & (H <= 32) & (S >= 140) & (V >= 150)
-        m_sim = obj_z & (H >= 85) & (H <= 105) & (S >= 140) & (V >= 140)
-        m_dist = obj_z & (H >= 125) & (H <= 155) & (S >= 100) & (V >= 110)
+        modem_v_min = max(185, min(220, int(tab_v + 40)))
+        adapter_v_max = max(75, min(115, int(tab_v * 0.72)))
+        color_v_min = max(95, min(145, int(tab_v * 0.78)))
+
+        m_modem = obj_z & (S <= 48) & (V >= modem_v_min)
+        m_adapter = obj_z & (V <= adapter_v_max) & (S <= 135)
+        m_cable = obj_z & (H >= 15) & (H <= 32) & (S >= 120) & (V >= color_v_min)
+        m_sim = obj_z & (H >= 85) & (H <= 99) & (S >= 120) & (V >= color_v_min)
+        m_dist = obj_z & (H >= 125) & (H <= 155) & (S >= 90) & (V >= max(85, color_v_min - 20))
+
+        # Lookalike-resistant vnpt_modem verification: green LED strip + aspect ratio [1.18..1.75]
+        m_modem_ws = (m_modem & ws_mask).astype(np.uint8)
+        n_mlbl, m_labels, m_stats, _ = cv2.connectedComponentsWithStats(m_modem_ws, connectivity=8)
+        modem_min_a, modem_max_a, modem_exp_a = int(110 * scale_px), int(1500 * scale_px), int(380 * scale_px)
+        led_global = obj_z & (H >= 50) & (H <= 95) & (S >= 55) & (V >= 50)
+        dil_kernel = np.ones((5, 5), dtype=np.uint8)
+        best_modem: tuple[int, int, DetectedEntity] | None = None
+        for i in range(1, n_mlbl):
+            area = int(m_stats[i, cv2.CC_STAT_AREA])
+            if not (modem_min_a <= area <= modem_max_a):
+                continue
+            bm = m_labels == i
+            cand = _entity_from_mask(bm, m_stats[i], "vnpt_modem", modem_exp_a)
+            aspect = float(cand.dims_xyz[0]) / max(float(cand.dims_xyz[1]), 1e-4)
+            dil_bm = cv2.dilate(bm.astype(np.uint8), dil_kernel, iterations=1) > 0
+            led_px = int((led_global & dil_bm).sum())
+            if (1.18 <= aspect <= 1.75) and (led_px >= max(4, int(4 * scale_px))):
+                key = (led_px, area)
+                if best_modem is None or key > (best_modem[0], best_modem[1]):
+                    best_modem = (led_px, area, cand)
+            else:
+                distractor_rejected_count += 1
+        if best_modem is not None:
+            objects["vnpt_modem"] = best_modem[2]
 
         det_specs = [
-            ("vnpt_modem", m_modem, int(110 * scale_px), int(1500 * scale_px), int(380 * scale_px)),
             ("power_adapter", m_adapter, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
             ("cable_pack", m_cable, int(70 * scale_px), int(1200 * scale_px), int(240 * scale_px)),
             ("sim_kit", m_sim, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
@@ -251,38 +363,49 @@ class CameraObjectDetector:
             if d is not None:
                 objects[eid] = d
 
-        # Trays (larger blobs)
+        # Trays (larger blobs; perimeter-midpoint centering stays accurate even with items inside)
         tray_z = (z_map >= -0.005) & (z_map <= 0.055)
-        m_red = tray_z & ((H <= 10) | (H >= 170)) & (S >= 140) & (V >= 120)
-        m_blue = tray_z & (H >= 104) & (H <= 128) & (S >= 140) & (V >= 110)
-        t_red = _extract_largest_blob(m_red, int(600 * scale_px), int(12000 * scale_px), "tray_red", int(2400 * scale_px))
-        t_blue = _extract_largest_blob(m_blue, int(600 * scale_px), int(12000 * scale_px), "tray_blue", int(2400 * scale_px))
+        tray_v_min = max(80, min(120, int(tab_v * 0.65)))
+        m_red = tray_z & ((H <= 10) | (H >= 170)) & (S >= 120) & (V >= tray_v_min)
+        m_blue = tray_z & (H >= 100) & (H <= 128) & (S >= 105) & (V >= tray_v_min)
+        t_red = _extract_largest_blob(
+            m_red, int(600 * scale_px), int(16000 * scale_px), "tray_red", int(2400 * scale_px), use_perimeter_center=True
+        )
+        t_blue = _extract_largest_blob(
+            m_blue, int(600 * scale_px), int(16000 * scale_px), "tray_blue", int(2400 * scale_px), use_perimeter_center=True
+        )
         if t_red is not None:
+            r_hx = round(max(0.070, 0.5 * float(t_red.dims_xyz[0]) - 0.005), 4)
+            r_hy = round(max(0.070, 0.5 * float(t_red.dims_xyz[1]) - 0.005), 4)
             trays["tray_red"] = {
                 "pos": [float(t_red.pos_xyz[0]), float(t_red.pos_xyz[1]), 0.005],
                 "color": "red",
                 "category": "fiber_home",
-                "radius": 0.070,
+                "radius": max(r_hx, r_hy),
+                "half_xy": [r_hx, r_hy],
                 "confidence": round(t_red.confidence, 3),
                 "source": "RGB_CAMERA_PERCEPTION",
             }
         if t_blue is not None:
+            b_hx = round(max(0.070, 0.5 * float(t_blue.dims_xyz[0]) - 0.005), 4)
+            b_hy = round(max(0.070, 0.5 * float(t_blue.dims_xyz[1]) - 0.005), 4)
             trays["tray_blue"] = {
                 "pos": [float(t_blue.pos_xyz[0]), float(t_blue.pos_xyz[1]), 0.005],
                 "color": "blue",
                 "category": "express_business",
-                "radius": 0.070,
+                "radius": max(b_hx, b_hy),
+                "half_xy": [b_hx, b_hy],
                 "confidence": round(t_blue.confidence, 3),
                 "source": "RGB_CAMERA_PERCEPTION",
             }
 
         # Obstacle block (orange, tall: z_top > 0.075 m)
-        m_obs = (z_map >= 0.045) & (z_map <= 0.145) & (H >= 7) & (H <= 18) & (S >= 140) & (V >= 130)
+        m_obs = (z_map >= 0.045) & (z_map <= 0.145) & (H >= 7) & (H <= 18) & (S >= 120) & (V >= max(90, color_v_min - 15))
         d_obs = _extract_largest_blob(m_obs, int(80 * scale_px), int(2500 * scale_px), "obstacle_block", int(420 * scale_px))
         obstacle_xyz = d_obs.pos_xyz.tolist() if d_obs is not None else None
 
         # Human hand intrusion marker (high reddish/pink slab at z >= 0.105 m inside handover zone)
-        m_hum = (z_map >= 0.095) & (z_map <= 0.21) & ((H <= 8) | (H >= 165)) & (S >= 95) & (V >= 140)
+        m_hum = (z_map >= 0.095) & (z_map <= 0.21) & ((H <= 8) | (H >= 165)) & (S >= 85) & (V >= max(100, color_v_min - 10))
         d_hum = _extract_largest_blob(m_hum, int(60 * scale_px), int(3500 * scale_px), "human_hand_zone", int(400 * scale_px))
         human_in_zone = d_hum is not None
 
@@ -319,6 +442,14 @@ class CameraObjectDetector:
             "mean_confidence": round(
                 float(np.mean([v.confidence for v in objects.values()])) if objects else 0.0, 3
             ),
+            "distractor_rejected_count": distractor_rejected_count,
+            "illumination_gain": [round(float(g), 3) for g in gain],
+            "camera_health": {
+                "frame_hash": frame_hash,
+                "frame_frozen_count": int(self._frame_frozen_count),
+                "frame_frozen": bool(self._frame_frozen_count >= 3),
+                "border_shifted": border_shifted,
+            },
         }
 
     def evaluate_localization_error(self, det_result: dict[str, Any], gt_state: dict[str, Any]) -> dict[str, Any]:

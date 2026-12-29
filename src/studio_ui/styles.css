@@ -418,6 +418,7 @@ body {
 @media (max-width: 960px) { .lib-grid { grid-template-columns: 1fr; } }
 .lib-card {
   background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
 }
 
 /* V9.0 VOICE SUBTITLE, LIVE RECALL BANNER & EXPERIENCE VAULT */
@@ -469,8 +470,6 @@ body {
 .vault-title { font-size: 13px; font-weight: 700; color: #f8fafc; }
 .vault-meta { font-size: 11.5px; color: #94a3b8; }
 .vault-actions { display: flex; gap: 6px; margin-top: 4px; }
-  border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
-}
 .lib-card-head {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
   padding: 11px 14px; background: var(--panel-2); border-bottom: 1px solid var(--border);

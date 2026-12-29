@@ -4,17 +4,21 @@ VNPT AI Hackathon 2026, Track 1, đề bài 05 (Physical AI).
 
 Robot chuẩn bị bộ thiết bị (modem, nguồn 12V, hộp cáp, bộ SIM) cho điểm giao dịch VNPT. Nhân viên dạy mỗi món một lần, rồi đổi cách chia khay bằng tiếng Việt. Câu nói mơ hồ hoặc trái bài đã dạy thì robot dừng và hỏi lại.
 
-> **Phạm vi:** nguyên mẫu chạy trong mô phỏng MuJoCo. Chưa có robot thật, chưa có người dùng thật, chưa chạy bằng khóa API thật của VNPT. Lệnh ở trạm nhận bằng micro (qua dịch vụ nhận giọng nói của trình duyệt), webcam chỉ tay hoặc gõ chữ; phần nói và chỉ tay chưa thử với người thật.
+> **Phạm vi & Bản cập nhật v10.2 (29/12/2026 — Sẵn sàng Vòng 2):** nguyên mẫu chạy trong mô phỏng MuJoCo (`SIMULATION_ONLY`, `hardware_certified = false`). Đã hoàn thiện MVP Gói 3–4 món (`220×140 mm`) bằng giọng nói + chỉ tay + trả LIFO trong Studio, giải quyết xung lực `>38 N` trên 7-DOF (`22/40 → 0/40`), bịt sạch rò rỉ dữ liệu privileged ở chế độ camera, bổ sung bộ đo Sim-to-Real `T0–T4` (`124` lượt), KnowNo Conformal Clarifier (`95%`), kiểm toán mô phỏng **ISO 10218-2:2025 & Luật 91/2025/QH15**, giấy phép [LICENSE](./LICENSE) (Apache-2.0) và **`309/309` test xanh**. Chưa có robot thật, chưa chạy thử 5 người thật, và chưa gọi khóa API thật của VNPT (sẵn sàng chạy 1 lệnh ngay khi BTC cấp key ngày 29/12).
 
-| Đo trên bố cục mới (4 món, 3 chiều, 10 bố cục mỗi món) | Đặt đúng khay | Khoảng tin cậy 95% |
+| Bộ đo xác minh (MuJoCo `SIMULATION_ONLY`) | Kết quả thực đo | Khoảng tin cậy 95% / Ghi chú |
 | :--- | :--- | :--- |
-| Tay 7 bậc, biết trước vị trí | 112/115 | 92,6–99,1% |
-| Tay 6 bậc, biết trước vị trí | 109/113 | 91,3–98,6% |
-| Tay 7 bậc, nhìn bằng camera mô phỏng | 109/115 | 89,1–97,6% |
+| **v10.2 Gắp mặt bàn 7-DOF** (`40` lượt, 4 món) | **`40/40` đạt · `39/40` sạch (`0/40` xung `>38 N`)** | CI sạch `87,1–99,6%`; `vnpt_modem` `10/10` (`max 11,06 N`) |
+| **v10.2 Gắp mặt bàn 6-DOF** (`40` lượt, 4 món) | **`40/40` đạt · `38/40` sạch (`2/40` xung `>38 N`)** | CI sạch `83,5–98,6%`; 2 ngoại lệ gắn nhãn `hardware_gap` |
+| **v10.2 Sim-to-Real T0–T3** (Camera thuần, `0` privileged) | **`36/36` sạch (`9/9` mỗi bậc T0/T1/T2/T3)** | Ánh sáng `0,60x–1,20x`, khối trắng giả, rơi/vật cản/đổi khay; `0/36` ngắt giả |
+| **v10.2 Lá chắn lỗi đầu cuối T4** (`camera_freeze` & `dead_gripper`) | **`8/8` (`100%` recall & precision `ABORT_FAULT`)** | CI `67,6–100,0%` ([sim2real_gauntlet_v10.json](./outputs/v10_1_benchmarks/sim2real_gauntlet_v10.json)) |
+| **v10.1 Hai chiều (25/12)** (4 món × 3 chiều) | 7-DOF GT `112/115` · 6-DOF GT `109/113` · 7-DOF Cam `109/115` | CI `89,1–99,1%` |
+| **Parcel Sorting** (Franka Panda, held-out `30` seed) | **`420/420` đạt · `0` va chạm · `38/38` chặn khai gian** | Khớp 1-1 `physics_fingerprint` (`benchmark --check`) |
 
 - **Hồ sơ Vòng 1:** [đề xuất tiếng Việt](./proposal_round1/proposal_v_mimic_full.md), [tiếng Anh](./proposal_round1/proposal_v_mimic_full_en.md), [checklist nộp bài](./proposal_round1/CHECKLIST_NOP_BAI_VONG_1.md)
-- **Kiểm toán chéo & chấm điểm VNPT AI (25/12/2026):** [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md)
-- **Số liệu và kết quả chưa đạt:** [BENCHMARK_RESULTS.md](./docs/v10.1_upgrade/BENCHMARK_RESULTS.md), [NEGATIVE_RESULTS.md](./docs/v10.1_upgrade/NEGATIVE_RESULTS.md)
+- **Kiểm toán chéo & chấm điểm VNPT AI:** [06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md](./team_docs/06_Bao_Cao_Kiem_Toan_Va_Cham_Diem_VNPT_AI.md)
+- **Số liệu, kết quả âm & đặc tả in 3D hộp kit:** [BENCHMARK_RESULTS.md](./docs/v10.1_upgrade/BENCHMARK_RESULTS.md), [NEGATIVE_RESULTS.md](./docs/v10.1_upgrade/NEGATIVE_RESULTS.md), [HARDWARE_FIXTURE_SPEC.md](./docs/v10.1_upgrade/HARDWARE_FIXTURE_SPEC.md)
+- **Giấy phép mã nguồn:** [LICENSE](./LICENSE) (Apache-2.0)
 - **Cho trưởng nhóm:** [HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md](./HANDOVER_A_TO_Z_FOR_NON_TECH_LEAD.md)
 - **Chạy thử miễn phí trên mạng:** [DEPLOY_FREE_CLOUD.md](./DEPLOY_FREE_CLOUD.md)
 
@@ -67,11 +71,19 @@ Cài đặt đầy đủ cho **cả `v10.1` lẫn `Parcel Sorting`** dùng **`sr
 # và Điều phối Đa kiện · Khiên Vật Lý (Parcel Sorting) tại http://127.0.0.1:8000/static/parcel.html
 .\.venv\Scripts\python.exe -m uvicorn src.studio_server:app --host 127.0.0.1 --port 8000
 
-# Chạy bộ kiểm thử (hồ sơ hợp nhất: 268/268 = 122 v10.1/v9.0 + 146 Parcel Sorting)
-# Lưu ý: bài cũ test_v60 từng trượt trên Python 3.12 Windows (docs/parcel_sorting/BLOCKERS.md)
+# Chạy toàn bộ bộ kiểm thử (v10.2: 309 test trên 14 tệp — gồm P0/P1, anti-cheat, Kit 4 món, T0–T4 & Parcel Sorting)
 .\.venv\Scripts\python.exe -m pytest tests -q --basetemp=.venv\pytest-tmp
 
-# Đo lại bảng kết quả hai chiều ở trên
+# Chạy bộ đo Sim-to-Real T0–T4 + lực gắp mặt bàn 40 lượt/tay (xuất outputs/v10_1_benchmarks/sim2real_gauntlet_v10.json)
+.\.venv\Scripts\python.exe -m src.vmimic_v10.sim2real_gauntlet_v10
+
+# Kiểm tra sẵn sàng VNPT AI Live (offline --dry-run, hoặc bỏ --dry-run sau khi điền khóa thật vào .env)
+.\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_vnpt_live --dry-run
+
+# Đối chiếu 1-1 bộ đo Parcel Sorting (420/420 held-out, physics_fingerprint)
+.\.venv\Scripts\python.exe -m src.parcel_sorting.benchmark --check
+
+# Đo lại bảng kết quả hai chiều v10.1
 .\.venv\Scripts\python.exe -m src.vmimic_v10.benchmark_two_way --n 10 --workers 4
 
 # Đo phần nói và chỉ tay bằng bàn tay dựng 3D (khoảng 1 phút)
@@ -94,5 +106,3 @@ Cài đặt đầy đủ cho **cả `v10.1` lẫn `Parcel Sorting`** dùng **`sr
 3. Webcam trước mặt: đưa ngón trỏ vào khung hình, nhìn chấm tròn chạy trên hình robot. Webcam nhìn xuống: in tấm lót A3, rồi bấm 4 góc số 1, 2, 3, 4 trên hình webcam.
 4. Giữ yên ngón tay ở modem, nói "bỏ cái này", rồi giữ yên ở khay và nói "vào đây". Không có webcam thì nói "chuyển modem sang khay xanh".
 5. Robot nhắc lại lệnh. Nói "đúng rồi" hoặc bấm **Đồng ý, chạy**. Sau đó thử "chuyển nó sang khay đỏ", "làm ngược lại" và "dừng".
-
-

@@ -211,8 +211,9 @@ class VNPTBrain:
 
     label = "vnpt"
 
-    def __init__(self, adapter: Any) -> None:
+    def __init__(self, adapter: Any, timeout_sec: float = 45.0) -> None:
         self._adapter = adapter
+        self._timeout_sec = timeout_sec
 
     def decide(self, convo: Conversation) -> Reply:
         model = getattr(self._adapter, "model_swift", "v-swift")
@@ -221,15 +222,28 @@ class VNPTBrain:
             raise ProviderError("vnpt_not_live", base)
         messages = _chat_messages(convo)
         transcript = "\n\n".join(f"[{m['role']}]\n{m['content']}" for m in messages[1:])
-        earlier = {id(r) for r in self._adapter.call_audit_log}
-        parsed = self._adapter._call_chat_json(model, messages[0]["content"], transcript)
-        # Trạm v10 dùng chung adapter này: chỉ nhận bản ghi mới và đúng model, đừng lấy nhầm của cuộc gọi khác.
-        mine = [r for r in self._adapter.call_audit_log if id(r) not in earlier and f"VNPT {model} " in str(r.get("provider"))]
-        record = mine[-1] if mine else {}
+        if hasattr(self._adapter, "call_chat_json_audited"):
+            parsed, record = self._adapter.call_chat_json_audited(
+                model=model,
+                system_prompt=messages[0]["content"],
+                user_prompt=transcript,
+                timeout_sec=self._timeout_sec,
+                max_retries=1,
+            )
+        else:
+            earlier = {id(r) for r in self._adapter.call_audit_log}
+            parsed = self._adapter._call_chat_json(model, messages[0]["content"], transcript, timeout_sec=self._timeout_sec)
+            mine = [r for r in self._adapter.call_audit_log if id(r) not in earlier and f"VNPT {model} " in str(r.get("provider"))]
+            record = mine[-1] if mine else {}
         audit = base.model_copy(update={"latency_ms": record.get("latency_ms"), "http_status": record.get("http_status")})
         if parsed is None:
             raise ProviderError(f"http_{record['http_status']}" if record.get("http_status") else "vnpt_call_failed", audit)
-        return Reply(parsed.get("tool"), parsed.get("args", {}), audit)
+        tool_name = parsed.get("tool")
+        raw_args = parsed.get("args")
+        args = raw_args if isinstance(raw_args, dict) else {}
+        if not isinstance(tool_name, str) or not tool_name.strip():
+            raise ProviderError("reply_shape", audit)
+        return Reply(tool_name.strip(), args, audit)
 
 
 # ---------------------------------------------------------------------------
@@ -560,6 +574,7 @@ class BrainFactory:
         providers = {label: self._unavailable(label, s) for label in LLM_LABELS}
         active = next((p for p in self._wanted(s) if providers[p] is None), "rule")
         mode = {"gemini": "LIVE_GEMINI", "local": "LOCAL_LLM", "vnpt": "LIVE_VNPT", "rule": "LOCAL_HEURISTIC"}[active]
-        model = {"gemini": s.gemini_model, "local": s.local_model}.get(active, "")
+        vnpt_model = getattr(self._vnpt, "model_swift", "v-swift") if self._vnpt is not None else "v-swift"
+        model = {"vnpt": vnpt_model, "gemini": s.gemini_model, "local": s.local_model}.get(active, "")
         return {"configured": s.provider, "active": active, "mode": mode, "model": model,
                 "providers": {k: {"available": v is None, "reason": v or ""} for k, v in providers.items()}}

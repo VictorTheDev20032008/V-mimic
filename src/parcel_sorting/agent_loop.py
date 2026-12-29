@@ -129,7 +129,7 @@ class AgentLoop:
         self._open_from, self._challenged = len(self._report.steps), False
         self._convo.turns[-1].observation = {"user_reply": reply_vi, "scene": describe_scene(self.world, self.signals)}
         self._report.status = "running"
-        self._report.command_vi += f" · {reply_vi.strip()}"  # Vault không được nhớ câu mơ hồ như thể nó đủ nghĩa
+        self._report.command_vi = f"{self._report.command_vi} · {reply_vi.strip()}"[:600]  # Vault không được nhớ câu mơ hồ như thể nó đủ nghĩa
         self._emit("user_reply", text=reply_vi)
         return self._drive()
 

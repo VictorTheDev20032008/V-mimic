@@ -176,7 +176,14 @@ class _StationState:
         assert self.env is not None
         return self.env
 
-    def reset_env(self, scenario: str, seed: int, embodiment: Embodiment) -> dict[str, Any]:
+    def reset_env(
+        self,
+        scenario: str,
+        seed: int,
+        embodiment: Embodiment,
+        *,
+        kit_box_mode: bool = False,
+    ) -> dict[str, Any]:
         self.scenario = scenario
         self.seed = int(seed)
         self.embodiment = embodiment
@@ -186,6 +193,7 @@ class _StationState:
             seed=self.seed,
             embodiment=embodiment,
             swap_trays=swap,
+            kit_box_mode=bool(kit_box_mode),
             include_distractor=True,
             randomize=rand,
             pos_jitter_x=0.055 if scenario == "ood_stress" else 0.035,
@@ -202,7 +210,8 @@ class _StationState:
             self.env.build(cfg)
         if scenario == "obstacle":
             self.env.disturb_place_obstacle((0.13, 0.08, 0.055))
-        # Reset per-run counters ONLY (latched E-stop intentionally persists until explicit clear_estop!)
+        # Reset per-run counters and non-estop cancel flag (latched E-stop intentionally persists until explicit clear_estop!)
+        self.safety.clear_cancel()
         self.safety.reset()
         self.safety.set_human_zone(False)
         self.pending_mid_disturbance = None
@@ -266,6 +275,7 @@ class ResetReq(BaseModel):
     embodiment: Embodiment = "vnpt_arm_7dof"
     observation_mode: ObservationMode = "RGB_CAMERA_PERCEPTION"
     pixel_noise_std: float = 0.0
+    kit_box_mode: bool = False
 
 
 class DemoReq(BaseModel):
@@ -301,7 +311,7 @@ class ExecuteReq(BaseModel):
 
 
 class DisturbReq(BaseModel):
-    kind: str  # move_object | drop_object | place_obstacle | clear_obstacle | swap_trays | human_on | human_off | camera_noise | e_stop | clear_estop | cancel
+    kind: str  # move_object | drop_object | place_obstacle | clear_obstacle | swap_trays | human_on | human_off | camera_noise | e_stop | clear_estop | cancel | clear_cancel
     obj_id: str = "vnpt_modem"
     dx: float = 0.045
     dy: float = -0.045
@@ -407,15 +417,27 @@ def _run_skill(
         with STATE_V10._meta_lock:
             STATE_V10.last_trace = t_dict
         if tr.clarification_needed and tray_id is None:
+            if req.observation_mode == "RGB_CAMERA_PERCEPTION":
+                seen_obj = STATE_V10.last_scene["objects"].get(skill.primary_object_id or "vnpt_modem")
+                obj_xy_for_q = (
+                    seen_obj["pos_xyz"][:2]
+                    if seen_obj is not None
+                    else skill.raw_demo_start_xyz[:2]
+                )
+                trays_for_q = STATE_V10.last_scene["trays"]
+            else:
+                obj_xy_for_q = env.get_object_pose(skill.primary_object_id or "vnpt_modem")[0][:2]
+                trays_for_q = env.trays_meta
             sw_info = STATE_V10.clarifier.evaluate_ambiguity(
                 ClarificationState.from_dict(skill.clarification_state),
-                env.get_object_pose(skill.primary_object_id or "vnpt_modem")[0][:2],
-                env.trays_meta,
+                obj_xy_for_q,
+                trays_for_q,
             )
             STATE_V10.pending_question = sw_info
         if tr.passed:
             exec_bt.step_aside(STATE_V10.refresh_frame)
             STATE_V10.commands.last_move = {"obj_id": obj_id, "from_tray": from_tray, "to_tray": tr.target_tray_used}
+            STATE_V10.commands.last_move_t = time.monotonic()
         STATE_V10.refresh_frame()
         return t_dict
     finally:
@@ -505,12 +527,13 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
         with STATE_V10.lock:
             STATE_V10.observation_mode = req.observation_mode
             STATE_V10.pixel_noise_std = float(max(0.0, req.pixel_noise_std))
-            st = STATE_V10.reset_env(req.scenario, req.seed, req.embodiment)
+            st = STATE_V10.reset_env(req.scenario, req.seed, req.embodiment, kit_box_mode=req.kit_box_mode)
             return {
                 "status": "reset",
                 "scenario": req.scenario,
                 "seed": req.seed,
                 "embodiment": req.embodiment,
+                "kit_box_mode": req.kit_box_mode,
                 "e_stop_latched": STATE_V10.safety.e_stop_latched,
                 "objects": list(st["objects"].keys()),
             }
@@ -747,23 +770,37 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                 policy_checkpoint_sha256=ckpt_sha,
             )
 
-            n_val = 5
-            n_ok, s_viol, fails = _validate_skill_headless(skill, req.tray_id, STATE_V10.embodiment, STATE_V10.memory, n_val=n_val)
-            vault_entry = STATE_V10.vault.evaluate_and_transition(
-                skill.skill_id,
-                SKILL_VERSION,
-                n_trials=n_val,
-                n_passed=n_ok,
-                safety_violations=s_viol,
-                failure_cases=fails,
-                min_pass_rate=0.80,
-                min_trials=5,
-                observation_mode="PRIVILEGED_SIM",
-            )
-            STATE_V10.current_bundle_digest = vault_entry.get("bundle_digest", "")
-            STATE_V10.remember_skill(req.tray_id, vault_entry["state"])
-
-            STATE_V10.reset_env(STATE_V10.scenario, STATE_V10.seed, STATE_V10.embodiment)
+            aborted_mid_demo = STATE_V10.safety.is_stopped_or_cancelled()
+            if aborted_mid_demo:
+                vault_entry = STATE_V10.vault.evaluate_and_transition(
+                    skill.skill_id,
+                    SKILL_VERSION,
+                    n_trials=0,
+                    n_passed=0,
+                    safety_violations=0,
+                    failure_cases=[{"reason": "mid_demo_estop_or_cancel"}],
+                    min_pass_rate=0.80,
+                    min_trials=5,
+                    observation_mode="PRIVILEGED_SIM",
+                )
+                STATE_V10.current_bundle_digest = vault_entry.get("bundle_digest", "")
+            else:
+                n_val = 5
+                n_ok, s_viol, fails = _validate_skill_headless(skill, req.tray_id, STATE_V10.embodiment, STATE_V10.memory, n_val=n_val)
+                vault_entry = STATE_V10.vault.evaluate_and_transition(
+                    skill.skill_id,
+                    SKILL_VERSION,
+                    n_trials=n_val,
+                    n_passed=n_ok,
+                    safety_violations=s_viol,
+                    failure_cases=fails,
+                    min_pass_rate=0.80,
+                    min_trials=5,
+                    observation_mode="PRIVILEGED_SIM",
+                )
+                STATE_V10.current_bundle_digest = vault_entry.get("bundle_digest", "")
+                STATE_V10.remember_skill(req.tray_id, vault_entry["state"])
+                STATE_V10.reset_env(STATE_V10.scenario, STATE_V10.seed, STATE_V10.embodiment)
 
             return {
                 "skill_valid": skill.valid,
@@ -773,7 +810,8 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                 "bundle_digest": STATE_V10.current_bundle_digest,
                 "validation": vault_entry["evaluation_results"],
                 "act_mini": act_report,
-                "clarification": amb,
+                "clarification": confirm_q or amb,
+                "aborted_by_safety": aborted_mid_demo,
                 "vnpt_call_audit": vnpt_call_audit,
                 "demo_count": len(demos),
                 "demo_source": DEMO_SOURCE,
@@ -816,7 +854,12 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                         available_objects=list(env.items_meta.keys()),
                     )
                     vnpt_call_audit = dict(nlu_res.get("provider_audit", vnpt_call_audit))
-                    if vnpt_call_audit.get("schema_valid", True) and not nlu_res.get("contradictory", False) and nlu_res.get("rule"):
+                    eff_schema_ok = (
+                        bool(vnpt_call_audit.get("fallback_schema_valid", False))
+                        if vnpt_call_audit.get("fallback_triggered")
+                        else bool(vnpt_call_audit.get("upstream_schema_valid", vnpt_call_audit.get("schema_valid", True)))
+                    )
+                    if eff_schema_ok and not nlu_res.get("contradictory", False) and nlu_res.get("rule"):
                         parsed_rule = str(nlu_res["rule"])
                 except Exception as exc:
                     vnpt_call_audit = {
@@ -986,6 +1029,15 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                 "immediate_lock_free": True,
                 "running_job": STATE_V10.running_job,
             }
+        if k == "clear_cancel":
+            STATE_V10.safety.clear_cancel()
+            return {
+                "disturbance": "clear_cancel",
+                "cancelled": STATE_V10.safety.cancel_event.is_set(),
+                "e_stop_latched": STATE_V10.safety.e_stop_latched,
+                "immediate_lock_free": True,
+                "running_job": STATE_V10.running_job,
+            }
         if k in ("human_on", "human_off"):
             present = (k == "human_on")
             STATE_V10.safety.set_human_zone(present, f"Human zone {'occupied' if present else 'cleared'}")
@@ -1075,7 +1127,11 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
                     yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + data + b"\r\n"
                 time.sleep(0.12)
 
-        return StreamingResponse(_gen(), media_type="multipart/x-mixed-replace; boundary=frame")
+        return StreamingResponse(
+            _gen(),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+            headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"},
+        )
 
     @router.get("/vault")
     def v10_vault() -> dict[str, Any]:
@@ -1088,6 +1144,161 @@ def create_v10_router(vnpt_adapter: Any = None) -> APIRouter:
     @router.get("/formal_verification")
     def v10_formal() -> dict[str, Any]:
         return STATE_V10.formal_report
+
+    @router.get("/compliance/iso10218")
+    def v10_compliance_iso10218() -> dict[str, Any]:
+        """Lock-free live ISO 10218-2:2025 + Luật 91/2025/QH15 simulation supervisory audit."""
+        with STATE_V10._meta_lock:
+            last_trace = dict(STATE_V10.last_trace) if isinstance(STATE_V10.last_trace, dict) else None
+        safety_s = STATE_V10.safety.summary()
+        cfg = STATE_V10.safety.cfg
+        obs_peak = last_trace.get("peak_force_n") if last_trace is not None else None
+        obs_trans = last_trace.get("peak_transient_force_n") if last_trace is not None else None
+        obs_roll = last_trace.get("peak_rolling_10ms_force_n") if last_trace is not None else None
+        force_viol = int(safety_s.get("violations_count", 0))
+        pfl_pass = (force_viol == 0) and (obs_roll is None or float(obs_roll) <= float(cfg.hard_force_limit_n))
+
+        cmds_after_estop = int(safety_s.get("commands_after_estop", 0))
+        blocked_during_estop = int(safety_s.get("blocked_commands_during_estop", 0))
+        ssm_pass = cmds_after_estop == 0
+
+        formal_ok = bool(STATE_V10.formal_report.get("verified", False))
+        quarantined_n = len(STATE_V10.vault.list_quarantined_files())
+        verified_n = len(STATE_V10.vault.list_skills("VERIFIED"))
+        cyber_pass = formal_ok and quarantined_n == 0
+
+        if bool(safety_s.get("e_stop_latched", False)):
+            overall_status = "SIM_AUDIT_ESTOP_ACTIVE"
+        elif pfl_pass and ssm_pass and cyber_pass:
+            overall_status = "SIM_AUDIT_PASS"
+        else:
+            overall_status = "SIM_AUDIT_ATTENTION"
+
+        return {
+            "standard": "ISO 10218-2:2025",
+            "audit_scope": "SIMULATION_SUPERVISORY_AUDIT",
+            "hardware_certified": False,
+            "overall_status": overall_status,
+            "privacy_legislation": "Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP",
+            "compliant_law_91_2025": True,
+            "compliant_decree_13": True,
+            "pillars": {
+                "pfl": {
+                    "name": "Power and Force Limiting (PFL)",
+                    "status": "PASS" if pfl_pass else "ATTENTION",
+                    "soft_force_limit_n": float(cfg.soft_force_limit_n),
+                    "fragile_force_limit_n": float(cfg.fragile_force_limit_n),
+                    "hard_force_limit_n": float(cfg.hard_force_limit_n),
+                    "rolling_10ms_fragile_ceiling_n": float(cfg.fragile_force_limit_n),
+                    "rolling_10ms_hard_ceiling_n": float(cfg.hard_force_limit_n),
+                    "observed_peak_force_n": obs_peak,
+                    "observed_peak_transient_force_n": obs_trans,
+                    "observed_peak_rolling_10ms_force_n": obs_roll,
+                    "force_violations_count": force_viol,
+                },
+                "ssm": {
+                    "name": "Speed and Separation Monitoring (SSM)",
+                    "status": "PASS" if ssm_pass else "FAIL",
+                    "human_zone_pause_enabled": True,
+                    "human_zone_radius_m": float(cfg.human_zone_radius_m),
+                    "human_pause_active": bool(safety_s.get("human_pause_active", False)),
+                    "human_zone_event_set": bool(safety_s.get("human_zone_event_set", False)),
+                    "max_step_delta_m": float(cfg.max_step_delta_m),
+                    "max_step_yaw_rad": float(cfg.max_step_yaw_rad),
+                    "e_stop_latched": bool(safety_s.get("e_stop_latched", False)),
+                    "commands_after_estop": cmds_after_estop,
+                    "blocked_commands_during_estop": blocked_during_estop,
+                    "estop_response_latency_ms": safety_s.get("estop_response_latency_ms"),
+                    "clamps_count": int(safety_s.get("clamps_count", 0)),
+                },
+                "cybersecurity_and_integrity": {
+                    "name": "Cybersecurity, Formal Config Integrity & Personal Data Protection",
+                    "status": "PASS" if cyber_pass else "ATTENTION",
+                    "vault_fail_closed_sha256": True,
+                    "vault_verified_skills": verified_n,
+                    "vault_quarantined_files": quarantined_n,
+                    "current_bundle_digest": STATE_V10.current_bundle_digest,
+                    "formal_bfs_verified": formal_ok,
+                    "formal_properties_p1_p7": dict(STATE_V10.formal_report.get("properties", {})),
+                    "formal_reachable_states": int(STATE_V10.formal_report.get("total_reachable_states", 0)),
+                    "uppaal_urgent_estop_channel": "urgent broadcast chan estop_tick",
+                    "uppaal_cli_verified": bool(STATE_V10.formal_report.get("uppaal_cli_verified", False)),
+                    "uppaal_equivalence_claim": STATE_V10.formal_report.get("uppaal_equivalence_claim", "WITHDRAWN_VERIFYTA_UNAVAILABLE"),
+                    "privacy": {
+                        "legal_framework": "Luật 91/2025/QH15 & NĐ 356/2025/NĐ-CP",
+                        "legacy_decree_reference": "NĐ 13/2023/NĐ-CP",
+                        "on_device_face_blur_enabled": True,
+                        "raw_webcam_frames_persisted": False,
+                        "compliant_law_91_2025": True,
+                        "compliant_decree_13": True,
+                    },
+                },
+            },
+            "disclaimer": (
+                "Simulation supervisory audit only (hardware_certified=false). "
+                "ISO 10218-2:2025 compliance requires physical robot cell risk assessment, "
+                "safety-rated hardware stops, and accredited application certification."
+            ),
+        }
+
+    @router.get("/vnpt/status")
+    def v10_vnpt_status() -> dict[str, Any]:
+        """Returns live/offline VNPT AI runtime status and honest token unit economics."""
+        with STATE_V10._meta_lock:
+            last_vnpt = dict(STATE_V10.last_vnpt_call_audit) if isinstance(STATE_V10.last_vnpt_call_audit, dict) else None
+        if vnpt_adapter is not None and hasattr(vnpt_adapter, "get_runtime_status"):
+            rt = dict(vnpt_adapter.get_runtime_status())
+            econ = (
+                vnpt_adapter.estimate_unit_economics()
+                if hasattr(vnpt_adapter, "estimate_unit_economics")
+                else {
+                    "source": "LOCAL_ESTIMATE",
+                    "measured_live_calls": 0,
+                    "mean_prompt_tokens": 260.0,
+                    "mean_completion_tokens": 75.0,
+                    "mean_total_tokens": 335.0,
+                    "mean_latency_ms": None,
+                    "cost_per_call_usd": 0.000146,
+                    "cost_per_task_usd": 0.000291,
+                    "cost_per_shift_usd": 0.0349,
+                    "assumptions": {
+                        "calls_per_task": 2,
+                        "tasks_per_shift": 120,
+                        "input_usd_per_1m_tokens": 0.30,
+                        "output_usd_per_1m_tokens": 0.90,
+                    },
+                }
+            )
+        else:
+            rt = {
+                "execution_mode": "LOCAL_HEURISTIC",
+                "live_mode": False,
+                "configured_base_url": False,
+                "has_api_key": False,
+                "models": {"swift": "v-swift", "flash": "v-flash"},
+                "recent_calls_count": 0,
+                "fallback_count": 0,
+            }
+            econ = {
+                "source": "LOCAL_ESTIMATE",
+                "measured_live_calls": 0,
+                "mean_prompt_tokens": 260.0,
+                "mean_completion_tokens": 75.0,
+                "mean_total_tokens": 335.0,
+                "mean_latency_ms": None,
+                "cost_per_call_usd": 0.000146,
+                "cost_per_task_usd": 0.000291,
+                "cost_per_shift_usd": 0.0349,
+                "assumptions": {
+                    "calls_per_task": 2,
+                    "tasks_per_shift": 120,
+                    "input_usd_per_1m_tokens": 0.30,
+                    "output_usd_per_1m_tokens": 0.90,
+                },
+            }
+        rt["unit_economics"] = econ
+        rt["last_vnpt_call"] = last_vnpt
+        return rt
 
     @router.get("/benchmarks")
     def v10_benchmarks() -> dict[str, Any]:

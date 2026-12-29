@@ -126,3 +126,107 @@ def test_vnpt_adapter_mode_transparency_and_mock_transport_contract() -> None:
     intent_fb = a_fb.ground_voice_intent_v_swift("Đặt modem vào khay đỏ", {"map_id": "vnpt", "bodies": {"vnpt_modem": {}}, "zones": {"tray_red": {}}})
     assert intent_fb.execution_mode == "LOCAL_HEURISTIC"
     assert a_fb.call_audit_log[-1]["fallback_triggered"] is True
+
+
+def test_vnpt_adapter_rejects_placeholder_keys_and_strips_meta_keys() -> None:
+    """Regression tests for P0 #7: placeholders stay offline, live meta keys never TypeError, fences parse, 503 retries."""
+    vnpt = _load_vnpt()
+
+    # 1. Placeholder key MUST NOT enable live_mode
+    a_ph = vnpt.VNPTAIAdapter(
+        base_url="https://mock.vnptai.local",
+        api_key="your_api_key_here",
+        demo_mode=False,
+    )
+    assert a_ph.live_mode is False
+    assert a_ph.execution_mode == "LOCAL_HEURISTIC"
+
+    # 2. Live JSON containing provider/execution_mode + markdown fence + single 503 retry
+    attempts = {"n": 0}
+
+    def _fenced_retry_handler(_req: httpx.Request) -> httpx.Response:
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            return httpx.Response(503, text="temporarily unavailable")
+        body = {
+            "provider": "upstream-echo",
+            "execution_mode": "SHOULD_BE_IGNORED",
+            "intent_category": "pick_and_place",
+            "canonical_emote": "custom",
+            "target_object_id": "vnpt_modem",
+            "target_zone_id": "tray_red",
+            "preferred_hand": "auto",
+            "force_limit_n": 18.0,
+            "speed_scale": 0.9,
+            "lift_clearance_m": 0.08,
+            "voice_triggers": ["modem"],
+            "reasoning_vi": "Đặt modem vào khay đỏ",
+        }
+        return httpx.Response(
+            200,
+            json={"choices": [{"message": {"content": f"```json\n{json.dumps(body)}\n```"}}]},
+        )
+
+    a_live = vnpt.VNPTAIAdapter(
+        base_url="https://mock.vnptai.local",
+        api_key="real-test-token",
+        demo_mode=False,
+        http_transport=httpx.MockTransport(_fenced_retry_handler),
+    )
+    spec = a_live.ground_voice_intent_v_swift(
+        "Đặt modem vào khay đỏ",
+        {"map_id": "vnpt", "bodies": {"vnpt_modem": {}}, "zones": {"tray_red": {}}},
+    )
+    assert attempts["n"] == 2
+    assert spec.execution_mode == "LIVE_VNPT"
+    assert spec.target_object_id == "vnpt_modem"
+    assert "request_tag" in a_live.call_audit_log[-1]
+
+    # 3. SubtaskSegmentationResult and FailureDiagnosis must also strip meta keys
+    def _seg_handler(_req: httpx.Request) -> httpx.Response:
+        body = {
+            "provider": "echo",
+            "execution_mode": "MOCK_CONTRACT",
+            "task_name": "PickPlaceModem",
+            "domain_tags": ["vnpt"],
+            "subtasks": [{
+                "step_id": 1,
+                "skill_name": "reach",
+                "start_ratio": 0.0,
+                "end_ratio": 1.0,
+                "instruction_vi": "Tới modem",
+                "instruction_en": "Reach modem",
+                "compliance_force_limit_n": 18.0,
+            }],
+        }
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(body)}}]})
+
+    a_seg = vnpt.VNPTAIAdapter(
+        base_url="https://mock.vnptai.local",
+        api_key="real-test-token",
+        demo_mode=False,
+        http_transport=httpx.MockTransport(_seg_handler),
+    )
+    seg = a_seg.segment_subtasks_v_swift("PickPlaceModem", a_seg.transcribe_think_aloud("PickPlaceModem"))
+    assert seg.execution_mode == "LIVE_VNPT"
+
+    def _diag_handler(_req: httpx.Request) -> httpx.Response:
+        body = {
+            "provider": "echo",
+            "execution_mode": "LOCAL_HEURISTIC",
+            "episode_id": 1,
+            "failure_category": "grasp_slip",
+            "root_cause_vi": "Trượt nhẹ",
+            "recommended_fix_vi": "Giảm tốc",
+            "suggested_param_patch": {"approach_speed_scale": 0.7},
+        }
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(body)}}]})
+
+    a_diag = vnpt.VNPTAIAdapter(
+        base_url="https://mock.vnptai.local",
+        api_key="real-test-token",
+        demo_mode=False,
+        http_transport=httpx.MockTransport(_diag_handler),
+    )
+    diag = a_diag.diagnose_simulation_failure_v_swift(1, {"reject_reason": "grasp_slip"})
+    assert diag.execution_mode == "LIVE_VNPT"

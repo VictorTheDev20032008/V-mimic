@@ -2186,9 +2186,29 @@ def start_camera(req: CameraStartReq):
         elif req.mode == "browser_webcam":
             src = "BROWSER_WEBCAM"
         elif req.mode == "droidcam_wifi":
-            src = req.droidcam_ip.strip()
-            if not src:
+            import ipaddress
+            from urllib.parse import urlparse
+
+            raw_src = req.droidcam_ip.strip()
+            if not raw_src:
                 raise ValueError("Vui lòng nhập địa chỉ Wi-Fi IP từ ứng dụng DroidCam.")
+            if raw_src.lower().startswith("file:") or raw_src.startswith(("/", "\\")) or ".." in raw_src or (len(raw_src) >= 2 and raw_src[1] == ":" and raw_src[0].isalpha()):
+                raise ValueError("Địa chỉ DroidCam không hợp lệ (không chấp nhận đường dẫn tệp cục bộ).")
+            probe = raw_src if "://" in raw_src else f"http://{raw_src}"
+            parsed = urlparse(probe)
+            if parsed.scheme not in ("http", "https") or not parsed.hostname or not parsed.port:
+                raise ValueError("Địa chỉ DroidCam phải có dạng http://<ip>:<port> hoặc <ip>:<port>.")
+            try:
+                ip_obj = ipaddress.ip_address(parsed.hostname)
+                if str(ip_obj) == "169.254.169.254" or ip_obj.is_link_local or ip_obj.is_multicast:
+                    raise ValueError("Địa chỉ IP DroidCam không được phép truy cập.")
+            except ValueError as ip_err:
+                if "không được phép" in str(ip_err):
+                    raise
+                host_l = parsed.hostname.lower()
+                if not (host_l.endswith(".local") or host_l == "localhost"):
+                    raise ValueError("DroidCam chỉ chấp nhận địa chỉ IPv4/IPv6 mạng LAN hoặc tên .local.")
+            src = probe if "://" in raw_src else raw_src
         else:
             src = int(req.camera_index)
         return engine.start(
@@ -2847,9 +2867,15 @@ def export_lerobot(req: ExportReq):
     run_dir = Path(STATE["run_dir"])
     if not (run_dir / "manifest.json").exists():
         raise HTTPException(status_code=400, detail="Chưa có phiên mô phỏng nào để đóng gói.")
+    eps_dir = run_dir / "episodes"
+    if not eps_dir.exists() or not any(eps_dir.glob("*.npz")):
+        raise HTTPException(status_code=400, detail="Chưa có tệp episode (.npz) trong phiên mô phỏng để đóng gói LeRobot v2.1.")
     rf = None if (not req.robot_filter or req.robot_filter == "ALL") else req.robot_filter
     out_dir = STUDIO_OUT / f"lerobot_export_{rf or 'all'}"
-    summary = _exp_mod().export_to_lerobot_v21(run_dir, out_dir, robot_filter=rf, make_zip=True)
+    try:
+        summary = _exp_mod().export_to_lerobot_v21(run_dir, out_dir, robot_filter=rf, make_zip=True)
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     if summary.get("zip_path"):
         summary["zip_url"] = "/api/files/" + str(Path(summary["zip_path"]).relative_to(OUTPUT_ROOT)).replace("\\", "/")
     return summary
@@ -2865,7 +2891,8 @@ def get_benchmarks():
 
 @app.get("/api/files/{rel_path:path}")
 def serve_output_file(rel_path: str):
-    target = (OUTPUT_ROOT / rel_path).resolve()
-    if not str(target).startswith(str(OUTPUT_ROOT.resolve())) or not target.exists():
+    root = OUTPUT_ROOT.resolve()
+    target = (root / rel_path).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")
     return FileResponse(str(target))

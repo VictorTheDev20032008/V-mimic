@@ -63,7 +63,7 @@ def _load(filename: str, mod_name: str):
 vnpt_mod = _load("01_privacy_and_vnpt_adapter.py", "sf_vnpt")
 ws_mod = _load("12_bimanual_shadow_workstation.py", "sf_ws")
 rep_mod = _load("14_voice_intent_repair.py", "sf_rep")
-vault_mod = _load("15_experience_vault.py", "sf_vault")
+vault_mod = _load("15_experience_vault.py", "studio_vault")
 
 # Danh sách đầy đủ tên khớp & bộ truyền động chuẩn thị trường cho LeRobotDataset v2.1!
 STATE_60_NAMES: list[str] = (

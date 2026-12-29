@@ -407,7 +407,7 @@ class CommandRequest(TranscriptPayload):
 
 
 class ClarifyRequest(Strict):
-    answer_vi: str = Field(min_length=1, max_length=400)
+    answer_vi: str = Field(min_length=1, max_length=600)
     wait: bool = False
 
 
@@ -557,7 +557,11 @@ def create_parcel_router(vnpt_adapter: Any = None, studio: ParcelStudio | None =
     @router.get("/stream")
     def get_stream() -> StreamingResponse:
         s.ensure_ready()  # thiếu model thì báo lỗi trước khi bắt đầu gửi khung hình
-        return StreamingResponse(s.stream(), media_type="multipart/x-mixed-replace; boundary=frame")
+        return StreamingResponse(
+            s.stream(),
+            media_type="multipart/x-mixed-replace; boundary=frame",
+            headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"},
+        )
 
     @router.get("/frame.jpg")
     def get_frame() -> Response:

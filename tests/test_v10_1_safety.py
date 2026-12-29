@@ -381,3 +381,54 @@ def test_formal_verifier_shared_spec_xml_and_mutations(tmp_path: Path) -> None:
         {"mode": "PLAN"}, {"mode": "EXECUTE"}, {"mode": "SUCCESS"},
     ])
     assert conf["conformant"] is False  # cannot jump directly EXECUTE -> SUCCESS without VERIFY!
+
+
+def test_cancel_maps_to_safe_stop_and_clear_cancel_preserves_estop() -> None:
+    """Regression tests for P0 #5 & #6: CANCELLED -> SAFE_STOP, clear_cancel unblocks without releasing E-stop."""
+    _demo, skill = _make_valid_skill()
+    env = VNPTStationEnv(SceneConfig(seed=5040, randomize=False, headless=True))
+    try:
+        saf = RuntimeSafetyMonitor()
+        saf.request_cancel("user cancel")
+        ex = AutonomousStationExecutive(env, safety_monitor=saf)
+        tr = ex.execute_skill(skill, strategy="object_centric", observation_mode="PRIVILEGED_SIM", enable_recovery=False)
+        assert tr.final_mode == "SAFE_STOP"
+        assert tr.commands_executed == 0
+
+        # clear_cancel clears non-estop cancellation
+        saf.clear_cancel()
+        assert saf.is_stopped_or_cancelled() is False
+
+        # clear_cancel MUST NOT clear a latched E-stop
+        saf.trigger_estop("hard estop")
+        saf.clear_cancel()
+        assert saf.e_stop_latched is True
+        assert saf.is_stopped_or_cancelled() is True
+    finally:
+        env.close()
+
+
+def test_uppaal_queries_use_leads_to_for_two_step_estop(tmp_path: Path) -> None:
+    """Regression test for P0 #4: UPPAAL CTL matches the 2-step env_estop_raise -> estop_override model."""
+    arts = export_uppaal_artifacts(tmp_path)
+    q_txt = Path(arts["queries_path"]).read_text(encoding="utf-8")
+    assert "(Supervisor.EXECUTE and estop) --> Supervisor.ESTOP" in q_txt
+    assert "(Supervisor.RECOVER and estop) --> Supervisor.ESTOP" in q_txt
+    assert "A[] not (Supervisor.EXECUTE and estop)" not in q_txt
+    assert "A[] not (Supervisor.RECOVER and estop)" not in q_txt
+
+
+def test_settle_guarded_halts_immediately_on_estop() -> None:
+    """Regression test for P0 #5: SafeExecutionBoundary.settle_guarded aborts immediately when stopped."""
+    from src.vmimic_v10.safety_monitor import SafeExecutionBoundary
+
+    env = VNPTStationEnv(SceneConfig(seed=5041, randomize=False, headless=True))
+    try:
+        saf = RuntimeSafetyMonitor()
+        boundary = SafeExecutionBoundary(env, saf)
+        saf.trigger_estop("stop before settle")
+        out = boundary.settle_guarded(40)
+        assert out["halted"] is True
+        assert out["substeps_run"] == 0
+    finally:
+        env.close()

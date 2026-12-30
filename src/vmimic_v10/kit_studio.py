@@ -150,13 +150,21 @@ class KitRegistry:
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(self.path)
 
-    def save_kit(self, kit_name: str, items: Sequence[str], tray_id: str = "tray_red", source: str = "studio") -> KitSpec:
+    def save_kit(
+        self,
+        kit_name: str,
+        items: Sequence[str],
+        tray_id: str = "tray_red",
+        source: str = "studio",
+        valid_items: Sequence[str] | None = None,
+    ) -> KitSpec:
         clean_name = re.sub(r"\s+", " ", (kit_name or "").strip())
         if not clean_name:
             raise ValueError("Tên gói không được để trống.")
+        allowed = set(valid_items) if valid_items is not None else set(VALID_KIT_ITEMS)
         dedup_items: list[str] = []
         for oid in items:
-            if oid not in VALID_KIT_ITEMS:
+            if oid not in allowed:
                 raise ValueError(f"Thiết bị không hợp lệ: {oid}")
             if oid not in dedup_items:
                 dedup_items.append(oid)
@@ -460,11 +468,14 @@ def parse_kit_command(
                 break
 
     # 3. Resolve items: click fallback -> named kit recall -> explicit names -> multi-point holds
+    allowed_items = set(scene.objects.keys()) | set(VALID_KIT_ITEMS)
+    if scene.item_aliases:
+        allowed_items |= set(scene.item_aliases.keys())
     items: list[str] = []
     ambiguous: list[str] = []
     if explicit_items:
         for oid in explicit_items:
-            if oid in VALID_KIT_ITEMS and oid not in items:
+            if oid in allowed_items and oid not in items:
                 items.append(oid)
     else:
         # Check saved kit recall first when sentence doesn't contain "gồm"
@@ -479,8 +490,16 @@ def parse_kit_command(
                         missing_tray_hint = tray_label(saved.tray_id)
 
         if not items:
-            # Explicit item names in text
-            for m_it in _ITEM_TOKEN_RE.finditer(text):
+            # Explicit item names in text (supports custom enterprise SKU voice aliases!)
+            item_token_re = _ITEM_TOKEN_RE
+            if scene.item_aliases:
+                merged_words = dict(ITEM_WORDS)
+                merged_words.update(scene.item_aliases)
+                item_token_re = re.compile(
+                    r"\b(?:" + "|".join(f"(?P<{oid}>{words})" for oid, words in merged_words.items()) + r")\b",
+                    re.IGNORECASE,
+                )
+            for m_it in item_token_re.finditer(text):
                 oid = m_it.lastgroup
                 if oid and oid not in items:
                     items.append(oid)
@@ -633,7 +652,8 @@ class KitSlotExecutive(AutonomousStationExecutive):
         cam_len = max(float(dims_ref[0]), float(dims_ref[1])) if len(dims_ref) >= 2 else self._slot_item_width
         cam_wid = min(float(dims_ref[0]), float(dims_ref[1])) if len(dims_ref) >= 2 else self._slot_item_width
         # Floor against static catalog dimensions so LED/edge erosion never under-opens the jaws
-        spec = ITEM_SPECS.get(skill.primary_object_id or "")
+        custom_ds = getattr(getattr(self.env, "cfg", None), "custom_item_specs", None) or {}
+        spec = custom_ds.get(skill.primary_object_id or "") or ITEM_SPECS.get(skill.primary_object_id or "")
         if spec is not None:
             hs = spec["half_size"]
             nom_len = max(2.0 * float(hs[0]), 2.0 * float(hs[1]))
@@ -921,18 +941,53 @@ class KitSlotExecutive(AutonomousStationExecutive):
             self._slot_grasp_long_axis = False
 
 
+def _build_reference_skill(
+    oid: str,
+    tray_id: str,
+    custom_item_specs: dict[str, dict[str, Any]] | None = None,
+) -> ObjectCentricSkill:
+    if not custom_item_specs and oid in ITEM_SPECS:
+        return _taught_skill(oid)
+    from .object_centric_skill import collect_teacher_demo, extract_object_centric_skill
+
+    env = VNPTStationEnv(
+        SceneConfig(
+            seed=1001,
+            randomize=False,
+            headless=True,
+            custom_item_specs=custom_item_specs,
+        )
+    )
+    try:
+        skill = extract_object_centric_skill([collect_teacher_demo(env, oid, tray_id)])
+    finally:
+        env.close()
+    if not skill.valid:
+        raise RuntimeError(f"Không thể tạo kỹ năng mẫu cho SKU '{oid}'.")
+    return skill
+
+
 def _validate_kit_skill_headless(
     skill: ObjectCentricSkill,
     tray_id: str,
     embodiment: str,
     memory: Any,
     n_val: int = 5,
+    custom_item_specs: dict[str, dict[str, Any]] | None = None,
 ) -> tuple[int, int, list[dict[str, Any]]]:
     n_ok = 0
     s_viol = 0
     fails: list[dict[str, Any]] = []
     for vs in range(2101, 2101 + n_val):
-        ve = VNPTStationEnv(SceneConfig(seed=vs, embodiment=embodiment, randomize=True, headless=True))  # type: ignore[arg-type]
+        ve = VNPTStationEnv(
+            SceneConfig(
+                seed=vs,
+                embodiment=embodiment,  # type: ignore[arg-type]
+                randomize=True,
+                headless=True,
+                custom_item_specs=custom_item_specs,
+            )
+        )
         try:
             ex = AutonomousStationExecutive(ve, failure_memory=memory)
             tr = ex.execute_skill(
@@ -992,7 +1047,9 @@ def ensure_kit_skills_verified(
                 continue
 
         # 2. Build distinct per-(item, tray) kit skill backed by station.vault
-        base_skill = _taught_skill(oid)
+        custom_specs = getattr(getattr(station, "env", None), "cfg", None)
+        custom_item_specs = getattr(custom_specs, "custom_item_specs", None)
+        base_skill = _build_reference_skill(oid, tray_id, custom_item_specs=custom_item_specs)
         kit_skill = replace(
             base_skill,
             skill_id=f"kit_{oid}_{tray_id}_pack",
@@ -1044,7 +1101,7 @@ def ensure_kit_skills_verified(
                 policy_checkpoint_sha256="",
             )
             n_ok, s_viol, fails = _validate_kit_skill_headless(
-                kit_skill, tray_id, emb, station.memory, n_val=5
+                kit_skill, tray_id, emb, station.memory, n_val=5, custom_item_specs=custom_item_specs
             )
             ev = station.vault.evaluate_and_transition(
                 kit_skill.skill_id,
@@ -1088,6 +1145,7 @@ def _compute_kit_slots(
     box_xy: tuple[float, float],
     captured_homes: dict[str, dict[str, Any]],
     gripper_max_gap_m: float = 0.085,
+    custom_specs: dict[str, dict[str, Any]] | None = None,
 ) -> list[tuple[tuple[float, float], float, float, bool]]:
     """
     Computes non-overlapping slot centers `(xy, place_yaw, item_width_m, grasp_long_axis)`
@@ -1099,7 +1157,8 @@ def _compute_kit_slots(
     for oid in ordered:
         h = captured_homes.get(oid, {})
         sz = h.get("size")
-        hs = ITEM_SPECS[oid]["half_size"]
+        cat_spec = (custom_specs or {}).get(oid) or ITEM_SPECS.get(oid)
+        hs = cat_spec["half_size"] if cat_spec else (0.028, 0.022, 0.014)
         nom_maj = max(2.0 * float(hs[0]), 2.0 * float(hs[1]))
         nom_min = min(2.0 * float(hs[0]), 2.0 * float(hs[1]))
         if sz and len(sz) >= 2:
@@ -1237,7 +1296,8 @@ def execute_kit_on_station(
         tp0 = env.trays_meta[tray_id]["pos"]
         box_xy = (float(tp0[0]), float(tp0[1]))
 
-    slots = _compute_kit_slots(ordered, box_xy, captured_homes, env.get_gripper_max_gap_m()) if action == "pack" else []
+    custom_specs = getattr(env.cfg, "custom_item_specs", None)
+    slots = _compute_kit_slots(ordered, box_xy, captured_homes, env.get_gripper_max_gap_m(), custom_specs=custom_specs) if action == "pack" else []
     results: list[dict[str, Any]] = []
     final_mode = "SUCCESS"
     peak_n = 0.0
@@ -1278,7 +1338,8 @@ def execute_kit_on_station(
             if sz and len(sz) >= 2:
                 item_w = min(float(sz[0]), float(sz[1]))
             else:
-                hs = ITEM_SPECS[oid]["half_size"]
+                cat_spec = (custom_specs or {}).get(oid) or ITEM_SPECS.get(oid)
+                hs = cat_spec["half_size"] if cat_spec else (0.028, 0.022, 0.014)
                 item_w = min(2.0 * float(hs[0]), 2.0 * float(hs[1]))
             mode_arg = "return"
 

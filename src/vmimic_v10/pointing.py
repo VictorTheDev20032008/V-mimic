@@ -32,13 +32,14 @@ MAT_Y = (-0.318, 0.318)  # metres on the table, left to right of the mat
 # webcam faces the user, who moves a finger in the air. Left and right are swapped, like in a mirror.
 FRONT_CORNERS: tuple[XY, XY, XY, XY] = ((0.85, 0.10), (0.15, 0.10), (0.15, 0.68), (0.85, 0.68))
 
-HOLD_S = 0.45
-HOLD_RADIUS_M = 0.022
+HOLD_S = 0.35
+HOLD_RADIUS_M = 0.028
 MAX_GAP_S = 0.6  # a longer pause between fingertip sightings starts a new hold
+MAX_OUTLIER_STREAK = 1  # tolerate 1 noisy MediaPipe jitter frame without wiping an active hold
 
 ITEM_REACH_M = 0.045
 TRAY_RADIUS_M = 0.070
-TRAY_REACH_M = 0.030
+TRAY_REACH_M = 0.032
 CLOSE_CALL_M = 0.012  # two items whose distances differ by less than this are both returned
 
 
@@ -81,6 +82,7 @@ class PointingTracker:
         self.holds.clear()
         self.xy: XY | None = None
         self._still: list[tuple[float, XY]] = []
+        self._outlier_streak: int = 0
 
     def update(self, t: float, tip: XY | None) -> None:
         """`tip` is the fingertip as fractions of the webcam picture; None when no pointing hand is seen."""
@@ -90,13 +92,24 @@ class PointingTracker:
         a, b = cv2.perspectiveTransform(np.array([[tip]], dtype=np.float32), self._to_mat)[0, 0]
         if not (-0.08 <= a <= 1.08 and -0.08 <= b <= 1.08):
             self._still = []
+            self._outlier_streak = 0
             return
         self.xy = mat_to_table(float(a), float(b))
 
         if self._still:
             centre = np.mean([p for _, p in self._still], axis=0)
-            if t - self._still[-1][0] > MAX_GAP_S or math.dist(centre, self.xy) > HOLD_RADIUS_M:
+            if t - self._still[-1][0] > MAX_GAP_S:
                 self._still = []
+                self._outlier_streak = 0
+            elif math.dist(centre, self.xy) > HOLD_RADIUS_M:
+                # Tolerate 1 isolated MediaPipe jitter frame before resetting an active hold
+                if len(self._still) >= 2 and self._outlier_streak < MAX_OUTLIER_STREAK:
+                    self._outlier_streak += 1
+                    return
+                self._still = []
+                self._outlier_streak = 0
+            else:
+                self._outlier_streak = 0
         self._still.append((t, self.xy))
         start = self._still[0][0]
         if t - start >= HOLD_S:
@@ -118,13 +131,29 @@ def items_at(xy: XY, objects: dict[str, dict[str, Any]]) -> list[str]:
 def tray_at(xy: XY, trays: dict[str, dict[str, Any]]) -> str | None:
     if not trays:
         return None
-    d, tid = min((math.dist(xy, tr["pos"][:2]), tid) for tid, tr in trays.items())
-    return tid if d <= TRAY_RADIUS_M + TRAY_REACH_M else None
+    best: tuple[float, str] | None = None
+    for tid, tr in trays.items():
+        tx, ty = float(tr["pos"][0]), float(tr["pos"][1])
+        half = tr.get("half_xy")
+        if isinstance(half, (list, tuple)) and len(half) == 2:
+            hx, hy = float(half[0]), float(half[1])
+            dx = max(0.0, abs(xy[0] - tx) - hx)
+            dy = max(0.0, abs(xy[1] - ty) - hy)
+            edge_dist = math.hypot(dx, dy)
+            if edge_dist <= TRAY_REACH_M and (best is None or edge_dist < best[0]):
+                best = (edge_dist, tid)
+        else:
+            d = math.dist(xy, (tx, ty))
+            if d <= TRAY_RADIUS_M + TRAY_REACH_M:
+                edge_dist = max(0.0, d - TRAY_RADIUS_M)
+                if best is None or edge_dist < best[0]:
+                    best = (edge_dist, tid)
+    return best[1] if best is not None else None
 
 
-# Wrist-to-tip over wrist-to-middle-joint of the index finger: about 1.3-1.4 when it is stretched out. Below this
-# it is folded, or MediaPipe has put the "tip" on another finger (seen often on rendered hands).
-STRETCHED = 1.2
+# Wrist-to-tip over wrist-to-middle-joint of the index finger: about 1.3-1.4 when stretched out.
+# Slightly relaxed to 1.15 so edge-of-mat tray reaches do not drop out under perspective foreshortening.
+STRETCHED = 1.15
 
 
 class FingertipFinder:

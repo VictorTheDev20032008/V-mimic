@@ -325,43 +325,93 @@ class CameraObjectDetector:
         m_adapter = obj_z & (V <= adapter_v_max) & (S <= 135)
         m_cable = obj_z & (H >= 15) & (H <= 32) & (S >= 120) & (V >= color_v_min)
         m_sim = obj_z & (H >= 85) & (H <= 99) & (S >= 120) & (V >= color_v_min)
+        m_emerald = obj_z & (H >= 52) & (H <= 79) & (S >= 95) & (V >= max(85, color_v_min - 15))
         m_dist = obj_z & (H >= 125) & (H <= 155) & (S >= 90) & (V >= max(85, color_v_min - 20))
 
-        # Lookalike-resistant vnpt_modem verification: green LED strip + aspect ratio [1.18..1.75]
-        m_modem_ws = (m_modem & ws_mask).astype(np.uint8)
-        n_mlbl, m_labels, m_stats, _ = cv2.connectedComponentsWithStats(m_modem_ws, connectivity=8)
-        modem_min_a, modem_max_a, modem_exp_a = int(110 * scale_px), int(1500 * scale_px), int(380 * scale_px)
-        led_global = obj_z & (H >= 50) & (H <= 95) & (S >= 55) & (V >= 50)
-        dil_kernel = np.ones((5, 5), dtype=np.uint8)
-        best_modem: tuple[int, int, DetectedEntity] | None = None
-        for i in range(1, n_mlbl):
-            area = int(m_stats[i, cv2.CC_STAT_AREA])
-            if not (modem_min_a <= area <= modem_max_a):
-                continue
-            bm = m_labels == i
-            cand = _entity_from_mask(bm, m_stats[i], "vnpt_modem", modem_exp_a)
-            aspect = float(cand.dims_xyz[0]) / max(float(cand.dims_xyz[1]), 1e-4)
-            dil_bm = cv2.dilate(bm.astype(np.uint8), dil_kernel, iterations=1) > 0
-            led_px = int((led_global & dil_bm).sum())
-            if (1.18 <= aspect <= 1.75) and (led_px >= max(4, int(4 * scale_px))):
-                key = (led_px, area)
-                if best_modem is None or key > (best_modem[0], best_modem[1]):
-                    best_modem = (led_px, area, cand)
-            else:
-                distractor_rejected_count += 1
-        if best_modem is not None:
-            objects["vnpt_modem"] = best_modem[2]
+        custom_specs = getattr(getattr(env, "cfg", None), "custom_item_specs", None)
+        if custom_specs:
+            slot_masks = {
+                "charcoal_dark": m_adapter,
+                "amber_orange": m_cable,
+                "cyan_teal": m_sim,
+                "emerald_green": m_emerald,
+                "magenta_violet": m_dist,
+            }
+            for sku_id, spec in custom_specs.items():
+                slot = str(spec.get("color_slot", ""))
+                if slot == "ivory_led":
+                    m_ivory_ws = (m_modem & ws_mask).astype(np.uint8)
+                    n_il, i_labels, i_stats, _ = cv2.connectedComponentsWithStats(m_ivory_ws, connectivity=8)
+                    imin, imax, iexp = int(90 * scale_px), int(1500 * scale_px), int(340 * scale_px)
+                    led_global = obj_z & (H >= 50) & (H <= 95) & (S >= 55) & (V >= 50)
+                    dil_kernel = np.ones((5, 5), dtype=np.uint8)
+                    best_iv: tuple[int, int, DetectedEntity] | None = None
+                    for i in range(1, n_il):
+                        area = int(i_stats[i, cv2.CC_STAT_AREA])
+                        if not (imin <= area <= imax):
+                            continue
+                        bm = i_labels == i
+                        cand = _entity_from_mask(bm, i_stats[i], sku_id, iexp)
+                        dil_bm = cv2.dilate(bm.astype(np.uint8), dil_kernel, iterations=1) > 0
+                        led_px = int((led_global & dil_bm).sum())
+                        if led_px >= max(3, int(3 * scale_px)):
+                            key = (led_px, area)
+                            if best_iv is None or key > (best_iv[0], best_iv[1]):
+                                best_iv = (led_px, area, cand)
+                        else:
+                            distractor_rejected_count += 1
+                    if best_iv is not None:
+                        objects[sku_id] = best_iv[2]
+                elif slot in slot_masks:
+                    d = _extract_largest_blob(
+                        slot_masks[slot], int(60 * scale_px), int(1400 * scale_px), sku_id, int(230 * scale_px)
+                    )
+                    if d is not None:
+                        objects[sku_id] = d
+            if "distractor_box" not in objects and not any(
+                str(s.get("color_slot", "")) == "magenta_violet" for s in custom_specs.values()
+            ):
+                d_dist = _extract_largest_blob(
+                    m_dist, int(60 * scale_px), int(1200 * scale_px), "distractor_box", int(210 * scale_px)
+                )
+                if d_dist is not None:
+                    objects["distractor_box"] = d_dist
+        else:
+            # Lookalike-resistant vnpt_modem verification: green LED strip + aspect ratio [1.18..1.75]
+            m_modem_ws = (m_modem & ws_mask).astype(np.uint8)
+            n_mlbl, m_labels, m_stats, _ = cv2.connectedComponentsWithStats(m_modem_ws, connectivity=8)
+            modem_min_a, modem_max_a, modem_exp_a = int(110 * scale_px), int(1500 * scale_px), int(380 * scale_px)
+            led_global = obj_z & (H >= 50) & (H <= 95) & (S >= 55) & (V >= 50)
+            dil_kernel = np.ones((5, 5), dtype=np.uint8)
+            best_modem: tuple[int, int, DetectedEntity] | None = None
+            for i in range(1, n_mlbl):
+                area = int(m_stats[i, cv2.CC_STAT_AREA])
+                if not (modem_min_a <= area <= modem_max_a):
+                    continue
+                bm = m_labels == i
+                cand = _entity_from_mask(bm, m_stats[i], "vnpt_modem", modem_exp_a)
+                aspect = float(cand.dims_xyz[0]) / max(float(cand.dims_xyz[1]), 1e-4)
+                dil_bm = cv2.dilate(bm.astype(np.uint8), dil_kernel, iterations=1) > 0
+                led_px = int((led_global & dil_bm).sum())
+                if (1.18 <= aspect <= 1.75) and (led_px >= max(4, int(4 * scale_px))):
+                    key = (led_px, area)
+                    if best_modem is None or key > (best_modem[0], best_modem[1]):
+                        best_modem = (led_px, area, cand)
+                else:
+                    distractor_rejected_count += 1
+            if best_modem is not None:
+                objects["vnpt_modem"] = best_modem[2]
 
-        det_specs = [
-            ("power_adapter", m_adapter, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
-            ("cable_pack", m_cable, int(70 * scale_px), int(1200 * scale_px), int(240 * scale_px)),
-            ("sim_kit", m_sim, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
-            ("distractor_box", m_dist, int(60 * scale_px), int(1200 * scale_px), int(210 * scale_px)),
-        ]
-        for eid, mask, amin, amax, aexp in det_specs:
-            d = _extract_largest_blob(mask, amin, amax, eid, aexp)
-            if d is not None:
-                objects[eid] = d
+            det_specs = [
+                ("power_adapter", m_adapter, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
+                ("cable_pack", m_cable, int(70 * scale_px), int(1200 * scale_px), int(240 * scale_px)),
+                ("sim_kit", m_sim, int(70 * scale_px), int(1200 * scale_px), int(230 * scale_px)),
+                ("distractor_box", m_dist, int(60 * scale_px), int(1200 * scale_px), int(210 * scale_px)),
+            ]
+            for eid, mask, amin, amax, aexp in det_specs:
+                d = _extract_largest_blob(mask, amin, amax, eid, aexp)
+                if d is not None:
+                    objects[eid] = d
 
         # Trays (larger blobs; perimeter-midpoint centering stays accurate even with items inside)
         tray_z = (z_map >= -0.005) & (z_map <= 0.055)

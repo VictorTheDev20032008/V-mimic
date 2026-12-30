@@ -20,13 +20,15 @@ outputs/synthetic_run/episodes/*.npz
 outputs/studio_run/
 
 # Local auto-downloaded tunnel binaries (e.g. cloudflared.exe)
-tools/
+tools/cloudflared.exe
 
 # Runtime logs & generated vault/test artifacts
 MUJOCO_LOG.TXT
 outputs/experience_vault/
 outputs/v10_vault/
 outputs/v10_1_kits/
+outputs/v10_1_skus/
+outputs/v10_1_datasets/
 
 
 # Parcel Sorting: texture sinh tự động & kho kinh nghiệm cục bộ
@@ -36,3 +38,4 @@ outputs/parcel_vault/
 # Auto-generated slide intermediate graphics & bulky local draft videos (> 50–100 MB GitHub limit)
 proposal_round1/figures_color/_slide_gen/
 v-mimic-thuyet-minh*.mp4
+V-Mimic_Pitch.mp4

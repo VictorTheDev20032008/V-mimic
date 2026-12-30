@@ -1,50 +1,50 @@
 {
  "simulation_only": true,
  "real_people_tested": 0,
- "git_commit": "2e07cd599cb0d16d96250d9c46a7555fd89d239d",
+ "git_commit": "30394f9677cf93dbdba094ca70bfb2aac7bf2142",
  "seeds": [
   6100,
   6119
  ],
  "pointing_at_item": {
-  "right": 70,
-  "asked": 0,
-  "wrong": 0,
-  "not_seen": 10,
-  "n": 80,
-  "ci95": [
-   78.5,
-   93.1
-  ]
- },
- "pointing_at_tray": {
-  "right": 22,
-  "asked": 0,
-  "wrong": 0,
-  "not_seen": 18,
-  "n": 40,
-  "ci95": [
-   39.8,
-   69.3
-  ]
- },
- "speech_plus_pointing": {
   "right": 76,
   "asked": 0,
   "wrong": 0,
-  "not_seen": 84,
+  "not_seen": 4,
+  "n": 80,
+  "ci95": [
+   87.8,
+   98.0
+  ]
+ },
+ "pointing_at_tray": {
+  "right": 25,
+  "asked": 0,
+  "wrong": 0,
+  "not_seen": 15,
+  "n": 40,
+  "ci95": [
+   47.0,
+   75.8
+  ]
+ },
+ "speech_plus_pointing": {
+  "right": 95,
+  "asked": 0,
+  "wrong": 0,
+  "not_seen": 65,
   "n": 160,
   "ci95": [
-   39.9,
-   55.2
+   51.6,
+   66.7
   ]
  },
  "webcam_pictures": {
   "n": 840,
-  "hand_seen": 609
+  "hand_seen": 628
  },
  "fingertip_error_mm_on_a3": {
-  "median": 6.1,
-  "p95": 24.6
+  "median": 5.3,
+  "p95": 14.8
  }
 }

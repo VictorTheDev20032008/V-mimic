@@ -58,7 +58,9 @@
       }
       const fBadge = $("v10FormalBadge");
       if (fBadge) {
-        fBadge.textContent = s.formal_verified ? (s.uppaal_cli_verified ? "Formal: VERIFIED (UPPAAL)" : "Formal: Abstract PASS (no verifyta)") : "Formal Verifier: FAIL";
+        fBadge.textContent = s.formal_verified
+          ? (s.uppaal_cli_verified ? "UPPAAL verifyta: PASS" : "Trạng thái BFS: 325/325 (chưa chạy verifyta)")
+          : "Kiểm tra trạng thái: LỖI";
       }
       const pBadge = $("v10PercepBadge");
       if (pBadge) {
@@ -66,7 +68,7 @@
         const fm = s.frame_meta || {};
         const conf = ov.mean_confidence ? ` (${Math.round(ov.mean_confidence * 100)}%)` : "";
         const staleTag = fm.stale ? " [STALE]" : fm.seq ? ` #${fm.seq}` : "";
-        pBadge.textContent = (s.observation_mode === "RGB_CAMERA_PERCEPTION" ? `RGB-D Camera${conf}` : "Sim Ground Truth") + staleTag;
+        pBadge.textContent = (s.observation_mode === "RGB_CAMERA_PERCEPTION" ? `Camera RGB-D mô phỏng${conf}` : "Sim Ground Truth") + staleTag;
       }
       const isoBadge = $("v10IsoBadge");
       if (isoBadge) {
@@ -74,8 +76,8 @@
           const iso = await api("/compliance/iso10218");
           const pfl = (iso.pillars && iso.pillars.pfl) || {};
           const ssm = (iso.pillars && iso.pillars.ssm) || {};
-          const tag = iso.overall_status === "SIM_AUDIT_ESTOP_ACTIVE" ? "E-STOP" : (iso.overall_status === "SIM_AUDIT_PASS" ? "PASS" : "CHECK");
-          isoBadge.textContent = `ISO 10218-2:2025 (Sim ${tag}) · PFL ${pfl.fragile_force_limit_n ?? 22}N · E-Stop ${ssm.commands_after_estop ?? 0}cmd · L91/2025`;
+          const tag = iso.overall_status === "SIM_AUDIT_ESTOP_ACTIVE" ? "E-STOP" : (iso.overall_status === "SIM_AUDIT_PASS" ? "OK" : "CHECK");
+          isoBadge.textContent = `An toàn mô phỏng (${tag}) · PFL ${pfl.fragile_force_limit_n ?? 22}N · E-Stop ${ssm.commands_after_estop ?? 0} lệnh · L91/2025`;
           isoBadge.className = iso.overall_status === "SIM_AUDIT_PASS" ? "status-pill pill-emerald" : "status-pill pill-blue";
         } catch (_) {}
       }
@@ -88,8 +90,8 @@
       const qBox = $("v10ClarifyBox");
       if (qBox) {
         const pend = s.clarification_pending && s.clarification_pending.needs_clarification ? s.clarification_pending : null;
-        qBox.classList.toggle("hidden", !pend && !s.has_skill);
-        $("v10ClarifyQuestion").textContent = pend ? (pend.question_vi || "") : "Robot đã học xong. Gõ quy tắc mới nếu muốn đổi khay đích.";
+        qBox.classList.toggle("hidden", !pend);
+        $("v10ClarifyQuestion").textContent = pend ? (pend.question_vi || "") : "";
         $("v10ConfirmRow").classList.toggle("hidden", !(pend && pend.confirm_rule));
       }
       if (s.last_trace && $("v10TraceBox")) {
@@ -110,8 +112,8 @@
     }
   }
 
-  // Used by v10_talk.js (speech and pointing).
-  const station = (window.V10Station = { api, withLiveView, refreshStatus });
+  // Used by v10_talk.js and v10_enterprise.js.
+  const station = (window.V10Station = { api, withLiveView, refreshStatus, refreshFrame, setMsg });
 
   async function bind() {
     document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -236,6 +238,11 @@
           $("v10BenchPre").classList.remove("hidden");
         } catch (e) { setMsg(e.message, true); }
       });
+    }
+
+    // Load live station state immediately if v10 is the default landing view
+    if ($("view-v10") && $("view-v10").classList.contains("active")) {
+      setTimeout(refreshStatus, 60);
     }
   }
 

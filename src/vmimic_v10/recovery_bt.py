@@ -469,7 +469,8 @@ class AutonomousStationExecutive:
         obj_id = skill.primary_object_id
         cam_only = observation_mode == "RGB_CAMERA_PERCEPTION"
         if cam_only:
-            static_spec = ITEM_SPECS.get(obj_id, {"fragile": False, "force_limit_n": 22.0})
+            custom_ds = getattr(getattr(self.env, "cfg", None), "custom_item_specs", None) or {}
+            static_spec = custom_ds.get(obj_id) or ITEM_SPECS.get(obj_id, {"fragile": False, "force_limit_n": 22.0})
             obj_meta: dict[str, Any] = {
                 "fragile": bool(static_spec.get("fragile", False)),
                 "force_limit_n": float(static_spec.get("force_limit_n", 30.0)),
@@ -969,9 +970,9 @@ class AutonomousStationExecutive:
                             exec_fault = "CAMERA_FREEZE"
                             break
                         if enable_recovery:
-                            # Avoid overhead RGB-D self-occlusion when gripper is directly above the target tray
+                            # Avoid overhead RGB-D self-occlusion from Franka wrist/hand near target tray
                             tray_visible_clear = (not cam_only) or (
-                                float(np.linalg.norm(self.env.get_eef_pos()[:2] - tray_pos[:2])) > 0.095
+                                float(np.linalg.norm(self.env.get_eef_pos()[:2] - tray_pos[:2])) > 0.145
                             )
                             if tray_visible_clear:
                                 tr_now = live_o["trays"].get(target_tray)
@@ -1213,7 +1214,7 @@ class AutonomousStationExecutive:
             keep_closed = holding_now and exec_fault in ("TARGET_MOVED", "OBSTACLE_DETECTED")
             ret_grip = skill.gripper_grasp_cmd if keep_closed else -1.0
             ret_target = (
-                np.array([cur_p[0], cur_p[1], retract_z], dtype=np.float64)
+                np.array([min(float(cur_p[0]), -0.04), float(cur_p[1]) * 0.35, retract_z], dtype=np.float64)
                 if keep_closed
                 else CLEAR_VIEW_POS.copy()
             )

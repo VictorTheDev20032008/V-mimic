@@ -128,6 +128,13 @@ def add_command_routes(
     def _reply(reply: Reply, **extra: Any) -> dict[str, Any]:
         return {"status": reply.status, "message_vi": reply.message_vi, **extra}
 
+    def _active_sku_maps() -> tuple[dict[str, str] | None, dict[str, str] | None]:
+        reg = getattr(station, "sku_registry", None)
+        if reg is None:
+            return None, None
+        prof = reg.get_active_profile()
+        return prof.label_map(), prof.voice_alias_map()
+
     @router.post("/command")
     def v10_command(req: CommandReq) -> dict[str, Any]:
         if says_stop(req.text_vi):  # first of all, and without waiting for any job
@@ -140,6 +147,7 @@ def add_command_routes(
         if not station.last_scene["trays"] and not station.lock.locked():
             with station.lock:
                 station.ensure_env()
+        lbls, aliases = _active_sku_maps()
         with cmd.lock:
             drafted_at, draft_obj, draft_tray = cmd.draft
             fresh = now - drafted_at < DRAFT_TTL_S
@@ -152,6 +160,8 @@ def add_command_routes(
                 last_move=cmd.last_move,
                 draft_obj=draft_obj if fresh else None,
                 draft_tray=draft_tray if fresh else None,
+                item_labels=lbls,
+                item_aliases=aliases,
             )
             last_kit = dict(cmd.last_kit_run) if cmd.last_kit_run else None
             last_kit_t = cmd.last_kit_run_t
@@ -302,6 +312,7 @@ def add_command_routes(
         if not station.last_scene["trays"] and not station.lock.locked():
             with station.lock:
                 station.ensure_env()
+        lbls, aliases = _active_sku_maps()
         with cmd.lock:
             scene = Scene(
                 objects=station.last_scene["objects"],
@@ -310,6 +321,8 @@ def add_command_routes(
                 now=now,
                 taught=frozenset(station.library),
                 last_move=cmd.last_move,
+                item_labels=lbls,
+                item_aliases=aliases,
             )
             last_kit = dict(cmd.last_kit_run) if cmd.last_kit_run else None
         out = parse_kit_command(
@@ -351,7 +364,15 @@ def add_command_routes(
             if station.safety.is_stopped_or_cancelled():
                 raise HTTPException(status_code=409, detail='Robot đang dừng hoặc E-STOP. Bấm "Xóa E-STOP" hoặc "Reset" trước.')
             if todo["action"] == "pack":
-                cmd.kit_registry.save_kit(todo["kit_name"], todo["items"], tray_id=todo["tray_id"], source="studio_confirmed")
+                lbls, _ = _active_sku_maps()
+                valid_ids = list(lbls.keys()) if lbls else None
+                cmd.kit_registry.save_kit(
+                    todo["kit_name"],
+                    todo["items"],
+                    tray_id=todo["tray_id"],
+                    source="studio_confirmed",
+                    valid_items=valid_ids,
+                )
             home_poses = None
             box_xy_hint = None
             with cmd.lock:

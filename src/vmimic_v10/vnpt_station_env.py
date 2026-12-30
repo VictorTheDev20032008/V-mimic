@@ -30,12 +30,55 @@ from collections import deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 import mujoco
 import numpy as np
 
 Embodiment = Literal["vnpt_arm_7dof", "compact_arm_6dof"]
+
+_FRANKA_MESH_DIR = Path(__file__).resolve().parents[2] / "assets" / "franka_panda" / "meshes"
+_FRANKA_MESH_CACHE: dict[str, bytes] | None = None
+
+_FRANKA_LINK_GROUPS: dict[str, list[tuple[str, str]]] = {
+    "link0": [("off_white", "panda_off_white"), ("black", "panda_black"), ("white", "panda_white")],
+    "link1": [("white", "panda_white")],
+    "link2": [("white", "panda_white")],
+    "link3": [("white", "panda_white"), ("black", "panda_black")],
+    "link4": [("white", "panda_white"), ("black", "panda_black")],
+    "link5": [("black", "panda_black"), ("white", "panda_white")],
+    "link6": [
+        ("off_white", "panda_off_white"),
+        ("white", "panda_white"),
+        ("black", "panda_black"),
+        ("light_blue", "panda_light_blue"),
+        ("green", "panda_green"),
+    ],
+    "link7": [("white", "panda_white"), ("black", "panda_black")],
+    "hand": [("off_white", "panda_off_white"), ("black", "panda_black"), ("white", "panda_white")],
+    "finger": [("off_white", "panda_off_white"), ("black", "panda_black")],
+}
+
+
+def _load_franka_mesh_assets() -> dict[str, bytes]:
+    global _FRANKA_MESH_CACHE
+    if _FRANKA_MESH_CACHE is not None:
+        return _FRANKA_MESH_CACHE
+    if not _FRANKA_MESH_DIR.exists():
+        _FRANKA_MESH_CACHE = {}
+        return _FRANKA_MESH_CACHE
+    loaded: dict[str, bytes] = {}
+    for link, groups in _FRANKA_LINK_GROUPS.items():
+        for suffix, _ in groups:
+            fname = f"{link}_{suffix}.msh"
+            fpath = _FRANKA_MESH_DIR / fname
+            if not fpath.exists():
+                _FRANKA_MESH_CACHE = {}
+                return _FRANKA_MESH_CACHE
+            loaded[fname] = fpath.read_bytes()
+    _FRANKA_MESH_CACHE = loaded
+    return _FRANKA_MESH_CACHE
 
 # Canonical item base half-sizes (hx, hy, hz) in meters, mass (kg), fragile flag
 ITEM_SPECS: dict[str, dict[str, Any]] = {
@@ -93,13 +136,14 @@ ITEM_SPECS: dict[str, dict[str, Any]] = {
 
 EMBODIMENT_SPECS: dict[str, dict[str, Any]] = {
     "vnpt_arm_7dof": {
-        "base_pos": (-0.28, 0.0, 0.0),
+        "base_pos": (-0.34, 0.0, 0.0),
         "shoulder_z": 0.16,
         "upper_len": 0.39,
         "forearm_len": 0.37,
         "has_elbow_twist": True,
+        "use_franka_panda": True,
         "grip_max_half_gap": 0.048,
-        "q_home": np.array([-0.55, -0.35, 0.0, 1.35, 1.25, 0.0, 0.0], dtype=np.float64),
+        "q_home": np.array([0.0, -0.45, 0.0, -2.20, 0.0, 1.75, 0.7854], dtype=np.float64),
         "accent_rgba": "0.08 0.56 0.92 1",
     },
     "compact_arm_6dof": {
@@ -108,6 +152,7 @@ EMBODIMENT_SPECS: dict[str, dict[str, Any]] = {
         "upper_len": 0.35,
         "forearm_len": 0.34,
         "has_elbow_twist": False,
+        "use_franka_panda": False,
         "grip_max_half_gap": 0.045,
         "q_home": np.array([-0.55, -0.30, 1.30, 1.25, 0.0, 0.0], dtype=np.float64),
         "accent_rgba": "0.08 0.72 0.52 1",
@@ -144,6 +189,8 @@ class SceneConfig:
     camera_height: int = 240
     headless: bool = False
     extra_object_overrides: dict[str, tuple[float, float, float]] = field(default_factory=dict)
+    line_profile_id: str = "vnpt_equipment"
+    custom_item_specs: dict[str, dict[str, Any]] | None = None
 
 
 def _quat_from_yaw(yaw: float) -> tuple[float, float, float, float]:
@@ -180,69 +227,102 @@ def _hollow_tray_xml(name: str, x: float, y: float, rgba: str) -> str:
     return _hollow_tray_xml_sized(name, x, y, rgba, TRAY_INNER_HALF, TRAY_INNER_HALF)
 
 
-def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
-    cfg = EMBODIMENT_SPECS[emb]
-    bx, by, bz = cfg["base_pos"]
-    sz = cfg["shoulder_z"]
-    lu = cfg["upper_len"]
-    lf = cfg["forearm_len"]
-    accent = cfg["accent_rgba"]
-    gap = cfg["grip_max_half_gap"]
+def _build_franka_panda_xml(bx: float, by: float, bz: float, gap: float, mesh_assets: dict[str, bytes]) -> tuple[str, str, str, list[str], list[str], dict[str, bytes]]:
+    """Builds authentic Franka Emika Panda 7-DOF + Franka Hand using Menagerie CAD meshes."""
+    arm_jnames = [
+        "arm_j1_yaw",
+        "arm_j2_shoulder",
+        "arm_j3_twist",
+        "arm_j4_elbow",
+        "arm_j5_wrist_pitch",
+        "arm_j6_wrist_roll",
+        "arm_j7_wrist_yaw",
+    ]
+    arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6", "a_j7"]
 
-    if cfg["has_elbow_twist"]:
-        arm_jnames = ["arm_j1_yaw", "arm_j2_shoulder", "arm_j3_twist", "arm_j4_elbow", "arm_j5_wrist_pitch", "arm_j6_wrist_roll", "arm_j7_wrist_yaw"]
-        arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6", "a_j7"]
-        twist_act = '<position name="a_j3" joint="arm_j3_twist" kp="950" kv="28" ctrlrange="-2.6 2.6" forcerange="-180 180"/>'
-        j_elbow_name = "arm_j4_elbow"
-        j_wp_name = "arm_j5_wrist_pitch"
-        j_wr_name = "arm_j6_wrist_roll"
-        j_wy_name = "arm_j7_wrist_yaw"
-        a_elbow, a_wp, a_wr, a_wy = "a_j4", "a_j5", "a_j6", "a_j7"
-    else:
-        arm_jnames = ["arm_j1_yaw", "arm_j2_shoulder", "arm_j3_elbow", "arm_j4_wrist_pitch", "arm_j5_wrist_roll", "arm_j6_wrist_yaw"]
-        arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6"]
-        twist_act = ""
-        j_elbow_name = "arm_j3_elbow"
-        j_wp_name = "arm_j4_wrist_pitch"
-        j_wr_name = "arm_j5_wrist_roll"
-        j_wy_name = "arm_j6_wrist_yaw"
-        a_elbow, a_wp, a_wr, a_wy = "a_j3", "a_j4", "a_j5", "a_j6"
+    mesh_lines = []
+    for link, groups in _FRANKA_LINK_GROUPS.items():
+        for suffix, _ in groups:
+            mname = f"fp_{link}_{suffix}"
+            mesh_lines.append(f'    <mesh name="{mname}" file="{link}_{suffix}.msh" inertia="shell"/>')
 
-    if cfg["has_elbow_twist"]:
-        body_xml = f"""
+    asset_xml = f"""
+  <asset>
+    <material name="panda_white" rgba="0.96 0.97 0.98 1" specular="0.45" shininess="0.28"/>
+    <material name="panda_off_white" rgba="0.86 0.89 0.91 1" specular="0.35" shininess="0.22"/>
+    <material name="panda_black" rgba="0.16 0.18 0.21 1" specular="0.30" shininess="0.25"/>
+    <material name="panda_light_blue" rgba="0.04 0.56 0.84 1" specular="0.50" shininess="0.35"/>
+    <material name="panda_green" rgba="0.08 0.84 0.48 1" specular="0.50" shininess="0.35"/>
+{chr(10).join(mesh_lines)}
+  </asset>"""
+
+    def _vis_geoms(link: str, pos: str = "0 0 0") -> str:
+        lines = []
+        for suffix, mat in _FRANKA_LINK_GROUPS[link]:
+            lines.append(
+                f'<geom type="mesh" mesh="fp_{link}_{suffix}" material="{mat}" '
+                f'pos="{pos}" contype="0" conaffinity="0" mass="0"/>'
+            )
+        return "\n            ".join(lines)
+
+    body_xml = f"""
     <body name="robot_pedestal" pos="{bx:.4f} {by:.4f} {bz:.4f}" gravcomp="1">
-      <geom name="pedestal_col" type="cylinder" pos="0 0 {0.5*sz:.4f}" size="0.062 {0.5*sz:.4f}" rgba="0.14 0.18 0.25 1" mass="4.0" contype="0" conaffinity="0"/>
-      <body name="arm_turret" pos="0 0 {sz:.4f}" gravcomp="1">
-        <joint name="arm_j1_yaw" type="hinge" axis="0 0 1" range="-2.8 2.8" damping="0.9"/>
-        <geom name="turret_g" type="cylinder" pos="0 0 0.032" size="0.048 0.032" rgba="{accent}" mass="1.6" contype="0" conaffinity="0"/>
-        <body name="arm_upper" pos="0 0 0.068" gravcomp="1">
-          <joint name="arm_j2_shoulder" type="hinge" axis="0 1 0" range="-1.35 1.55" damping="1.2"/>
-          <geom name="upper_g" type="capsule" fromto="0 0 0 0 0 {lu:.3f}" size="0.031" rgba="0.88 0.91 0.95 1" mass="1.5" contype="0" conaffinity="0"/>
-          <body name="arm_elbow_twist" pos="0 0 {lu:.3f}" gravcomp="1">
-            <joint name="arm_j3_twist" type="hinge" axis="0 0 1" range="-2.6 2.6" damping="0.9"/>
-            <geom name="elbow_g" type="sphere" size="0.036" rgba="{accent}" mass="0.6" contype="0" conaffinity="0"/>
-            <body name="arm_forearm" pos="0 0 0.015" gravcomp="1">
-              <joint name="{j_elbow_name}" type="hinge" axis="0 1 0" range="-0.2 2.65" damping="1.0"/>
-              <geom name="forearm_g" type="capsule" fromto="0 0 0 0 0 {lf:.3f}" size="0.026" rgba="0.88 0.91 0.95 1" mass="1.1" contype="0" conaffinity="0"/>
-              <body name="arm_wrist_pitch" pos="0 0 {lf:.3f}" gravcomp="1">
-                <joint name="{j_wp_name}" type="hinge" axis="0 1 0" range="-1.8 2.4" damping="0.8"/>
-                <geom name="wp_g" type="sphere" size="0.028" rgba="0.18 0.22 0.30 1" mass="0.4" contype="0" conaffinity="0"/>
-                <body name="arm_wrist_roll" pos="0 0 0.032" gravcomp="1">
-                  <joint name="{j_wr_name}" type="hinge" axis="1 0 0" range="-1.4 1.4" damping="0.8"/>
-                  <geom name="wr_g" type="cylinder" pos="0 0 0.014" size="0.022 0.014" rgba="{accent}" mass="0.2" contype="0" conaffinity="0"/>
-                  <body name="eef_palm" pos="0 0 0.028" gravcomp="1">
-                    <joint name="{j_wy_name}" type="hinge" axis="0 0 1" range="-3.0 3.0" damping="0.6"/>
-                    <geom name="palm_block" type="box" pos="0 0 0.014" size="0.022 0.056 0.014" rgba="0.14 0.19 0.28 1" mass="0.25"/>
-                    <site name="grasp_site" pos="0 0 0.084" size="0.005" rgba="0.05 0.90 0.55 0.45"/>
-                    <body name="finger_left" pos="0 {gap:.4f} 0.028" gravcomp="1">
-                      <joint name="grip_l" type="slide" axis="0 -1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
-                      <geom name="pad_left" type="box" pos="0 0 0.038" size="0.022 0.006 0.036" rgba="{accent}"
-                            mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
-                    </body>
-                    <body name="finger_right" pos="0 -{gap:.4f} 0.028" gravcomp="1">
-                      <joint name="grip_r" type="slide" axis="0 1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
-                      <geom name="pad_right" type="box" pos="0 0 0.038" size="0.022 0.006 0.036" rgba="{accent}"
-                            mass="0.10" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+      <inertial mass="2.0" pos="-0.041 0.0 0.050" diaginertia="0.004 0.004 0.004"/>
+      <geom name="pedestal_col" type="cylinder" pos="0 0 -0.225" size="0.095 0.225" rgba="0.13 0.16 0.21 1" mass="0" contype="0" conaffinity="0"/>
+      <geom name="pedestal_plate" type="cylinder" pos="0 0 -0.004" size="0.105 0.006" rgba="0.18 0.22 0.28 1" mass="0" contype="0" conaffinity="0"/>
+      {_vis_geoms("link0")}
+      <body name="arm_turret" pos="0 0 0.333" gravcomp="1">
+        <inertial mass="1.6" pos="0.004 0.002 -0.048" diaginertia="0.025 0.025 0.008"/>
+        <joint name="arm_j1_yaw" type="hinge" axis="0 0 1" range="-2.8973 2.8973" damping="0.9"/>
+        {_vis_geoms("link1")}
+        <body name="arm_upper" quat="1 -1 0 0" gravcomp="1">
+          <inertial mass="1.2" pos="-0.003 -0.029 0.003" diaginertia="0.012 0.018 0.016"/>
+          <joint name="arm_j2_shoulder" type="hinge" axis="0 0 1" range="-1.7628 1.7628" damping="1.1"/>
+          {_vis_geoms("link2")}
+          <body name="arm_elbow_twist" pos="0 -0.316 0" quat="1 1 0 0" gravcomp="1">
+            <inertial mass="1.0" pos="0.028 0.039 -0.067" diaginertia="0.014 0.014 0.006"/>
+            <joint name="arm_j3_twist" type="hinge" axis="0 0 1" range="-2.8973 2.8973" damping="0.9"/>
+            <geom name="upper_g" type="capsule" fromto="0 0 -0.15 0 0 0.02" size="0.055" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0"/>
+            {_vis_geoms("link3")}
+            <body name="arm_forearm" pos="0.0825 0 0" quat="1 1 0 0" gravcomp="1">
+              <inertial mass="1.0" pos="-0.053 0.104 0.027" diaginertia="0.012 0.010 0.012"/>
+              <joint name="arm_j4_elbow" type="hinge" axis="0 0 1" range="-3.0718 -0.0698" damping="1.0"/>
+              <geom name="elbow_g" type="sphere" pos="0 0 0" size="0.060" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0"/>
+              {_vis_geoms("link4")}
+              <body name="arm_wrist_pitch" pos="-0.0825 0.384 0" quat="1 -1 0 0" gravcomp="1">
+                <inertial mass="0.55" pos="-0.012 0.041 -0.038" diaginertia="0.012 0.010 0.004"/>
+                <joint name="arm_j5_wrist_pitch" type="hinge" axis="0 0 1" range="-2.8973 2.8973" damping="0.8"/>
+                <geom name="forearm_g" type="capsule" fromto="0 0 -0.24 0 0 0.02" size="0.048" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0"/>
+                {_vis_geoms("link5")}
+                <body name="arm_wrist_roll" quat="1 1 0 0" gravcomp="1">
+                  <inertial mass="0.45" pos="0.060 -0.014 -0.011" diaginertia="0.002 0.003 0.003"/>
+                  <joint name="arm_j6_wrist_roll" type="hinge" axis="0 0 1" range="-0.0175 3.7525" damping="0.8"/>
+                  <geom name="wp_g" type="sphere" pos="0.04 0 0" size="0.048" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0"/>
+                  {_vis_geoms("link6")}
+                  <body name="arm_wrist_yaw" pos="0.088 0 0" quat="1 1 0 0" gravcomp="1">
+                    <inertial mass="0.25" pos="0.011 -0.004 0.062" diaginertia="0.004 0.003 0.002"/>
+                    <joint name="arm_j7_wrist_yaw" type="hinge" axis="0 0 1" range="-2.8973 2.8973" damping="0.6"/>
+                    <geom name="wr_g" type="cylinder" pos="0 0 0.06" size="0.042 0.035" rgba="0 0 0 0" mass="0" contype="0" conaffinity="0"/>
+                    {_vis_geoms("link7")}
+                    <body name="eef_palm" pos="0 0 0.107" quat="0.9238795 0 0 -0.3826834" gravcomp="1">
+                      <inertial mass="0.25" pos="-0.01 0 0.03" diaginertia="0.0008 0.0014 0.0010"/>
+                      <geom name="palm_block" type="box" pos="0 0 0.028" size="0.022 0.056 0.022" rgba="0 0 0 0" mass="0.01"/>
+                      {_vis_geoms("hand")}
+                      <site name="grasp_site" pos="0 0 0.095" quat="0 0 0 1" size="0.004" rgba="0.05 0.90 0.55 0.35"/>
+                      <body name="finger_left" pos="0 {gap:.4f} 0.0584" gravcomp="1">
+                        <inertial mass="0.06" pos="0 0 0.026" diaginertia="2e-5 2e-5 1e-5"/>
+                        <joint name="grip_l" type="slide" axis="0 -1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                        {_vis_geoms("finger", pos="0 -0.0055 0")}
+                        <geom name="pad_left" type="box" pos="0 0 0.030" size="0.020 0.006 0.023" rgba="0 0 0 0"
+                              mass="0.04" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                      </body>
+                      <body name="finger_right" pos="0 -{gap:.4f} 0.0584" quat="0 0 0 1" gravcomp="1">
+                        <inertial mass="0.06" pos="0 0 0.026" diaginertia="2e-5 2e-5 1e-5"/>
+                        <joint name="grip_r" type="slide" axis="0 -1 0" range="0 {gap - 0.004:.4f}" damping="2.2" armature="0.02"/>
+                        {_vis_geoms("finger", pos="0 -0.0055 0")}
+                        <geom name="pad_right" type="box" pos="0 0 0.030" size="0.020 0.006 0.023" rgba="0 0 0 0"
+                              mass="0.04" condim="6" friction="1.5 0.05 0.01" solref="0.008 1" solimp="0.95 0.99 0.001"/>
+                      </body>
                     </body>
                   </body>
                 </body>
@@ -251,10 +331,44 @@ def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
           </body>
         </body>
       </body>
-    </body>
-        """
-    else:
-        body_xml = f"""
+    </body>"""
+
+    act_xml = f"""
+    <position name="a_j1" joint="arm_j1_yaw" kp="1800" kv="48" ctrlrange="-2.8973 2.8973" forcerange="-280 280"/>
+    <position name="a_j2" joint="arm_j2_shoulder" kp="1800" kv="48" ctrlrange="-1.7628 1.7628" forcerange="-300 300"/>
+    <position name="a_j3" joint="arm_j3_twist" kp="1200" kv="34" ctrlrange="-2.8973 2.8973" forcerange="-200 200"/>
+    <position name="a_j4" joint="arm_j4_elbow" kp="1800" kv="48" ctrlrange="-3.0718 -0.0698" forcerange="-280 280"/>
+    <position name="a_j5" joint="arm_j5_wrist_pitch" kp="950" kv="28" ctrlrange="-2.8973 2.8973" forcerange="-180 180"/>
+    <position name="a_j6" joint="arm_j6_wrist_roll" kp="950" kv="28" ctrlrange="-0.0175 3.7525" forcerange="-140 140"/>
+    <position name="a_j7" joint="arm_j7_wrist_yaw" kp="950" kv="28" ctrlrange="-2.8973 2.8973" forcerange="-120 120"/>
+    <position name="a_grip_l" joint="grip_l" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
+    <position name="a_grip_r" joint="grip_r" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
+    """
+    return asset_xml, body_xml, act_xml, arm_jnames, arm_anames, mesh_assets
+
+
+def _build_arm_xml(emb: Embodiment) -> tuple[str, str, str, list[str], list[str], dict[str, bytes]]:
+    cfg = EMBODIMENT_SPECS[emb]
+    bx, by, bz = cfg["base_pos"]
+    sz = cfg["shoulder_z"]
+    lu = cfg["upper_len"]
+    lf = cfg["forearm_len"]
+    accent = cfg["accent_rgba"]
+    gap = cfg["grip_max_half_gap"]
+
+    if cfg.get("use_franka_panda"):
+        franka_assets = _load_franka_mesh_assets()
+        if not franka_assets:
+            raise FileNotFoundError(
+                f"Missing Franka Emika Panda .msh assets in '{_FRANKA_MESH_DIR}'. "
+                "Restore assets/franka_panda/meshes/ before building vnpt_arm_7dof."
+            )
+        return _build_franka_panda_xml(bx, by, bz, gap, franka_assets)
+
+    # Compact 6-DOF counter arm (cross-embodiment verification target)
+    arm_jnames = ["arm_j1_yaw", "arm_j2_shoulder", "arm_j3_elbow", "arm_j4_wrist_pitch", "arm_j5_wrist_roll", "arm_j6_wrist_yaw"]
+    arm_anames = ["a_j1", "a_j2", "a_j3", "a_j4", "a_j5", "a_j6"]
+    body_xml = f"""
     <body name="robot_pedestal" pos="{bx:.4f} {by:.4f} {bz:.4f}" gravcomp="1">
       <geom name="pedestal_col" type="cylinder" pos="0 0 {0.5*sz:.4f}" size="0.058 {0.5*sz:.4f}" rgba="0.14 0.18 0.25 1" mass="3.8" contype="0" conaffinity="0"/>
       <body name="arm_turret" pos="0 0 {sz:.4f}" gravcomp="1">
@@ -264,17 +378,17 @@ def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
           <joint name="arm_j2_shoulder" type="hinge" axis="0 1 0" range="-1.35 1.55" damping="1.2"/>
           <geom name="upper_g" type="capsule" fromto="0 0 0 0 0 {lu:.3f}" size="0.029" rgba="0.86 0.90 0.94 1" mass="1.3" contype="0" conaffinity="0"/>
           <body name="arm_forearm" pos="0 0 {lu:.3f}" gravcomp="1">
-            <joint name="{j_elbow_name}" type="hinge" axis="0 1 0" range="-0.2 2.65" damping="1.0"/>
+            <joint name="arm_j3_elbow" type="hinge" axis="0 1 0" range="-0.2 2.65" damping="1.0"/>
             <geom name="elbow_g" type="sphere" size="0.034" rgba="{accent}" mass="0.55" contype="0" conaffinity="0"/>
             <geom name="forearm_g" type="capsule" fromto="0 0 0 0 0 {lf:.3f}" size="0.025" rgba="0.86 0.90 0.94 1" mass="1.0" contype="0" conaffinity="0"/>
             <body name="arm_wrist_pitch" pos="0 0 {lf:.3f}" gravcomp="1">
-              <joint name="{j_wp_name}" type="hinge" axis="0 1 0" range="-1.8 2.4" damping="0.8"/>
+              <joint name="arm_j4_wrist_pitch" type="hinge" axis="0 1 0" range="-1.8 2.4" damping="0.8"/>
               <geom name="wp_g" type="sphere" size="0.027" rgba="0.18 0.22 0.30 1" mass="0.35" contype="0" conaffinity="0"/>
               <body name="arm_wrist_roll" pos="0 0 0.030" gravcomp="1">
-                <joint name="{j_wr_name}" type="hinge" axis="1 0 0" range="-1.4 1.4" damping="0.8"/>
+                <joint name="arm_j5_wrist_roll" type="hinge" axis="1 0 0" range="-1.4 1.4" damping="0.8"/>
                 <geom name="wr_g" type="cylinder" pos="0 0 0.013" size="0.021 0.013" rgba="{accent}" mass="0.2" contype="0" conaffinity="0"/>
                 <body name="eef_palm" pos="0 0 0.026" gravcomp="1">
-                  <joint name="{j_wy_name}" type="hinge" axis="0 0 1" range="-3.0 3.0" damping="0.6"/>
+                  <joint name="arm_j6_wrist_yaw" type="hinge" axis="0 0 1" range="-3.0 3.0" damping="0.6"/>
                   <geom name="palm_block" type="box" pos="0 0 0.013" size="0.020 0.052 0.013" rgba="0.14 0.19 0.28 1" mass="0.22"/>
                   <site name="grasp_site" pos="0 0 0.080" size="0.005" rgba="0.05 0.90 0.55 0.45"/>
                   <body name="finger_left" pos="0 {gap:.4f} 0.026" gravcomp="1">
@@ -294,20 +408,19 @@ def _build_arm_xml(emb: Embodiment) -> tuple[str, str, list[str], list[str]]:
         </body>
       </body>
     </body>
-        """
+    """
 
     act_xml = f"""
     <position name="a_j1" joint="arm_j1_yaw" kp="1800" kv="48" ctrlrange="-2.8 2.8" forcerange="-280 280"/>
     <position name="a_j2" joint="arm_j2_shoulder" kp="1800" kv="48" ctrlrange="-1.35 1.55" forcerange="-300 300"/>
-    {twist_act}
-    <position name="{a_elbow}" joint="{j_elbow_name}" kp="1800" kv="48" ctrlrange="-0.2 2.65" forcerange="-280 280"/>
-    <position name="{a_wp}" joint="{j_wp_name}" kp="950" kv="28" ctrlrange="-1.8 2.4" forcerange="-180 180"/>
-    <position name="{a_wr}" joint="{j_wr_name}" kp="950" kv="28" ctrlrange="-1.4 1.4" forcerange="-140 140"/>
-    <position name="{a_wy}" joint="{j_wy_name}" kp="950" kv="28" ctrlrange="-3.0 3.0" forcerange="-120 120"/>
+    <position name="a_j3" joint="arm_j3_elbow" kp="1800" kv="48" ctrlrange="-0.2 2.65" forcerange="-280 280"/>
+    <position name="a_j4" joint="arm_j4_wrist_pitch" kp="950" kv="28" ctrlrange="-1.8 2.4" forcerange="-180 180"/>
+    <position name="a_j5" joint="arm_j5_wrist_roll" kp="950" kv="28" ctrlrange="-1.4 1.4" forcerange="-140 140"/>
+    <position name="a_j6" joint="arm_j6_wrist_yaw" kp="950" kv="28" ctrlrange="-3.0 3.0" forcerange="-120 120"/>
     <position name="a_grip_l" joint="grip_l" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
     <position name="a_grip_r" joint="grip_r" kp="700" kv="40" ctrlrange="0 {gap - 0.004:.4f}" forcerange="-14 14"/>
     """
-    return body_xml, act_xml, arm_jnames, arm_anames
+    return "", body_xml, act_xml, arm_jnames, arm_anames, {}
 
 
 class VNPTStationEnv:
@@ -404,20 +517,34 @@ class VNPTStationEnv:
             },
         }
 
-        # Build equipment bodies with domain randomization
+        # Build equipment bodies with domain randomization (supports default VNPT + custom enterprise SKUs)
         items_xml_parts: list[str] = []
         self.items_meta = {}
-        active_items = ["vnpt_modem", "power_adapter", "cable_pack", "sim_kit"]
-        if cfg.include_distractor:
-            active_items.append("distractor_box")
+        spec_source: dict[str, dict[str, Any]] = (
+            dict(cfg.custom_item_specs) if cfg.custom_item_specs else ITEM_SPECS
+        )
+        if cfg.custom_item_specs:
+            active_items = list(cfg.custom_item_specs.keys())
+            used_slots = {str(s.get("color_slot", "")) for s in cfg.custom_item_specs.values()}
+            if cfg.include_distractor and "distractor_box" not in spec_source and "magenta_violet" not in used_slots:
+                spec_source["distractor_box"] = ITEM_SPECS["distractor_box"]
+                active_items.append("distractor_box")
+        else:
+            active_items = ["vnpt_modem", "power_adapter", "cable_pack", "sim_kit"]
+            if cfg.include_distractor:
+                active_items.append("distractor_box")
 
         placed_xy: list[tuple[float, float]] = []
         for name in active_items:
-            spec = ITEM_SPECS[name]
+            spec = spec_source[name]
             dim_s = float(self.rng.uniform(*cfg.dim_scale_range)) if cfg.randomize else 1.0
             mass_s = float(self.rng.uniform(*cfg.mass_scale_range)) if cfg.randomize else 1.0
             fric_s = float(self.rng.uniform(*cfg.friction_scale_range)) if cfg.randomize else 1.0
             hx, hy, hz = [d * dim_s for d in spec["half_size"]]
+            shape = str(spec.get("shape", "box"))
+            if shape == "cylinder":
+                rad = min(hx, hy)
+                hx, hy = rad, rad
             mass = float(spec["mass"] * mass_s)
             fric = float(1.35 * fric_s)
 
@@ -446,7 +573,7 @@ class VNPTStationEnv:
             placed_xy.append((ox, oy))
             qw, qx, qy, qz = _quat_from_yaw(oyaw)
 
-            # Visual details for VNPT ONT modem (green LED strip + 2 stub antennas)
+            # Visual details: green LED strip for VNPT modem or ivory_led custom SKU
             modem_decals = ""
             if name == "vnpt_modem":
                 modem_decals = (
@@ -457,29 +584,48 @@ class VNPTStationEnv:
                     f'<geom name="modem_ant2" type="capsule" fromto="-{0.7*hx:.4f} -{0.55*hy:.4f} {hz:.4f} -{0.8*hx:.4f} -{0.55*hy:.4f} {hz + 0.018:.4f}" '
                     f'size="0.0022" rgba="0.82 0.85 0.90 1" contype="0" conaffinity="0" mass="0"/>'
                 )
+            elif bool(spec.get("has_led_strip", False)):
+                modem_decals = (
+                    f'<geom name="led_{name}" type="box" pos="{hx - 0.004:.4f} 0 {hz + 0.001:.4f}" '
+                    f'size="0.003 {0.55*hy:.4f} 0.001" rgba="0.05 0.85 0.45 1" contype="0" conaffinity="0" mass="0"/>'
+                )
+
+            if shape == "cylinder":
+                geom_xml = (
+                    f'<geom name="g_{name}" type="cylinder" size="{hx:.4f} {hz:.4f}" mass="{mass:.4f}" '
+                    f'rgba="{spec["rgba"]}" condim="6" friction="{fric:.3f} 0.05 0.01" '
+                    f'solref="0.008 1" solimp="0.95 0.99 0.001"/>'
+                )
+            else:
+                geom_xml = (
+                    f'<geom name="g_{name}" type="box" size="{hx:.4f} {hy:.4f} {hz:.4f}" mass="{mass:.4f}" '
+                    f'rgba="{spec["rgba"]}" condim="6" friction="{fric:.3f} 0.05 0.01" '
+                    f'solref="0.008 1" solimp="0.95 0.99 0.001"/>'
+                )
 
             items_xml_parts.append(f"""
     <body name="{name}" pos="{ox:.4f} {oy:.4f} {hz + 0.001:.4f}" quat="{qw:.5f} {qx:.5f} {qy:.5f} {qz:.5f}">
       <freejoint name="fj_{name}"/>
-            <geom name="g_{name}" type="box" size="{hx:.4f} {hy:.4f} {hz:.4f}" mass="{mass:.4f}"
-            rgba="{spec['rgba']}" condim="6" friction="{fric:.3f} 0.05 0.01"
-            solref="0.008 1" solimp="0.95 0.99 0.001"/>
+      {geom_xml}
       {modem_decals}
     </body>""")
             self.items_meta[name] = {
                 "dims": [2 * hx, 2 * hy, 2 * hz],
                 "half_size": [hx, hy, hz],
+                "shape": shape,
                 "mass": round(mass, 4),
                 "friction": round(fric, 3),
                 "fragile": bool(spec["fragile"]),
                 "force_limit_n": float(spec["force_limit_n"]),
-                "category": spec["category"],
+                "category": spec.get("category", "line_standard"),
                 "label_vi": spec["label_vi"],
+                "color_slot": spec.get("color_slot", ""),
+                "voice_aliases": list(spec.get("voice_aliases", [])),
                 "init_pos": [ox, oy, hz + 0.001],
                 "init_yaw": oyaw,
             }
 
-        arm_body, arm_act, self.arm_jnames, self.arm_anames = _build_arm_xml(self.emb)
+        arm_asset, arm_body, arm_act, self.arm_jnames, self.arm_anames, arm_mesh_assets = _build_arm_xml(self.emb)
         if cfg.kit_box_mode:
             red_xml = (
                 _hollow_tray_xml_sized("tray_red", rx, ry, "0.86 0.16 0.18 1", red_half[0], red_half[1])
@@ -509,6 +655,7 @@ class VNPTStationEnv:
     <rgba haze="0.08 0.11 0.16 1"/>
     <quality shadowsize="1024"/>
   </visual>
+  {arm_asset}
 
   <worldbody>
     <light pos="0.50 -0.55 1.35" dir="-0.28 0.34 -0.90" diffuse="0.54 0.54 0.52" specular="0.16 0.16 0.16" castshadow="true"/>
@@ -516,8 +663,8 @@ class VNPTStationEnv:
 
     <!-- Overhead calibrated perception camera -->
     <camera name="overhead_cam" pos="0.09 0.00 0.86" xyaxes="0 1 0 -1 0 0" fovy="48"/>
-    <!-- 3/4 judge hero camera -->
-    <camera name="hero_cam" pos="0.58 -0.66 0.54" xyaxes="0.75 0.66 0 -0.36 0.41 0.84" fovy="44"/>
+    <!-- 3/4 judge hero camera (frames full Franka Panda + tabletop) -->
+    <camera name="hero_cam" pos="0.72 -0.82 0.72" xyaxes="0.7423 0.6700 0 -0.3030 0.3357 0.8920" fovy="46"/>
 
     <!-- Floor & VNPT service counter tabletop -->
     <geom name="floor" type="plane" pos="0 0 -0.45" size="4 4 0.05" rgba="0.09 0.12 0.18 1"/>
@@ -532,13 +679,13 @@ class VNPTStationEnv:
     {trays_xml}
     {"".join(items_xml_parts)}
 
-    <!-- Movable obstacle (parked off-table at x=-0.80 when inactive) -->
-    <body name="obstacle_block" mocap="true" pos="-0.80 0.0 0.072">
+    <!-- Movable obstacle (parked below floor when inactive) -->
+    <body name="obstacle_block" mocap="true" pos="-0.80 0.0 -1.20">
       <geom name="g_obstacle" type="box" size="0.028 0.036 0.072" rgba="0.90 0.36 0.10 1" condim="3"/>
     </body>
 
-    <!-- Human hand intrusion indicator (parked off-table when inactive) -->
-    <body name="human_hand_zone" mocap="true" pos="-0.80 0.40 0.14">
+    <!-- Human hand intrusion indicator (parked below floor when inactive) -->
+    <body name="human_hand_zone" mocap="true" pos="-0.80 0.40 -1.20">
       <geom name="g_human_palm" type="box" size="0.040 0.030 0.012" rgba="0.95 0.30 0.35 0.85" contype="0" conaffinity="0"/>
       <geom name="g_human_wrist" type="capsule" fromto="0.04 0 0 0.14 0 0.02" size="0.018" rgba="0.95 0.30 0.35 0.70" contype="0" conaffinity="0"/>
     </body>
@@ -555,7 +702,11 @@ class VNPTStationEnv:
   </actuator>
 </mujoco>
 """
-        self.model = mujoco.MjModel.from_xml_string(xml)
+        self.model = (
+            mujoco.MjModel.from_xml_string(xml, assets=arm_mesh_assets)
+            if arm_mesh_assets
+            else mujoco.MjModel.from_xml_string(xml)
+        )
         self.data = mujoco.MjData(self.model)
         self.ik_data = mujoco.MjData(self.model)
 
@@ -672,7 +823,7 @@ class VNPTStationEnv:
 
         jacp = np.zeros((3, self.model.nv), dtype=np.float64)
         jacr = np.zeros((3, self.model.nv), dtype=np.float64)
-        lam = 0.032
+        lam = 0.045 if len(self.arm_dadr) > 6 else 0.032
 
         for _ in range(n_iters):
             mujoco.mj_fwdPosition(self.model, self.ik_data)
@@ -690,7 +841,15 @@ class VNPTStationEnv:
             J = np.vstack([jacp[:, self.arm_dadr], 0.45 * jacr[:, self.arm_dadr]])
             err = np.concatenate([err_p, 0.45 * err_r])
             JT = J.T
-            dq = JT @ np.linalg.solve(J @ JT + (lam ** 2) * np.eye(6), err)
+            J_pinv = JT @ np.linalg.inv(J @ JT + (lam ** 2) * np.eye(6))
+            dq = J_pinv @ err
+            if len(self.arm_dadr) > 6:
+                q_ref = self.emb_cfg["q_home"]
+                null_proj = np.eye(len(self.arm_dadr)) - J_pinv @ J
+                dq = dq + 0.08 * (null_proj @ (q_ref - q))
+            max_dq = float(np.max(np.abs(dq)))
+            if max_dq > 0.35:
+                dq = dq * (0.35 / max_dq)
             q = np.clip(q + 0.78 * dq, self.arm_lo, self.arm_hi)
             for k, adr in enumerate(self.arm_qadr):
                 self.ik_data.qpos[adr] = q[k]
@@ -987,7 +1146,7 @@ class VNPTStationEnv:
     def disturb_clear_obstacle(self) -> dict[str, Any]:
         bid = mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_BODY, "obstacle_block")
         mid = int(self.model.body_mocapid[bid])
-        self.data.mocap_pos[mid] = [-0.80, 0.0, 0.072]
+        self.data.mocap_pos[mid] = [-0.80, 0.0, -1.20]
         self.obstacle_active = False
         mujoco.mj_forward(self.model, self.data)
         return {"disturbance": "clear_obstacle"}
@@ -1070,7 +1229,7 @@ class VNPTStationEnv:
         if present:
             self.data.mocap_pos[mid] = [0.24, 0.0, 0.14]
         else:
-            self.data.mocap_pos[mid] = [-0.80, 0.40, 0.14]
+            self.data.mocap_pos[mid] = [-0.80, 0.40, -1.20]
         mujoco.mj_forward(self.model, self.data)
         return {"disturbance": "human_intrusion", "present": self.human_intruding}
 

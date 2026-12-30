@@ -298,6 +298,10 @@
       btn.classList.toggle("hidden", !kitProposalId);
       btn.textContent = kitProposalAction === "return" ? "Đồng ý trả gói" : "Đồng ý xếp gói";
     }
+    if (kitProposalId) {
+      const kitTab = document.querySelector('[data-v10-tab="kit"]');
+      if (kitTab) kitTab.click();
+    }
   }
 
   function showKitReply(text, tone, latencyMs) {

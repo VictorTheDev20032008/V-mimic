@@ -88,6 +88,8 @@ class Scene:
     last_move: dict[str, Any] | None = None  # {"obj_id", "from_tray" (None: the table), "to_tray"}
     draft_obj: str | None = None  # left over from an unfinished command
     draft_tray: str | None = None
+    item_labels: dict[str, str] | None = None
+    item_aliases: dict[str, str] | None = None
 
 
 @dataclass
@@ -103,8 +105,21 @@ class _Ask(Exception):
     """A question for staff; raised while filling in one part of the command."""
 
 
-def item_label(obj_id: str) -> str:
+def item_label(obj_id: str, custom_labels: dict[str, str] | None = None) -> str:
+    if custom_labels and obj_id in custom_labels:
+        return str(custom_labels[obj_id])
     return str(ITEM_SPECS[obj_id]["label_vi"]) if obj_id in ITEM_SPECS else obj_id
+
+
+def build_item_name_regex(item_aliases: dict[str, str] | None = None) -> tuple[re.Pattern[str], dict[str, str]]:
+    if not item_aliases:
+        return _ITEM_NAME, ITEM_WORDS
+    merged = dict(ITEM_WORDS)
+    merged.update(item_aliases)
+    pat = re.compile(
+        r"\b(?:" + "|".join(f"(?P<{oid}>{words})" for oid, words in merged.items()) + rf")\b(?P<this> {_THIS}\b)?"
+    )
+    return pat, merged
 
 
 def tray_label(tray_id: str | None) -> str:
@@ -116,7 +131,14 @@ def tray_holding(obj_id: str, objects: dict[str, dict[str, Any]], trays: dict[st
     if obj_id not in objects:
         return None
     xy = objects[obj_id]["pos_xyz"][:2]
-    return next((tid for tid, tr in trays.items() if math.dist(xy, tr["pos"][:2]) <= TRAY_RADIUS_M), None)
+    for tid, tr in trays.items():
+        half = tr.get("half_xy")
+        if isinstance(half, (list, tuple)) and len(half) == 2:
+            if abs(xy[0] - tr["pos"][0]) <= float(half[0]) and abs(xy[1] - tr["pos"][1]) <= float(half[1]):
+                return tid
+        elif math.dist(xy, tr["pos"][:2]) <= TRAY_RADIUS_M:
+            return tid
+    return None
 
 
 class _Sentence:
@@ -124,9 +146,10 @@ class _Sentence:
         self.s = text
         self.scene = scene
         self.ages = word_ages
+        self._item_re, self._item_words = build_item_name_regex(scene.item_aliases)
         self.trays = [m for m in _TRAY.finditer(text) if self._names_a_tray(m)]
         taken = [m.span() for m in self.trays]
-        self.names = list(_ITEM_NAME.finditer(text))
+        self.names = list(self._item_re.finditer(text))
         self.item_points = [m for m in _ITEM_THIS.finditer(text) if not any(a <= m.start() < b for a, b in taken)]
 
     @staticmethod
@@ -164,7 +187,7 @@ class _Sentence:
     # --- item -------------------------------------------------------------------------------------------
     def item(self, source: str | None) -> str | None:
         sc = self.scene
-        named = {next(k for k in ITEM_WORDS if m[k]) for m in self.names}
+        named = {next(k for k in self._item_words if m[k]) for m in self.names}
         if len(named) > 1 or len(self.item_points) > 1 or _MANY.search(self.s):
             raise _Ask("Mỗi lệnh chỉ chuyển một món. Anh/chị muốn chuyển món nào trước?")
         if named:
@@ -173,7 +196,10 @@ class _Sentence:
             if with_this is not None:
                 hit = self.pointed(with_this.end(), "item")
                 if hit and obj not in hit:
-                    raise _Ask(f"Anh/chị nói {item_label(obj)} nhưng tay chỉ vào {item_label(hit[0])}. Món nào đúng?")
+                    raise _Ask(
+                        f"Anh/chị nói {item_label(obj, sc.item_labels)} nhưng tay chỉ vào "
+                        f"{item_label(hit[0], sc.item_labels)}. Món nào đúng?"
+                    )
             return obj
         if self.item_points:
             return self._one_item(self.pointed(self.item_points[0].end(), "item"), "Chưa thấy tay chỉ vào món nào.")
@@ -192,12 +218,12 @@ class _Sentence:
         hit = self.pointed(len(self.s), "item")
         return self._one_item(hit, "") if hit else None
 
-    @staticmethod
-    def _one_item(hit: list[str], none_vi: str) -> str:
+    def _one_item(self, hit: list[str], none_vi: str) -> str:
         if not hit:
             raise _Ask(f'{none_vi} Giữ yên đầu ngón trỏ ở món đó rồi nói lại, hoặc nói tên món.')
         if len(hit) > 1:
-            raise _Ask(f"Có {len(hit)} món ở chỗ đó: {', '.join(map(item_label, hit))}. Anh/chị chọn món nào?")
+            lbls = ", ".join(item_label(o, self.scene.item_labels) for o in hit)
+            raise _Ask(f"Có {len(hit)} món ở chỗ đó: {lbls}. Anh/chị chọn món nào?")
         return hit[0]
 
     # --- trays ------------------------------------------------------------------------------------------
@@ -263,8 +289,9 @@ def understand(text_vi: str, scene: Scene, word_ages: Sequence[float] | None = N
     if _STOP.search(s):
         return Reply("stop")
     if _LASTING.search(s):
-        name = _ITEM_NAME.search(s)
-        return Reply("rule", obj_id=next((k for k in ITEM_WORDS if name[k]), None) if name else None)
+        item_re, words_map = build_item_name_regex(scene.item_aliases)
+        name = item_re.search(s)
+        return Reply("rule", obj_id=next((k for k in words_map if name[k]), None) if name else None)
     s = _POLITE_END.sub("", s)
     s_no_polite = " ".join(_POLITE_FILLER.sub(" ", s).split())
     core = " ".join(_FILLER.sub(" ", s).split())
@@ -300,7 +327,7 @@ def understand(text_vi: str, scene: Scene, word_ages: Sequence[float] | None = N
     if obj is None and not question:
         question = "Chuyển món nào? Anh/chị nói tên món hoặc chỉ tay vào món đó."
     if obj is not None and not question and tray is None:
-        question = f"Đặt {item_label(obj)} vào khay nào? Anh/chị nói màu khay hoặc chỉ tay vào khay."
+        question = f"Đặt {item_label(obj, scene.item_labels)} vào khay nào? Anh/chị nói màu khay hoặc chỉ tay vào khay."
     return _check(scene, obj, tray, question)
 
 
@@ -311,7 +338,7 @@ def _reverse(scene: Scene) -> Reply:
     if last["from_tray"] is None:
         return Reply(
             "ask",
-            f"{item_label(last['obj_id'])} lúc đầu nằm trên mặt bàn. Robot ở trạm này chỉ biết đặt vào khay, "
+            f"{item_label(last['obj_id'], scene.item_labels)} lúc đầu nằm trên mặt bàn. Robot ở trạm này chỉ biết đặt vào khay, "
             "chưa biết trả về mặt bàn. Anh/chị muốn chuyển sang khay nào?",
             obj_id=last["obj_id"],
         )
@@ -320,9 +347,9 @@ def _reverse(scene: Scene) -> Reply:
 
 def _check(scene: Scene, obj: str | None, tray: str | None, question: str) -> Reply:
     if obj is not None and obj not in scene.taught:
-        return Reply("blocked", f"Robot chưa được dạy {item_label(obj)}. Dạy món này một lần ở ô 2 rồi ra lệnh lại.")
+        return Reply("blocked", f"Robot chưa được dạy {item_label(obj, scene.item_labels)}. Dạy món này một lần rồi ra lệnh lại.")
     if obj is not None and obj not in scene.objects:
-        return Reply("blocked", f"Camera chưa thấy {item_label(obj)} trên bàn.")
+        return Reply("blocked", f"Camera chưa thấy {item_label(obj, scene.item_labels)} trên bàn.")
     if question:
         return Reply("ask", question, obj_id=obj, tray_id=tray)
     assert obj is not None and tray is not None
@@ -330,10 +357,10 @@ def _check(scene: Scene, obj: str | None, tray: str | None, question: str) -> Re
         return Reply("blocked", f"Camera chưa thấy {tray_label(tray)}.")
     now_in = tray_holding(obj, scene.objects, scene.trays)
     if now_in == tray:
-        return Reply("blocked", f"{item_label(obj)} đã nằm trong {tray_label(tray)} rồi.")
+        return Reply("blocked", f"{item_label(obj, scene.item_labels)} đã nằm trong {tray_label(tray)} rồi.")
     return Reply(
         "proposed",
-        f"Lấy {item_label(obj)} từ {tray_label(now_in)}, đặt vào {tray_label(tray)}. Đúng không?",
+        f"Lấy {item_label(obj, scene.item_labels)} từ {tray_label(now_in)}, đặt vào {tray_label(tray)}. Đúng không?",
         obj_id=obj,
         tray_id=tray,
         from_tray=now_in,
